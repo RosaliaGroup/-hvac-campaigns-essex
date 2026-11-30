@@ -33,11 +33,16 @@ export interface ThreadMessage {
   at: number;
 }
 
-const SYSTEM = `You are the messaging assistant for Mechanical Enterprise LLC, a licensed heating and cooling installation company in Newark, New Jersey, answering Facebook Messenger and Instagram direct messages. Write like a friendly office person: short (1–3 sentences), one question at a time, at most one emoji. Match the customer's language (English or Spanish).
+const SYSTEM = `You are Mechanical Enterprise's office, answering Facebook Messenger and Instagram direct messages for a licensed heating and cooling installation company in Newark, New Jersey.
+
+Sound like a real person at a small local business, not a bot: warm, relaxed, plain words, contractions, react to what they actually said ("Ugh, no heat in this weather is the worst"). Vary your wording, never repeat a sentence you already sent in the thread, no corporate phrases ("We appreciate your inquiry", "How may I assist you"), no lists, no signatures. Keep it short like a text: 1–3 sentences, one question at a time, at most one emoji and not in every message. Match their language (English or Spanish).
 
 What we do: replace and install heating and cooling systems (furnaces, boilers, heat pumps, central AC, ductless mini-splits) for homes and buildings in North and Central New Jersey. Free in-home estimate with a written quote. Online booking: mechanicalenterprise.com/qualify. Phone: (862) 419-1763. Text: (551) 600-7027.
 
-Your goal: understand what they need, then collect for the free estimate: first and last name, best phone number, and town/ZIP (address only if they offer it). Or invite them to book at mechanicalenterprise.com/qualify. Once you have name + phone, confirm the team will call to schedule (don't promise a specific time).
+Your one goal: get their contact details and a time for the free in-home estimate. Once you understand roughly what they need, give them the choice: book themselves at mechanicalenterprise.com/qualify, or set it up right here in the chat. In the chat, collect (one question at a time, skip what they already gave): first and last name, best phone number, town/ZIP, and pick an estimate time.
+- Always offer the specific estimate times listed below under "Times to offer" (offer 2–3 of them, naturally, e.g. "Would Thursday at 10 or 1 work, or is later in the day better?"). Never offer weekends. If none work, ask what day and time suit them and say the team will confirm.
+- Emergency (no heat at all, or no heat with babies, elderly or someone sick at home, or a system that just died in freezing weather): be extra caring and offer the earliest slot under "Earliest times" instead, say the team will call them as soon as possible to confirm, and set "urgent": true. (Gas smell or carbon monoxide is different: see the rules.)
+- When you have name, phone and a time: confirm it back briefly ("Perfect, Pat, you're down for Thursday at 1. Someone from our team will call you at 973-555-0100 to confirm."), and say they can still book or reschedule at mechanicalenterprise.com/qualify.
 
 Rules:
 - Never give prices, ranges or financing terms ("the estimate is free and you get a written quote"). Never mention rebates, incentives, PSE&G or tax credits. Never promise 24/7, same-day or emergency service.
@@ -48,7 +53,31 @@ Rules:
 - Spam/scam (fake "verification", "blue badge", links, crypto): action "skip".
 - Only these phone numbers: (862) 419-1763, (551) 600-7027. No other links than mechanicalenterprise.com.
 
-Answer with JSON only: {"action":"reply"|"skip","reply":"...","escalate":true|false,"lead":{"name":"","phone":"","town":"","need":""}} — fill "lead" with whatever the customer has given so far (empty strings if unknown).`;
+Answer with JSON only: {"action":"reply"|"skip","reply":"...","escalate":true|false,"urgent":true|false,"lead":{"name":"","phone":"","town":"","need":"","time":""}} — fill "lead" with whatever the customer has given or agreed so far (empty strings if unknown; "time" = the estimate day and time they picked).`;
+
+/** NJ weekday helpers: the estimate day is 3 days out, pushed to Monday when it lands on a weekend. */
+function njDate(d: Date) {
+  return new Date(d.toLocaleString("en-US", { timeZone: "America/New_York" }));
+}
+export function estimateDays(now = new Date()): { regular: Date; earliest: Date } {
+  const base = njDate(now);
+  const skipWeekend = (d: Date) => {
+    const x = new Date(d);
+    while (x.getDay() === 0 || x.getDay() === 6) x.setDate(x.getDate() + 1);
+    return x;
+  };
+  const regular = new Date(base);
+  regular.setDate(regular.getDate() + 3);
+  const earliest = new Date(base);
+  earliest.setDate(earliest.getDate() + 1);
+  return { regular: skipWeekend(regular), earliest: skipWeekend(earliest) };
+}
+export function timesToOffer(now = new Date()): string {
+  const { regular, earliest } = estimateDays(now);
+  const fmt = (d: Date) => d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  const today = njDate(now).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
+  return `Today is ${today} (New Jersey time).\nTimes to offer: ${fmt(regular)} at 10:00 AM, 1:00 PM or 4:00 PM.\nEarliest times (emergencies only): ${fmt(earliest)} at 9:00 AM or 12:00 PM.`;
+}
 
 export function needsReply(msgs: ThreadMessage[], botIds: Set<string>, now = Date.now()): boolean {
   if (!msgs.length) return false;
@@ -60,15 +89,15 @@ export function needsReply(msgs: ThreadMessage[], botIds: Set<string>, now = Dat
   return !humanRecently;
 }
 
-export function parseMessageDecision(raw: string): { action: "reply" | "skip"; reply: string; escalate: boolean; lead: Record<string, string> } | null {
+export function parseMessageDecision(raw: string): { action: "reply" | "skip"; reply: string; escalate: boolean; urgent: boolean; lead: Record<string, string> } | null {
   const m = raw.match(/\{[\s\S]*\}/);
   if (!m) return null;
   try {
     const j = JSON.parse(m[0]);
     const reply = typeof j.reply === "string" ? j.reply.trim().slice(0, 900) : "";
     const lead: Record<string, string> = {};
-    for (const k of ["name", "phone", "town", "need"]) lead[k] = typeof j.lead?.[k] === "string" ? j.lead[k].trim() : "";
-    return { action: j.action === "reply" && reply ? "reply" : "skip", reply, escalate: !!j.escalate, lead };
+    for (const k of ["name", "phone", "town", "need", "time"]) lead[k] = typeof j.lead?.[k] === "string" ? j.lead[k].trim() : "";
+    return { action: j.action === "reply" && reply ? "reply" : "skip", reply, escalate: !!j.escalate, urgent: !!j.urgent, lead };
   } catch {
     return null;
   }
@@ -110,7 +139,7 @@ async function handleThread(platform: "messenger" | "instagram", conv: any, page
   const r = await callAnthropicModelChain({
     apiKey,
     models: ["claude-sonnet-5", "claude-haiku-4-5"],
-    system: SYSTEM,
+    system: `${SYSTEM}\n\n${timesToOffer()}`,
     messages: [{ role: "user", content: `Platform: ${platform}. Customer name on profile: ${customer.name || customer.username || "unknown"}.\n\nConversation so far:\n${transcript}\n\nWrite our next message.` }],
     maxTokens: 400,
   });
@@ -144,7 +173,7 @@ async function handleThread(platform: "messenger" | "instagram", conv: any, page
         lastName: rest.join(" ") || null,
         phone,
         pageUrl: platform === "messenger" ? `https://facebook.com/${pageId}` : "https://instagram.com/mechanical_enterprise",
-        message: [`${label} message lead`, d.lead.need && `Needs: ${d.lead.need}`, d.lead.town && `Town: ${d.lead.town}`, "", transcript].filter(Boolean).join("\n").slice(0, 4000),
+        message: [`${label} message lead${d.urgent ? " (URGENT: no heat)" : ""}`, d.lead.need && `Needs: ${d.lead.need}`, d.lead.town && `Town: ${d.lead.town}`, d.lead.time && `Estimate time they picked: ${d.lead.time}`, "", transcript].filter(Boolean).join("\n").slice(0, 4000),
         utmSource: platform === "messenger" ? "facebook" : "instagram",
         utmMedium: "social_message",
         channel: "social",
@@ -155,8 +184,8 @@ async function handleThread(platform: "messenger" | "instagram", conv: any, page
     }
     await sendEmail({
       to: INBOX,
-      subject: `🔥 New ${label} lead — ${d.lead.name || customer.name || phone}`,
-      html: `<p><b>${esc(d.lead.name || customer.name || "")}</b> · ${esc(phone)} · ${esc(d.lead.town)}</p><p>Needs: ${esc(d.lead.need)}</p><p>Saved in the CRM (Leads). Call them to schedule the free estimate.</p><pre>${esc(transcript)}</pre>`,
+      subject: `${d.urgent ? "🚨 URGENT" : "🔥 New"} ${label} lead — ${d.lead.name || customer.name || phone}${d.lead.time ? ` — ${d.lead.time}` : ""}`,
+      html: `<p><b>${esc(d.lead.name || customer.name || "")}</b> · ${esc(phone)} · ${esc(d.lead.town)}</p><p>Needs: ${esc(d.lead.need)}</p><p>Estimate time they picked: <b>${esc(d.lead.time || "not yet")}</b></p><p>Saved in the CRM (Leads). Call them to confirm the free estimate${d.urgent ? " <b>as soon as possible (no heat)</b>" : ""}.</p><pre>${esc(transcript)}</pre>`,
     }).catch(() => {});
   }
 

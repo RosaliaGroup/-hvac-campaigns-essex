@@ -22,3 +22,15 @@ describe("message auto-replies", () => {
     expect(parseMessageDecision('{"action":"reply","reply":""}')?.action).toBe("skip");
   });
 });
+
+import { estimateDays } from "./messageReplier";
+describe("estimate times", () => {
+  it("3 days out, weekend → Monday", () => {
+    // Mon Nov 30 2026 noon NJ → Thu Dec 3
+    expect(estimateDays(new Date("2026-11-30T17:00:00Z")).regular.getDate()).toBe(3);
+    // Wed Dec 2 → Sat Dec 5 → Mon Dec 7
+    expect(estimateDays(new Date("2026-12-02T17:00:00Z")).regular.getDate()).toBe(7);
+    // Fri Dec 4: earliest = Sat → Mon Dec 7
+    expect(estimateDays(new Date("2026-12-04T17:00:00Z")).earliest.getDate()).toBe(7);
+  });
+});
