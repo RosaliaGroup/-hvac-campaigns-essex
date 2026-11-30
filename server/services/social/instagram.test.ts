@@ -28,8 +28,9 @@ describe("instagram — content rules", () => {
       const file = r.videoUrl ? join(__dirname, "../../../client/public", new URL(r.videoUrl).pathname) : join(dir, `${r.slug}.mp4`);
       expect(existsSync(file), file).toBe(true);
       if (r.facebookCaption) expect(socialRuleViolation(r.facebookCaption), `${r.slug} fb`).toBeNull();
-      expect(r.caption, `${r.slug} photo credit`).toContain("📷 Equipment photos:");
-      expect(REEL_PHOTO_CREDITS[r.slug], r.slug).toBeTruthy();
+      // Stock-photo Reels must credit the photographers; Reels made only from our own job photos need none.
+      if (REEL_PHOTO_CREDITS[r.slug]) expect(r.caption, `${r.slug} photo credit`).toContain("📷 Equipment photos:");
+      else expect(r.caption, `${r.slug} own photos`).not.toContain("📷 Equipment photos:");
     }
   });
 });
@@ -89,7 +90,7 @@ describe("instagram — reel calendar", () => {
     expect(dueReels(new Date("2026-11-14T23:35:00Z"), cal)).toEqual([]);
   });
 
-  it("calendar is in order and on Tue/Thu evenings New York time", () => {
+  it("calendar is in order and on Tue/Thu/Sat evenings New York time", () => {
     let prev = 0;
     // Campaign launches (videoUrl set, e.g. Warm & Safe) post when the owner says go.
     for (const r of REEL_CALENDAR.filter((e) => !e.videoUrl)) {
@@ -97,7 +98,7 @@ describe("instagram — reel calendar", () => {
       expect(t).toBeGreaterThan(prev);
       prev = t;
       const ny = new Date(t).toLocaleString("en-US", { timeZone: "America/New_York", weekday: "short", hour: "numeric", minute: "2-digit" });
-      expect(ny).toMatch(/^(Tue|Thu),? 6:30 PM$/);
+      expect(ny).toMatch(/^(Tue|Thu|Sat),? 6:30 PM$/);
     }
   });
 });

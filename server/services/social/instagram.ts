@@ -81,7 +81,12 @@ export const REEL_PHOTO_CREDITS: Record<string, string> = {
 };
 
 const reelCaption = (slug: string, body: string) =>
-  `${body}\n\n${IG_CTA}\n\n${IG_HASHTAGS}\n\n📷 Equipment photos: ${REEL_PHOTO_CREDITS[slug]}`;
+  `${body}\n\n${IG_CTA}\n\n${IG_HASHTAGS}` +
+  (REEL_PHOTO_CREDITS[slug] ? `\n\n📷 Equipment photos: ${REEL_PHOTO_CREDITS[slug]}` : "");
+
+/** Facebook version of a Reel (Dec 2026: Reels also go to the Page as videos). Our own job photos need no credit. */
+const FB_CTA = `Book a free in-home estimate: ${SITE}/qualify or call ${PHONE_DISPLAY}.`;
+const fbReelCaption = (body: string) => `${body}\n\n${FB_CTA}`;
 
 const WS_URL = `${SITE}/safe-and-warm`;
 const WS_CREDITS = REEL_PHOTO_CREDITS["warm-and-safe"];
@@ -98,10 +103,10 @@ export const WARM_SAFE_LAUNCH: ReelEntry = {
   publishAt: "2026-11-12T19:45:00Z",
   videoUrl: `${SITE}/videos/warm-and-safe.mp4`,
   caption:
-    `${WS_BODY}\n\nNominate at mechanicalenterprise.com/safe-and-warm, or call or text (862) 423-9396. Terms on our website.\n\n` +
+    `${WS_BODY}\n\nNominate at mechanicalenterprise.com/safe-and-warm, or call (862) 419-1763. Terms on our website.\n\n` +
     `#WarmAndSafe #NewJersey #NJSeniors #EssexCounty #HeatingSafety #CommunityFirst\n\n📷 Equipment photos: ${WS_CREDITS}`,
   facebookCaption:
-    `${WS_BODY}\n\nNominate a senior: ${WS_URL}\nCall or text (862) 423-9396. Terms: ${WS_URL}\n\n📷 Equipment photos: ${WS_CREDITS}`,
+    `${WS_BODY}\n\nNominate a senior: ${WS_URL}\nCall (862) 419-1763. Terms: ${WS_URL}\n\n📷 Equipment photos: ${WS_CREDITS}`,
 };
 
 export const REEL_CALENDAR: ReelEntry[] = [
@@ -157,6 +162,48 @@ export const REEL_CALENDAR: ReelEntry[] = [
       "Still paying for oil deliveries? 🛢️\n\n" +
         "A heat pump heats and cools your home with no oil tank to fill. We size the system to your house — not a guess.",
     ),
+  },
+  // Dec 2026 (owner, Nov 30: "daily posts ... do reels too"): Tue/Thu/Sat. window-units re-run (Nov 24 failed: Meta token).
+  {
+    slug: "window-units",
+    publishAt: "2026-12-05T23:30:00Z",
+    caption: reelCaption("window-units", `Still carrying window units up from the basement every spring? 🪟\n\nOne ductless mini-split or heat pump system heats AND cools — quietly, all year, with nothing to carry.`),
+  },
+  {
+    slug: "right-size",
+    publishAt: "2026-12-08T23:30:00Z",
+    caption: reelCaption("right-size", `Bigger isn't better. Right-sized is. 📏\n\nToo big and it short-cycles. Too small and it never keeps up. We size your new system to your house, not a guess.`),
+    facebookCaption: fbReelCaption(`Bigger isn't better. Right-sized is. 📏\n\nToo big and it short-cycles. Too small and it never keeps up. We size your new system to your house, not a guess.`),
+  },
+  {
+    slug: "one-room-fix",
+    publishAt: "2026-12-10T23:30:00Z",
+    caption: reelCaption("one-room-fix", `One room always too hot or too cold? 🌡️\n\nA ductless mini-split can fix that one room. It's quiet, it heats and cools, and it needs no new ductwork.`),
+    facebookCaption: fbReelCaption(`One room always too hot or too cold? 🌡️\n\nA ductless mini-split can fix that one room. It's quiet, it heats and cools, and it needs no new ductwork.`),
+  },
+  {
+    slug: "winter-ready",
+    publishAt: "2026-12-12T23:30:00Z",
+    caption: reelCaption("winter-ready", `Will your furnace make it through this winter? ❄️\n\n• 15+ years old?\n• Strange noises or smells?\n• Heating bills creeping up?\n\nPlan the replacement now, before it quits on the coldest night.`),
+    facebookCaption: fbReelCaption(`Will your furnace make it through this winter? ❄️\n\n• 15+ years old?\n• Strange noises or smells?\n• Heating bills creeping up?\n\nPlan the replacement now, before it quits on the coldest night.`),
+  },
+  {
+    slug: "ask-before-you-hire",
+    publishAt: "2026-12-15T23:30:00Z",
+    caption: reelCaption("ask-before-you-hire", `Hiring an HVAC company? Ask these first 👇\n\n✔ Will you size my home?\n✔ What exact model are you installing?\n✔ Is the warranty in writing?\n\nWe put it all on paper.`),
+    facebookCaption: fbReelCaption(`Hiring an HVAC company? Ask these first 👇\n\n✔ Will you size my home?\n✔ What exact model are you installing?\n✔ Is the warranty in writing?\n\nWe put it all on paper.`),
+  },
+  {
+    slug: "heat-pump-or-furnace",
+    publishAt: "2026-12-17T23:30:00Z",
+    caption: reelCaption("heat-pump-or-furnace", `Heat pump or furnace? 🤔\n\nA heat pump heats AND cools in one system. A furnace is the gas heat you already know. We look at your home first, then recommend what fits.`),
+    facebookCaption: fbReelCaption(`Heat pump or furnace? 🤔\n\nA heat pump heats AND cools in one system. A furnace is the gas heat you already know. We look at your home first, then recommend what fits.`),
+  },
+  {
+    slug: "before-after-furnace",
+    publishAt: "2026-12-19T23:30:00Z",
+    caption: reelCaption("before-after-furnace", `Before and after: a furnace replacement by our crew. 🔧\n\nOld furnace out, new furnace in, clean lines and a neat install.`),
+    facebookCaption: fbReelCaption(`Before and after: a furnace replacement by our crew. 🔧\n\nOld furnace out, new furnace in, clean lines and a neat install.`),
   },
 ];
 
