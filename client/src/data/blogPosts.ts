@@ -25,6 +25,101 @@ export type BlogPostData = {
 
 export const blogPosts: BlogPostData[] = [
   {
+    "title": "HVAC Service Contracts for NJ Property Managers",
+    "slug": "hvac-service-contracts-property-managers-nj",
+    "date": "November 30, 2026",
+    "readTime": "8 min read",
+    "category": "Commercial HVAC",
+    "metaDescription": "How commercial HVAC service contract scope and pricing works for NJ property managers, plus a bidder checklist and what drives per-unit cost.",
+    "excerpt": "A breakdown of how commercial HVAC service contract scope, pricing models, and replacement planning typically work for multifamily and commercial properties across New Jersey.",
+    "sections": [
+      {
+        "type": "intro",
+        "content": "Property managers across Essex, Hudson, Bergen, and the surrounding counties juggle dozens of rooftop units, PTACs, and mini-splits, and the HVAC service contract covering them is rarely one-size-fits-all. Understanding how scope and pricing actually work helps you compare bids on real terms instead of guessing which contractor cut corners to hit a number."
+      },
+      {
+        "type": "h2",
+        "content": "Why Scope Matters More Than Line-Item Price"
+      },
+      {
+        "type": "paragraph",
+        "content": "Two contracts quoting similar annual totals can cover very different work. One may include filter changes and a visual inspection; another may include coil cleaning, refrigerant checks, condensate line clearing, and belt replacement. Before comparing dollar figures, line up what each bidder actually performs per visit, how repairs outside routine maintenance are billed, and whether parts markup or labor rates are locked in for the contract term. For multifamily buildings with PTAC-heavy unit mixes or office properties running RTUs, the scope gap between a bare-bones and a thorough contract often explains most of the price difference."
+      },
+      {
+        "type": "h2",
+        "content": "What's Typically Included in a Commercial HVAC Service Contract"
+      },
+      {
+        "type": "paragraph",
+        "content": "Most commercial agreements are built around a defined set of unit types — PTAC, mini-split, RTU, and split systems are common across the multifamily and light-commercial buildings we work in throughout Union, Middlesex, Morris, and Somerset counties. A standard scope typically addresses scheduled preventive maintenance visits, priority response for repair calls, documented inspection reports, and a path for emergency dispatch outside normal hours. Reporting cadence matters for ownership groups and portfolios: ask whether your contractor provides quarterly summaries you can forward to owners or lenders, and whether pricing is structured per unit per year or as a flat portfolio rate. Clarify in writing what counts as a covered repair versus a separately billed project."
+      },
+      {
+        "type": "h2",
+        "content": "Pricing Models: Per-Unit, Portfolio, and Tiered Agreements"
+      },
+      {
+        "type": "paragraph",
+        "content": "Per-unit-per-year pricing is the most common structure for buildings with mixed equipment — a garden apartment complex in Essex County might carry a different per-unit rate than a Hudson County high-rise with centralized split systems, simply because access, unit count, and equipment age change labor time. Portfolio pricing rolls multiple properties under one contract and one point of contact, which simplifies budgeting for management companies overseeing several sites. Tiered agreements let you choose a base level of coverage (inspections and filter service) and add repair response or priority scheduling as a higher tier. None of these models are inherently cheaper — the right one depends on your unit mix, building age, and how much risk you want to carry on unplanned repairs."
+      },
+      {
+        "type": "checklist",
+        "items": [
+          "Unit count by type (PTAC, mini-split, RTU, split) and approximate age",
+          "Current maintenance records or last service dates, if available",
+          "Site access details — roof access, mechanical rooms, tenant-occupied units",
+          "Current contract terms, if you're comparing against an incumbent",
+          "Reporting requirements from ownership, lenders, or your management agreement",
+          "Any known recurring issues or units flagged for replacement planning"
+        ]
+      },
+      {
+        "type": "h2",
+        "content": "Installation Quality and the Optional 10-Year Coverage"
+      },
+      {
+        "type": "paragraph",
+        "content": "A service contract only performs as well as the equipment it's maintaining. Proper sizing, correct refrigerant charge, and clean ductwork or line-set installation at the outset reduce the repair calls your contract has to absorb later — which is why we treat installation quality as the foundation of any ongoing service relationship, not an afterthought. For new installations by Mechanical Enterprise, an optional 10-year parts and labor coverage plan is available as a separately purchased add-on, backed by a third-party service agreement rather than bundled into the base install price. Existing systems may qualify for the same coverage after passing an eligibility inspection, but this isn't automatic — older or poorly maintained equipment may not meet program criteria, and eligibility is confirmed case by case."
+      },
+      {
+        "type": "h2",
+        "content": "Preventive Maintenance vs. Reactive Repair Costs"
+      },
+      {
+        "type": "paragraph",
+        "content": "Buildings without a maintenance agreement tend to pay more over time, not because any single repair is unusual but because small issues go unnoticed between emergency calls. A compressor running with a dirty coil, a clogged condensate line that backs up into a ceiling, or a belt left to fail mid-summer all turn routine wear into tenant complaints and after-hours dispatch. A structured maintenance agreement — with scheduled visits built into the contract — gives your team a documented history to point to when budgeting capital replacement, and it narrows the gap between what a repair should cost and what an emergency call ends up costing."
+      },
+      {
+        "type": "cta_box",
+        "content": "Ready to compare your current contract against a scoped, documented service agreement? Request a site visit and we'll walk your roof, mechanical rooms, or unit mix with you.",
+        "buttonText": "Request a Commercial Service Visit",
+        "buttonUrl": "https://mechanicalenterprise.com/commercial"
+      },
+      {
+        "type": "h2",
+        "content": "Frequently Asked Questions"
+      },
+      {
+        "type": "paragraph",
+        "content": "Do service contracts cover full system replacement? No — service contracts cover maintenance and repair under the defined scope. Replacement is planned and quoted separately, though a documented maintenance history helps time that decision before a failure forces it. Can we switch contractors mid-term? Most agreements allow transition at renewal; review your current contract's notice period before soliciting new bids. How is pricing determined for a mixed-unit portfolio spanning multiple counties, like Bergen and Passaic? Pricing is typically quoted per unit per year based on unit type, count, and site access, then rolled into one portfolio rate so you have a single point of contact and consistent reporting across properties."
+      }
+    ],
+    "faqSchema": [
+      {
+        "question": "Do HVAC service contracts cover full system replacement?",
+        "answer": "No. Service contracts cover scheduled maintenance and defined repair work. Full system replacement is scoped and quoted as a separate project, though maintenance records help with replacement timing."
+      },
+      {
+        "question": "Can a property manager switch HVAC contractors mid-contract?",
+        "answer": "Most agreements allow a transition at renewal. Review your current contract's notice period and any auto-renewal clauses before soliciting new bids."
+      },
+      {
+        "question": "How is pricing set for a portfolio with mixed unit types across multiple counties?",
+        "answer": "Pricing is typically quoted per unit per year based on unit type, count, and site access, then consolidated into one portfolio rate with a single point of contact and consistent reporting."
+      }
+    ]
+  },
+
+  {
     "title": "PTAC Replacement for NJ Condo & HOA Boards",
     "slug": "ptac-replacement-condo-associations-nj",
     "date": "November 27, 2026",
