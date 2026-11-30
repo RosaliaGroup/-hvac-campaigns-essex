@@ -76,7 +76,8 @@ const ADS_SCOPES = "ads_management,ads_read,business_management,leads_retrieval,
 // publish organic posts (pages_manage_posts) and read/publish to the linked
 // Instagram Business account (instagram_basic, instagram_content_publish),
 // rather than the ads-management scopes above.
-export const SOCIAL_SCOPES = "pages_manage_posts,pages_read_engagement,pages_show_list,instagram_basic,instagram_content_publish";
+// Nov 30, 2026: + pages_read_user_content, pages_manage_engagement, instagram_manage_comments for automatic comment replies (commentReplier.ts).
+export const SOCIAL_SCOPES = "pages_manage_posts,pages_read_engagement,pages_show_list,instagram_basic,instagram_content_publish,pages_read_user_content,pages_manage_engagement,instagram_manage_comments";
 
 export function getMetaAuthUrl(redirectUri: string, scope: string = ADS_SCOPES): string {
   if (!APP_ID) throw new Error("META_APP_ID environment variable is not set.");

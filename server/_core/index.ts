@@ -4,6 +4,7 @@ import { start30DayCadenceScheduler } from "../services/crm30DaySync";
 import { startVerifiedProspectPhoneBackfill } from "../services/backfillVerifiedProspectPhones";
 import { startVerifiedSocialBackfill } from "../services/contactProfile/store";
 import { startScheduledSocialPostWorker } from "../services/social/scheduledPostWorker";
+import { startCommentReplier } from "../services/social/commentReplier";
 import { startLushaConnectionProbe } from "../services/lushaCredentialProbe";
 import { startAutomaticContactEnrichment } from "../services/automaticContactEnrichment";
 import "dotenv/config";
@@ -179,6 +180,7 @@ async function startServer() {
     startVerifiedProspectPhoneBackfill();
     startVerifiedSocialBackfill();
     startScheduledSocialPostWorker();
+    startCommentReplier();
     startLushaConnectionProbe();
     startAutomaticContactEnrichment();
     startContactNameBackfill();
