@@ -47,6 +47,12 @@ CARDS = [
     {"slug": "ask-before-hire", "kicker": "HIRING AN HVAC COMPANY?", "title": "Ask these *before* you hire",
      "bullets": ["Will you size my home?", "What exact model are you installing?", "What does the warranty cover?", "Is everything in writing?"]},
     {"slug": "free-estimate", "photo": "minisplit", "kicker": "PLANNING A REPLACEMENT?", "title": "Book a *free* in-home estimate"},
+    # Funny / engagement cards (owner, Nov 30: posts people want to follow and comment on). Original jokes only.
+    {"slug": "thermostat-wars", "kicker": "THERMOSTAT WARS", "title": "Who *really* controls the thermostat in your house?",
+     "bullets": ["A) Me", "B) My spouse", "C) The kids", "D) Whoever got up last"]},
+    {"slug": "furnace-noises", "kicker": "BE HONEST", "title": "Rate your furnace's noises from *1 (silent)* to *10 (haunted)*", "bullets": []},
+    {"slug": "nj-january", "kicker": "THINGS NJ HOMEOWNERS SAY IN JANUARY", "title": "Sound *familiar?*",
+     "bullets": ["\"Close the door, we're not heating the whole street!\"", "\"Put on a sweater.\"", "\"WHO touched the thermostat?\""]},
 ]
 
 
