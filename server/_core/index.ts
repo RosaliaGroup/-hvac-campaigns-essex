@@ -5,6 +5,7 @@ import { startVerifiedProspectPhoneBackfill } from "../services/backfillVerified
 import { startVerifiedSocialBackfill } from "../services/contactProfile/store";
 import { startScheduledSocialPostWorker } from "../services/social/scheduledPostWorker";
 import { startCommentReplier } from "../services/social/commentReplier";
+import { startMessageReplier } from "../services/social/messageReplier";
 import { startLushaConnectionProbe } from "../services/lushaCredentialProbe";
 import { startAutomaticContactEnrichment } from "../services/automaticContactEnrichment";
 import "dotenv/config";
@@ -181,6 +182,7 @@ async function startServer() {
     startVerifiedSocialBackfill();
     startScheduledSocialPostWorker();
     startCommentReplier();
+    startMessageReplier();
     startLushaConnectionProbe();
     startAutomaticContactEnrichment();
     startContactNameBackfill();
