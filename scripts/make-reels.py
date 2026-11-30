@@ -108,6 +108,48 @@ REELS = [
         "cta": "Get a *plan* for your home",
         "photos": ["oil-furnace", "furnace-basement", "heat-pump-outdoor", "condensers", "heat-pump-outdoor"],
     },
+    {
+        "slug": "right-size",
+        "hook": "Is your new system the *right size?*",
+        "points": ["Too big: it *short-cycles*", "Too small: it *never keeps up*", "We *size it* to your house"],
+        "cta": "Free *in-home* estimate",
+        "photos": ["job-furnace-install-1", "job-condensers", "job-ductwork", "job-furnace-install-2", "job-condensers"],
+    },
+    {
+        "slug": "one-room-fix",
+        "hook": "One room *always* too hot or cold?",
+        "points": ["A *ductless* mini-split fixes one room", "*Quiet*, heats AND cools", "No new *ductwork* needed"],
+        "cta": "See what *fits your home*",
+        "photos": ["job-minisplit", "job-condensers", "job-minisplit", "job-condensers", "job-minisplit"],
+    },
+    {
+        "slug": "winter-ready",
+        "hook": "Will your furnace make it *through winter?*",
+        "points": ["*15+ years* old?", "*Strange* noises or smells?", "Bills creeping *up?*"],
+        "cta": "Plan it *before* it quits",
+        "photos": ["job-furnace-before", "job-furnace-before", "job-furnace-install-1", "job-furnace-install-2", "job-furnace-install-1"],
+    },
+    {
+        "slug": "ask-before-you-hire",
+        "hook": "Hiring an HVAC company? *Ask this*",
+        "points": ["Will you *size* my home?", "What's the exact *model?*", "Is the *warranty* in writing?"],
+        "cta": "We put it *all on paper*",
+        "photos": ["job-furnace-install-2", "job-ductwork", "job-condensers", "job-furnace-install-1", "job-minisplit"],
+    },
+    {
+        "slug": "heat-pump-or-furnace",
+        "hook": "Heat pump or *furnace?*",
+        "points": ["Heat pump: *heats AND cools*", "Furnace: *gas heat* you know", "We help you *pick what fits*"],
+        "cta": "Free *in-home* estimate",
+        "photos": ["job-condensers", "job-furnace-install-1", "job-condensers", "job-furnace-install-2", "job-minisplit"],
+    },
+    {
+        "slug": "before-after-furnace",
+        "hook": "*Before* and *after:* a furnace swap",
+        "points": ["*Before:* the old furnace", "*After:* the new furnace", "*Clean* lines, neat install"],
+        "cta": "Your home could be *next*",
+        "photos": ["job-furnace-before", "job-furnace-before", "job-furnace-install-1", "job-furnace-install-2", "job-furnace-install-2"],
+    },
 ]
 
 HOOK_S, POINT_S, CTA_S = 2.4, 1.75, 2.8

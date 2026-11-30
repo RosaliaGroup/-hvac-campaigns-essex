@@ -75,5 +75,59 @@
       767,
       520
     ]
+  },
+  "job-condensers": {
+    "title": "Mechanical Enterprise job photo (condensers)",
+    "creator": "Mechanical Enterprise",
+    "license": "own",
+    "size": [
+      1600,
+      1200
+    ]
+  },
+  "job-ductwork": {
+    "title": "Mechanical Enterprise job photo (ductwork)",
+    "creator": "Mechanical Enterprise",
+    "license": "own",
+    "size": [
+      1200,
+      1600
+    ]
+  },
+  "job-furnace-before": {
+    "title": "Mechanical Enterprise job photo (furnace-before)",
+    "creator": "Mechanical Enterprise",
+    "license": "own",
+    "size": [
+      1600,
+      2133
+    ]
+  },
+  "job-furnace-install-1": {
+    "title": "Mechanical Enterprise job photo (furnace-install-1)",
+    "creator": "Mechanical Enterprise",
+    "license": "own",
+    "size": [
+      1600,
+      2133
+    ]
+  },
+  "job-furnace-install-2": {
+    "title": "Mechanical Enterprise job photo (furnace-install-2)",
+    "creator": "Mechanical Enterprise",
+    "license": "own",
+    "size": [
+      1600,
+      2133
+    ]
+  },
+  "job-minisplit": {
+    "title": "Mechanical Enterprise job photo (minisplit)",
+    "creator": "Mechanical Enterprise",
+    "license": "own",
+    "size": [
+      1200,
+      1600
+    ]
   }
 }
