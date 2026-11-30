@@ -8,7 +8,7 @@ import Turnstile from "@/components/Turnstile";
 import HoneypotFields, { type HoneypotValues } from "@/components/HoneypotFields";
 import { TcpaDisclosure } from "@/components/TcpaDisclosure";
 import { TCPA_FORM_VERSION } from "@shared/leadFormVersion";
-import { CheckCircle, Phone, Star, Clock, Home, ArrowRight, DollarSign, Leaf, ShieldCheck } from "lucide-react";
+import { CheckCircle, Phone, Star, Clock, Home, ArrowRight, DollarSign, Leaf, ShieldCheck, FileText, CreditCard } from "lucide-react";
 import { trpc } from "@/lib/trpc";
 import { useToast } from "@/hooks/use-toast";
 import { useSEO } from "@/hooks/useSEO";
@@ -26,11 +26,26 @@ export const COVERAGE_POINTS = [
 export const COVERAGE_FOOTNOTE =
   "Coverage is purchased separately and priced per system. It is a third-party extended service agreement backed by A-rated insurers. Existing equipment is subject to inspection and program criteria.";
 
+/** Rebate + financing copy (owner, Nov 30 2026): say we check eligibility and file the paperwork,
+ * and that financing is available. No dollar amounts, percentages, monthly payments or rates,
+ * no promise of eligibility, and no PSE&G On-Bill Repayment. */
+export const REBATE_HEADING = "NJ Rebates on a New Heat Pump. We Do the Paperwork.";
+export const REBATE_INTRO =
+  "Many New Jersey homeowners qualify for utility rebates when they replace an old furnace, boiler or AC with a heat pump or high-efficiency system. At your free assessment we check what your home qualifies for, and if you go ahead we handle the rebate application for you.";
+export const REBATE_POINTS = [
+  "We check which rebates your home and system qualify for",
+  "We fill out and submit the rebate paperwork",
+  "Financing available so you can pay over time",
+  "Written quote showing the rebate before you decide",
+] as const;
+export const REBATE_FOOTNOTE =
+  "Rebates are set by your utility and the State of New Jersey, depend on your home, equipment and program rules, and are not guaranteed. Financing is subject to credit approval.";
+
 export default function LPFBResidential() {
   const { toast } = useToast();
   useSEO({
-    title: "Replace Your Old Heating or AC | Free NJ Assessment | Mechanical Enterprise",
-    description: "Replacing an old furnace, boiler or central AC? Free in-home assessment and written quote from a licensed NJ HVAC contractor. Optional 10-year coverage.",
+    title: "NJ Heat Pump Rebates + Free Assessment | Mechanical Enterprise",
+    description: "Replacing an old furnace, boiler or AC? We check which NJ rebates you qualify for, handle the paperwork, and offer financing. Free in-home assessment from a licensed NJ HVAC contractor.",
     ogUrl: "https://mechanicalenterprise.com/lp/fb-residential",
   });
   // Short form on purpose (Nov 1): name + phone + optional email. The old 4-field
@@ -93,7 +108,7 @@ export default function LPFBResidential() {
     <div className="min-h-screen bg-white font-sans">
       {/* Top Bar */}
       <div className="bg-[#1e3a5f] text-white py-2 px-4 text-center text-sm font-medium">
-        🏠 NJ Homeowners: Free In-Home Replacement Assessment + <strong className="text-[#ff6b35]">Optional 10-Year</strong> Parts &amp; Labor Coverage
+        🏠 NJ Homeowners: <strong className="text-[#ff6b35]">Rebates</strong> on a new heat pump. We do the paperwork. Financing available.
       </div>
 
       {/* Hero — Facebook style: story-driven, visual, emotional */}
@@ -101,10 +116,10 @@ export default function LPFBResidential() {
         <div className="max-w-4xl mx-auto text-center">
           <Badge className="hidden md:inline-flex mb-4 bg-green-100 text-green-800 border border-green-200">✅ For NJ Homeowners — Free Assessment</Badge>
           <h1 className="text-2xl md:text-5xl font-bold text-[#1e3a5f] leading-tight mb-2 md:mb-4">
-            Replace Your Old Heating or AC <span className="text-[#ff6b35]">Before It Fails</span>
+            Replace Your Old Heating or AC <span className="text-[#ff6b35]">With Rebates</span>
           </h1>
           <p className="text-base md:text-xl text-gray-600 mb-4 md:mb-6 max-w-2xl mx-auto">
-            Replacing an old furnace, boiler or central AC? A licensed NJ contractor sizes the new system to your home at a free in-home assessment, and you get a written quote before you decide.
+            Many NJ homeowners qualify for rebates on a new heat pump. At a free in-home assessment we check what you qualify for, size the system to your home, and handle the rebate paperwork. Financing available.
           </p>
 
           {/* Lead Form — centered, prominent */}
@@ -155,7 +170,27 @@ export default function LPFBResidential() {
         </div>
       </section>
 
-      {/* How it works — verified facts only (no rebate promotion, owner Nov 10 2026). No price
+      {/* Rebates + financing (owner Nov 30 2026) — no amounts, no OBR. */}
+      <section id="rebates" className="py-12 px-4 bg-white">
+        <div className="max-w-4xl mx-auto">
+          <div className="text-center mb-8">
+            <FileText className="h-10 w-10 text-[#ff6b35] mx-auto mb-3" />
+            <h2 className="text-3xl font-bold text-[#1e3a5f] mb-2">{REBATE_HEADING}</h2>
+            <p className="text-gray-600 max-w-2xl mx-auto">{REBATE_INTRO}</p>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-4 max-w-3xl mx-auto">
+            {REBATE_POINTS.map((point, i) => (
+              <div key={point} className="flex items-start gap-3 bg-blue-50 rounded-xl border border-blue-100 p-4">
+                {i === 2 ? <CreditCard className="h-5 w-5 text-[#1e3a5f] shrink-0 mt-0.5" /> : <CheckCircle className="h-5 w-5 text-green-500 shrink-0 mt-0.5" />}
+                <span className="text-gray-700">{point}</span>
+              </div>
+            ))}
+          </div>
+          <p className="text-xs text-gray-500 text-center mt-6 max-w-2xl mx-auto">{REBATE_FOOTNOTE}</p>
+        </div>
+      </section>
+
+      {/* How it works — verified facts only. No price
           estimates or testimonials until real, attributable ones exist. */}
       <section className="py-12 px-4 bg-[#1e3a5f] text-white">
         <div className="max-w-4xl mx-auto text-center">
@@ -164,8 +199,8 @@ export default function LPFBResidential() {
           <div className="grid md:grid-cols-3 gap-4">
             {[
               { label: "1. Free assessment", sub: "We look at your home, your current system and your ductwork, and size the new system.", icon: Home },
-              { label: "2. Clear quote", sub: "You get a written quote with the equipment, scope and timeline before you decide anything.", icon: DollarSign },
-              { label: "3. Installation", sub: "Licensed installation, permits and inspections handled for you. Optional 10-year parts & labor coverage.", icon: Leaf },
+              { label: "2. Clear quote", sub: "You get a written quote with the equipment, scope, timeline and any rebate before you decide anything.", icon: DollarSign },
+              { label: "3. Installation + rebate", sub: "Licensed installation, permits and inspections handled for you, and we submit your rebate paperwork. Optional 10-year parts & labor coverage.", icon: Leaf },
             ].map((item) => (
               <div key={item.label} className="bg-white/10 rounded-xl p-5 text-left">
                 <item.icon className="h-6 w-6 text-[#ff6b35] mb-2" />
