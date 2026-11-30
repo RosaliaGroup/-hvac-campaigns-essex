@@ -117,8 +117,74 @@ const botSent = new Set<string>();
 const leadSaved = new Set<string>(); // conversation ids already saved as a CRM lead
 const escalated = new Set<string>();
 
-function esc(s: string) {
+export function esc(s: string) {
   return s.replace(/[&<>]/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" })[ch]!);
+}
+
+
+export type ConversationDecision = NonNullable<ReturnType<typeof parseMessageDecision>>;
+
+/** Shared by Messenger, Instagram DMs and texts to (551) 600-7027. */
+export async function decideConversationReply(channel: string, profileName: string, transcript: string): Promise<ConversationDecision | null> {
+  const apiKey = process.env.ANTHROPIC_API_KEY;
+  if (!apiKey) return null;
+  const r = await callAnthropicModelChain({
+    apiKey,
+    models: ["claude-sonnet-5", "claude-haiku-4-5"],
+    system: `${SYSTEM}\n\n${timesToOffer()}`,
+    messages: [{ role: "user", content: `Channel: ${channel}. Customer name on profile: ${profileName || "unknown"}.\n\nConversation so far:\n${transcript}\n\nWrite our next message.` }],
+    maxTokens: 400,
+  });
+  return r.ok ? parseMessageDecision(r.text ?? "") : null;
+}
+
+/** Save a CRM lead (once per conversation) when a phone is known, and email Ana on escalations. */
+export async function recordLeadAndEscalation(a: {
+  key: string;
+  label: string;
+  d: ConversationDecision;
+  customerName: string;
+  transcript: string;
+  pageUrl: string;
+  utmSource: string;
+  replyWhere: string;
+  knownPhone?: string;
+}) {
+  const { d } = a;
+  const phone = (d.lead.phone || "").replace(/[^\d+]/g, "") || a.knownPhone || "";
+  // For a text conversation the phone is already known: save once they've given a name or picked a time.
+  const ready = phone.replace(/\D/g, "").length >= 10 && (!a.knownPhone || !!d.lead.name || !!d.lead.time);
+  if (ready && !leadSaved.has(a.key)) {
+    leadSaved.add(a.key);
+    const name = d.lead.name || a.customerName || "";
+    const [firstName, ...rest] = name.split(/\s+/);
+    try {
+      await dbModule.createLeadCapture({
+        captureType: "quick_quote",
+        name: name || null,
+        firstName: firstName || null,
+        lastName: rest.join(" ") || null,
+        phone,
+        pageUrl: a.pageUrl,
+        message: [`${a.label} lead${d.urgent ? " (URGENT: no heat)" : ""}`, d.lead.need && `Needs: ${d.lead.need}`, d.lead.town && `Town: ${d.lead.town}`, d.lead.time && `Estimate time they picked: ${d.lead.time}`, "", a.transcript].filter(Boolean).join("\n").slice(0, 4000),
+        utmSource: a.utmSource,
+        utmMedium: "social_message",
+        channel: a.utmSource === "sms" ? "direct" : "social",
+        status: "new",
+      } as any);
+    } catch (e) {
+      console.error("[MessageReplies] CRM save failed:", e instanceof Error ? e.message : e);
+    }
+    await sendEmail({
+      to: INBOX,
+      subject: `${d.urgent ? "🚨 URGENT" : "🔥 New"} ${a.label} lead — ${name || phone}${d.lead.time ? ` — ${d.lead.time}` : ""}`,
+      html: `<p><b>${esc(name)}</b> · ${esc(phone)} · ${esc(d.lead.town)}</p><p>Needs: ${esc(d.lead.need)}</p><p>Estimate time they picked: <b>${esc(d.lead.time || "not yet")}</b></p><p>Saved in the CRM (Leads). Call them to confirm the free estimate${d.urgent ? " <b>as soon as possible (no heat)</b>" : ""}.</p><pre>${esc(a.transcript)}</pre>`,
+    }).catch(() => {});
+  }
+  if (d.escalate && !escalated.has(a.key)) {
+    escalated.add(a.key);
+    await sendEmail({ to: INBOX, subject: `⚠️ ${a.label} needs Ana — ${a.customerName || a.knownPhone || ""}`, html: `<p>Please reply yourself (${esc(a.replyWhere)}).</p><pre>${esc(a.transcript)}</pre>` }).catch(() => {});
+  }
 }
 
 async function handleThread(platform: "messenger" | "instagram", conv: any, pageId: string, igId: string | undefined, token: string, igUsername?: string) {
@@ -133,17 +199,8 @@ async function handleThread(platform: "messenger" | "instagram", conv: any, page
   const customer = (conv.participants?.data ?? []).find((p: any) => !isUs(p));
   if (!customer?.id) return "idle";
 
-  const apiKey = process.env.ANTHROPIC_API_KEY;
-  if (!apiKey) return "idle";
   const transcript = msgs.slice(-12).map((m) => `${m.fromUs ? "Us" : "Customer"}: ${m.text}`).join("\n");
-  const r = await callAnthropicModelChain({
-    apiKey,
-    models: ["claude-sonnet-5", "claude-haiku-4-5"],
-    system: `${SYSTEM}\n\n${timesToOffer()}`,
-    messages: [{ role: "user", content: `Platform: ${platform}. Customer name on profile: ${customer.name || customer.username || "unknown"}.\n\nConversation so far:\n${transcript}\n\nWrite our next message.` }],
-    maxTokens: 400,
-  });
-  const d = r.ok ? parseMessageDecision(r.text ?? "") : null;
+  const d = await decideConversationReply(platform === "messenger" ? "Facebook Messenger" : "Instagram DM", customer.name || customer.username || "unknown", transcript);
   if (!d) return "idle";
   const label = platform === "messenger" ? "Messenger" : "Instagram";
 
@@ -161,38 +218,16 @@ async function handleThread(platform: "messenger" | "instagram", conv: any, page
     console.log(`[MessageReplies] replied on ${platform} conversation ${conv.id}`);
   }
 
-  const phone = d.lead.phone.replace(/[^\d+]/g, "");
-  if (phone.replace(/\D/g, "").length >= 10 && !leadSaved.has(conv.id)) {
-    leadSaved.add(conv.id);
-    const [firstName, ...rest] = (d.lead.name || customer.name || "").split(/\s+/);
-    try {
-      await dbModule.createLeadCapture({
-        captureType: "quick_quote",
-        name: d.lead.name || customer.name || null,
-        firstName: firstName || null,
-        lastName: rest.join(" ") || null,
-        phone,
-        pageUrl: platform === "messenger" ? `https://facebook.com/${pageId}` : "https://instagram.com/mechanical_enterprise",
-        message: [`${label} message lead${d.urgent ? " (URGENT: no heat)" : ""}`, d.lead.need && `Needs: ${d.lead.need}`, d.lead.town && `Town: ${d.lead.town}`, d.lead.time && `Estimate time they picked: ${d.lead.time}`, "", transcript].filter(Boolean).join("\n").slice(0, 4000),
-        utmSource: platform === "messenger" ? "facebook" : "instagram",
-        utmMedium: "social_message",
-        channel: "social",
-        status: "new",
-      } as any);
-    } catch (e) {
-      console.error("[MessageReplies] CRM save failed:", e instanceof Error ? e.message : e);
-    }
-    await sendEmail({
-      to: INBOX,
-      subject: `${d.urgent ? "🚨 URGENT" : "🔥 New"} ${label} lead — ${d.lead.name || customer.name || phone}${d.lead.time ? ` — ${d.lead.time}` : ""}`,
-      html: `<p><b>${esc(d.lead.name || customer.name || "")}</b> · ${esc(phone)} · ${esc(d.lead.town)}</p><p>Needs: ${esc(d.lead.need)}</p><p>Estimate time they picked: <b>${esc(d.lead.time || "not yet")}</b></p><p>Saved in the CRM (Leads). Call them to confirm the free estimate${d.urgent ? " <b>as soon as possible (no heat)</b>" : ""}.</p><pre>${esc(transcript)}</pre>`,
-    }).catch(() => {});
-  }
-
-  if (d.escalate && !escalated.has(conv.id)) {
-    escalated.add(conv.id);
-    await sendEmail({ to: INBOX, subject: `⚠️ ${label} message needs Ana — ${customer.name || customer.username || ""}`, html: `<p>Please reply yourself in Meta Business Suite → Inbox.</p><pre>${esc(transcript)}</pre>` }).catch(() => {});
-  }
+  await recordLeadAndEscalation({
+    key: conv.id,
+    label,
+    d,
+    customerName: customer.name || customer.username || "",
+    transcript,
+    pageUrl: platform === "messenger" ? `https://facebook.com/${pageId}` : "https://instagram.com/mechanical_enterprise",
+    utmSource: platform === "messenger" ? "facebook" : "instagram",
+    replyWhere: "Meta Business Suite → Inbox",
+  });
   return d.action;
 }
 

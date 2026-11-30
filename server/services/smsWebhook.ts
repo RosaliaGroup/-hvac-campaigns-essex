@@ -45,6 +45,7 @@ import { eq, and, sql } from "drizzle-orm";
 import { stopCadenceOnReply } from "./growth/cadenceEngine";
 import { ensureSmsExternalContact, logCommunication } from "./crmCommunications";
 import { handleReviewReply } from "./growth/reviewEngine";
+import { scheduleSmsAutoReply } from "./smsAutoReply";
 
 type AnyDb = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -373,7 +374,11 @@ export async function handleInboundReply(
       // doesn't match one, treat any other reply as "stop the lead cadence and
       // flag for human" (spec §2: "Any reply -> Jessica or human picks up in-thread").
       const wasReview = await handleReviewReply(db, e164, args.text);
-      if (!wasReview) await stopCadenceOnReply(db, e164);
+      if (!wasReview) {
+        await stopCadenceOnReply(db, e164);
+        // Owner, Nov 30 2026: answer texts automatically (smsAutoReply.ts; off unless SMS_AUTO_REPLY_ENABLED=true).
+        scheduleSmsAutoReply(db, e164);
+      }
     }
   } catch (err) {
     console.error("[SMSWebhook] Growth-system reply handling failed:", err);
