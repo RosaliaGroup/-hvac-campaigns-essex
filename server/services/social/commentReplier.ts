@@ -151,6 +151,54 @@ export async function findUnansweredComments(): Promise<{ comments: CommentToAns
       console.error("[CommentReplies] instagram read failed:", e instanceof Error ? e.message : e);
     }
   }
+  // Ads (owner, Nov 30: "include comments on your ads"). Ad posts are hidden ("dark") Page posts and
+  // Instagram media that don't show up in /posts or /media, so list them from the ad account.
+  try {
+    const ads = (await dbModule.getAiVaCredentials("meta_ads")) as Record<string, string> | undefined;
+    const adsToken = ads?.access_token || ads?.user_access_token;
+    const acct = (ads?.ad_account_id || process.env.META_AD_ACCOUNT_ID || "842920828353492").replace(/^act_/, "");
+    if (adsToken) {
+      const list = await graphGet(
+        `act_${acct}/ads?limit=50&effective_status=["ACTIVE","PAUSED","IN_PROCESS","WITH_ISSUES"]&fields=name,creative{effective_object_story_id,effective_instagram_media_id}`,
+        adsToken
+      );
+      const seenFb = new Set(out.map((c) => c.id));
+      for (const ad of list.data ?? []) {
+        const story = ad.creative?.effective_object_story_id;
+        const igMedia = ad.creative?.effective_instagram_media_id;
+        if (story) {
+          try {
+            const cm = await graphGet(`${story}/comments?limit=50&fields=id,message,from,created_time,comments.limit(20){from}`, token);
+            for (const c of cm.data ?? []) {
+              if (!c.message || seenFb.has(c.id) || c.from?.id === cred.pageId) continue;
+              if (c.created_time && Date.parse(c.created_time) / 1000 < since) continue;
+              if ((c.comments?.data ?? []).some((r: any) => r.from?.id === cred.pageId)) continue;
+              out.push({ platform: "facebook", id: c.id, text: c.message, author: c.from?.name ?? "", postCaption: `Our ad: ${ad.name ?? ""}`, permalink: `https://facebook.com/${story}` });
+            }
+          } catch (e) {
+            console.error("[CommentReplies] ad post read failed:", e instanceof Error ? e.message : e);
+          }
+        }
+        if (igMedia && cred.instagramAccountId) {
+          try {
+            const me = await graphGet(`${cred.instagramAccountId}?fields=username`, token);
+            const cm = await graphGet(`${igMedia}/comments?limit=50&fields=id,text,username,timestamp,replies{username}`, token);
+            for (const c of cm.data ?? []) {
+              if (!c.text || c.username === me.username) continue;
+              if (c.timestamp && Date.parse(c.timestamp) / 1000 < since) continue;
+              if ((c.replies?.data ?? []).some((r: any) => r.username === me.username)) continue;
+              out.push({ platform: "instagram", id: c.id, text: c.text, author: c.username ?? "", postCaption: `Our ad: ${ad.name ?? ""}`, permalink: "" });
+            }
+          } catch (e) {
+            console.error("[CommentReplies] ad media read failed:", e instanceof Error ? e.message : e);
+          }
+        }
+      }
+    }
+  } catch (e) {
+    console.error("[CommentReplies] ads read failed:", e instanceof Error ? e.message : e);
+  }
+
   return { comments: out, token };
 }
 
