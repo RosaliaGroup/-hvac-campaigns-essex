@@ -61,6 +61,23 @@
           gtag('config', ga4Id, { send_page_view: false });
         }
       })();
+      // Google Ads "Click to call" conversion (Phone call lead, created Dec 1 2026).
+      // Fires when a visitor taps any tel: link. Only for visitors who came from
+      // a Google ad (gclid/gbraid cookie or URL param) — Google can't credit
+      // anyone else, and this keeps staff click-to-call in the CRM out of it.
+      // At most once per page load.
+      (function () {
+        var sent = false;
+        function fromGoogleAd() {
+          return /(^|;\s*)_gcl_(aw|gb)=/.test(document.cookie) || /[?&](gclid|gbraid|wbraid)=/.test(location.search);
+        }
+        document.addEventListener('click', function (e) {
+          var a = e.target && e.target.closest ? e.target.closest('a[href^="tel:"]') : null;
+          if (!a || sent || !fromGoogleAd()) return;
+          sent = true;
+          gtag('event', 'conversion', { send_to: 'AW-17768263516/22nzCKnJi8MdENzeyJhC' });
+        }, true);
+      })();
     </script>
 
     <!-- Meta Pixel Code -->
