@@ -11,7 +11,10 @@
 import type { Express, Request, Response } from "express";
 import { timingSafeEqual } from "node:crypto";
 import { and, eq, gte } from "drizzle-orm";
-import { socialPosts } from "../../drizzle/schema";
+import { socialPosts, growthCadences, growthCadenceTasks } from "../../drizzle/schema";
+import { desc, inArray } from "drizzle-orm";
+import { isVapiOutboundConfigured } from "./growth/outboundCall";
+import { growthSmsEnabled, growthCallsEnabled } from "./growth/cadenceEngine";
 import { getDb } from "../db";
 import { socialRuleViolation } from "./social/instagram";
 
@@ -48,6 +51,32 @@ export function registerTeamHubSocialRoutes(app: Express) {
       out.push({ scheduled: when.toISOString() });
     }
     return res.json({ ok: true, results: out });
+  });
+
+  /** Speed-to-lead health: switches + the latest cadences with their steps (phones masked). */
+  app.get("/api/team-hub/growth/status", async (req: Request, res: Response) => {
+    if (!secretOk(req)) return res.status(401).json({ error: "unauthorized" });
+    const db = await getDb();
+    if (!db) return res.status(503).json({ error: "Database unavailable" });
+    const cadences = await db.select().from(growthCadences).orderBy(desc(growthCadences.createdAt)).limit(15);
+    const tasks = cadences.length
+      ? await db.select().from(growthCadenceTasks).where(inArray(growthCadenceTasks.cadenceId, cadences.map((c) => c.id)))
+      : [];
+    const tail = (v?: string) => (v ? `…${v.trim().slice(-6)}` : null);
+    return res.json({
+      smsEnabled: growthSmsEnabled(),
+      callsEnabled: growthCallsEnabled(),
+      callsConfigured: isVapiOutboundConfigured(),
+      outboundAssistant: tail(process.env.VAPI_OUTBOUND_ASSISTANT_ID),
+      outboundPhoneNumber: tail(process.env.VAPI_PHONE_NUMBER_ID),
+      metaConsentForms: (process.env.META_CONSENT_FORM_IDS ?? "").split(",").filter(Boolean).length,
+      cadences: cadences.map((c) => ({
+        id: c.id, lead: `${c.leadTable}#${c.leadId}`, firstName: c.firstName, phone: c.contactPhone ? `…${c.contactPhone.slice(-4)}` : null,
+        hasEmail: !!c.contactEmail, need: c.need, consent: c.consentStatus, campaign: c.campaignType, status: c.status,
+        stoppedReason: c.stoppedReason, createdAt: c.createdAt,
+        steps: tasks.filter((t) => t.cadenceId === c.id).map((t) => ({ day: t.step, channel: t.channel, status: t.status, dueAt: t.dueAt, dispatchedAt: t.dispatchedAt, error: t.lastError })),
+      })),
+    });
   });
 
   app.get("/api/team-hub/social/scheduled", async (req: Request, res: Response) => {

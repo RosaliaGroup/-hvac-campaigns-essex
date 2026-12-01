@@ -17,7 +17,8 @@
 import { and, eq, inArray, lte, lt } from "drizzle-orm";
 import { getDb } from "../../db";
 import { growthCadences, growthCadenceTasks, type InsertGrowthCadenceTask } from "../../../drizzle/schema";
-import { buildCadenceSteps, normalizeLeadNeed, isB2bNeed, NURTURE_DAY, type LeadNeed } from "../../../shared/growthCadencePlan";
+import { buildCadenceSteps, normalizeLeadNeed, isB2bNeed, needDisplayLabel, NURTURE_DAY, type LeadNeed, type CadenceKind } from "../../../shared/growthCadencePlan";
+import { isWithinCallingHours } from "../../../shared/callingHours";
 import type { ConsentStatus } from "../../../shared/growthConsent";
 import type { UnifiedLead, CadenceSourceTable } from "../../../shared/growthLead";
 import { displayFirstName } from "../../../shared/growthLead";
@@ -30,6 +31,7 @@ import { checkGrowthCircuitBreaker } from "./circuitBreaker";
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
 export const CAMPAIGN_TYPE = "lead_cadence";
+export const MISSED_CALL_CAMPAIGN = "missed_call";
 
 export function growthSmsEnabled(): boolean {
   return process.env.GROWTH_SMS_ENABLED !== "false"; // default TRUE
@@ -47,7 +49,7 @@ export function growthCallsEnabled(): boolean {
  */
 export async function enrollLeadCadence(
   db: Db,
-  args: { table: CadenceSourceTable; lead: UnifiedLead; now?: Date },
+  args: { table: CadenceSourceTable; lead: UnifiedLead; now?: Date; kind?: CadenceKind },
 ): Promise<{ cadenceId: number; skipped?: string } | { skipped: string }> {
   const now = args.now ?? new Date();
   const existing = await db
@@ -78,16 +80,19 @@ export async function enrollLeadCadence(
     firstName: displayFirstName(args.lead),
     need,
     consentStatus: args.lead.consentStatus,
-    campaignType: CAMPAIGN_TYPE,
+    campaignType: args.kind === "missed_call" ? MISSED_CALL_CAMPAIGN : CAMPAIGN_TYPE,
     status: "active",
     currentStep: 0,
     b2b,
   });
   const cadenceId = Number((insertResult as unknown as [{ insertId: number }])[0]?.insertId ?? 0);
 
-  const steps = buildCadenceSteps({ firstName: displayFirstName(args.lead), need, now });
   const smsOn = growthSmsEnabled();
   const callsOn = growthCallsEnabled();
+  const steps = buildCadenceSteps({
+    firstName: displayFirstName(args.lead), need, now, kind: args.kind ?? "form",
+    hasEmail: !!args.lead.email, callNow: callsOn && isWithinCallingHours(now),
+  });
   const taskRows: InsertGrowthCadenceTask[] = steps.map((s) => {
     const enabled = s.channel === "sms" ? smsOn : s.channel === "call" ? callsOn : true;
     return {
@@ -121,12 +126,14 @@ async function dispatchTask(
     } else if (task.channel === "call") {
       const result = await makeGrowthOutboundCall({
         db, phone: cadence.contactPhone, purpose: `${cadence.campaignType}_day${task.step}`, consentStatus: cadence.consentStatus,
+        firstName: cadence.firstName, needLabel: needDisplayLabel(need), missedCall: cadence.campaignType === MISSED_CALL_CAMPAIGN,
         campaignType: cadence.campaignType, cadenceId: cadence.id, leadTable: cadence.leadTable, leadId: cadence.leadId, step: task.step,
       });
       await applyDispatchResult(db, task, cadence, result);
     } else {
       const result = await sendGrowthEmail({
-        db, to: cadence.contactEmail, subject: `Following up on your ${need} request — Mechanical Enterprise`,
+        db, to: cadence.contactEmail,
+        subject: task.step === 0 ? "Thanks for contacting Mechanical Enterprise" : `Following up on your request: ${needDisplayLabel(need)}`,
         html: task.body ?? "", campaignType: cadence.campaignType, cadenceId: cadence.id, leadTable: cadence.leadTable, leadId: cadence.leadId, step: task.step,
       });
       if (result.outcome === "sent") {
@@ -177,7 +184,14 @@ async function applyDispatchResult(
   }
   // blocked
   await db.update(growthCadenceTasks).set({ status: "cancelled", lastError: `Blocked: ${result.reason}` }).where(eq(growthCadenceTasks.id, task.id));
-  if (result.terminal && (result.reason === "opted_out" || result.reason === "consent_unknown" || result.reason === "invalid_phone")) {
+  if (result.reason === "consent_unknown") {
+    // No text/call consent on file: cancel the remaining texts and calls, but keep
+    // the emails (email is allowed without that consent).
+    await db.update(growthCadenceTasks).set({ status: "cancelled", lastError: "Blocked: consent_unknown" })
+      .where(and(eq(growthCadenceTasks.cadenceId, cadence.id), inArray(growthCadenceTasks.channel, ["sms", "call"]), inArray(growthCadenceTasks.status, ["open", "gated", "held"])));
+    return;
+  }
+  if (result.terminal && (result.reason === "opted_out" || result.reason === "invalid_phone")) {
     await stopCadence(db, cadence.id, `Stopped: ${result.reason}`);
   }
 }
@@ -191,13 +205,15 @@ async function applyDispatchResult(
 export async function dispatchDay0SmsNow(db: Db, cadenceId: number): Promise<void> {
   const [cadence] = await db.select().from(growthCadences).where(eq(growthCadences.id, cadenceId)).limit(1);
   if (!cadence) return;
-  const [task] = await db
-    .select()
-    .from(growthCadenceTasks)
-    .where(and(eq(growthCadenceTasks.cadenceId, cadenceId), eq(growthCadenceTasks.step, 0), eq(growthCadenceTasks.channel, "sms"), eq(growthCadenceTasks.status, "open")))
-    .limit(1);
-  if (!task) return;
-  await dispatchTask(db, task, cadence);
+  // Day-0 email first (never gated by consent), then the day-0 text.
+  for (const channel of ["email", "sms"] as const) {
+    const [task] = await db
+      .select()
+      .from(growthCadenceTasks)
+      .where(and(eq(growthCadenceTasks.cadenceId, cadenceId), eq(growthCadenceTasks.step, 0), eq(growthCadenceTasks.channel, channel), eq(growthCadenceTasks.status, "open")))
+      .limit(1);
+    if (task) await dispatchTask(db, task, cadence);
+  }
 }
 
 /** Stop a cadence and cancel every pending task on it. */

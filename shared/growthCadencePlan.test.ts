@@ -75,7 +75,30 @@ describe("buildCadenceSteps — fact firewall", () => {
   it("falls back to 'there' when no first name is available", () => {
     const steps = buildCadenceSteps({ firstName: "", need: "repair", now });
     const day0Sms = steps.find((s) => s.day === 0 && s.channel === "sms")!;
-    expect(day0Sms.body).toContain("there");
+    expect(day0Sms.body!.startsWith("Hi, this is Jessica")).toBe(true);
+  });
+
+  it("sends a day-0 email only for form leads that have an email", () => {
+    const withEmail = buildCadenceSteps({ firstName: "Pat", need: "install", now, hasEmail: true });
+    expect(withEmail.filter((s) => s.day === 0).map((s) => s.channel)).toEqual(["sms", "email", "call"]);
+    const missed = buildCadenceSteps({ firstName: "", need: "general", now, kind: "missed_call", hasEmail: true });
+    expect(missed.some((s) => s.channel === "email")).toBe(false);
+    expect(missed[0].body).toContain("Sorry we missed your call");
+  });
+
+  it("never promises a call 'in a few minutes' outside calling hours", () => {
+    const later = buildCadenceSteps({ firstName: "Pat", need: "install", now, callNow: false });
+    expect(later[0].body).toContain("during business hours");
+    const soon = buildCadenceSteps({ firstName: "Pat", need: "install", now, callNow: true });
+    expect(soon[0].body).toContain("in a few minutes");
+  });
+
+  it("no repair / speed promises in any message (installs only)", () => {
+    for (const need of ["repair", "assessment", "general", "install"] as const) {
+      for (const s of buildCadenceSteps({ firstName: "Pat", need, now, hasEmail: true })) {
+        expect(s.body ?? "").not.toMatch(/tech out|same.day|24\/7|repair/i);
+      }
+    }
   });
 
   it("day-3 call carries a voicemail script and no SMS body", () => {

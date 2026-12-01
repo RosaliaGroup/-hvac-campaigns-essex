@@ -66,7 +66,7 @@ function valueLine(need: LeadNeed): string {
     case "repair":
     case "assessment":
     default:
-      return `Quick note — we can usually get a tech out fast, and if a new system ever makes sense we back it with ${w.headline}.`;
+      return `Just checking in from Mechanical Enterprise. The in-home estimate is free: we look at your home and current system and give you a written quote. What day works best for you?`;
   }
 }
 
@@ -92,56 +92,101 @@ export interface CadenceStepPlan {
   body: string | null; // null for day 0's call attempt (voice, no script text stored here)
   /** Day-3's call is attempt #2 and carries a voicemail script (spec §2/§9). */
   voicemail?: string;
+  /** Email subject (email steps only). */
+  subject?: string;
 }
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 
+/** "form" = a lead form / web / ads lead; "missed_call" = someone called and nobody picked up. */
+export type CadenceKind = "form" | "missed_call";
+
+export const BOOKING_URL = "mechanicalenterprise.com/qualify";
+
 /**
  * Build every scheduled touch for one lead's cadence (day 0 through day 14; day 30
- * is the terminal "move to nurture" marker and carries no message — see
- * shared/growthCadencePlan.test.ts and the growth cadence engine for that transition).
+ * is the terminal "move to nurture" marker and carries no message).
+ *
+ * Owner, Dec 1 2026: "for any missed call or lead send a text msg, email as soon as
+ * lead comes in and have ai call back within calling hours". So day 0 = text now,
+ * email now (when we have one), AI call 2 minutes later (held to calling hours).
+ * `callNow` says whether that call will go out right away (inside calling hours),
+ * so the first text doesn't promise "in a few minutes" at 10 PM.
  */
-export function buildCadenceSteps(args: { firstName: string; need: LeadNeed; now: Date }): CadenceStepPlan[] {
+export function buildCadenceSteps(args: {
+  firstName: string;
+  need: LeadNeed;
+  now: Date;
+  kind?: CadenceKind;
+  hasEmail?: boolean;
+  callNow?: boolean;
+}): CadenceStepPlan[] {
   const { firstName, need, now } = args;
+  const kind = args.kind ?? "form";
   const first = firstName?.trim() || "there";
+  const hi = first === "there" ? "Hi" : `Hi ${first}`;
   const needLabel = needDisplayLabel(need);
+  const callLine = args.callNow
+    ? "I'll give you a quick call in a few minutes"
+    : "We'll give you a call during business hours";
 
   const day0Sms =
-    `Hi ${first}, this is Jessica from Mechanical Enterprise — got your request about ${needLabel}. ` +
-    `Is now a good time for a quick call, or should I text you options? Reply STOP to opt out.`;
+    kind === "missed_call"
+      ? `Hi, this is Jessica from Mechanical Enterprise. Sorry we missed your call! How can we help? ` +
+        `${callLine}, or you can reply here or book a free in-home estimate at ${BOOKING_URL}. Reply STOP to opt out.`
+      : `${hi}, this is Jessica from Mechanical Enterprise. Thanks for reaching out about ${needLabel}! ` +
+        `${callLine}. If it's easier, pick a time for your free in-home estimate at ${BOOKING_URL}. Reply STOP to opt out.`;
   const day0Voicemail =
-    `Hi ${first}, this is Jessica from Mechanical Enterprise calling about your ${needLabel} request. ` +
-    `Give us a call back at ${PHONE_DISPLAY} whenever works, or reply to my text — happy to help either way.`;
-  const day1Sms = `${valueLine(need)} Reply STOP to opt out.`;
+    kind === "missed_call"
+      ? `Hi, this is Jessica from Mechanical Enterprise returning your call. Sorry we missed you! ` +
+        `Call us back at ${PHONE_DISPLAY} or just reply to our text, and we'll get you taken care of.`
+      : `${hi}, this is Jessica from Mechanical Enterprise calling about your request for ${needLabel}. ` +
+        `Give us a call back at ${PHONE_DISPLAY} whenever works, or reply to my text. Happy to help.`;
+  const day1Sms = `${kind === "missed_call" ? "Hi, just following up on your call to Mechanical Enterprise. The in-home estimate is free and you get a written quote. What day works best for you?" : valueLine(need)} Reply STOP to opt out.`;
   const day3Voicemail =
-    `Hi ${first}, following up again from Mechanical Enterprise on your ${needLabel} request — ` +
-    `still happy to help whenever you're ready. Call us at ${PHONE_DISPLAY}.`;
+    `${hi}, following up again from Mechanical Enterprise. ` +
+    `Still happy to help whenever you're ready. Call us at ${PHONE_DISPLAY}.`;
+  const day0EmailSubject = `Thanks for contacting Mechanical Enterprise`;
+  const day0EmailBody =
+    `${hi},<br><br>Thanks for reaching out to Mechanical Enterprise about ${needLabel}. ` +
+    `${args.callNow ? "We'll give you a call in the next few minutes" : "We'll give you a call during business hours"} from ${PHONE_DISPLAY}.` +
+    `<br><br>Prefer to pick a time yourself? Book your free in-home estimate here: ` +
+    `<a href="https://${BOOKING_URL}">${BOOKING_URL}</a>. We look at your home and current system, size the new one properly, and give you a written quote.` +
+    `<br><br>Questions? Just reply to this email or call ${PHONE_DISPLAY}.<br><br>Mechanical Enterprise`;
   const day7EmailBody =
-    `Hi ${first},<br><br>Following up on your ${needLabel} request. Here's more detail: ` +
+    `${hi},<br><br>Following up on your request for ${needLabel}. Here's more detail: ` +
     `<a href="https://mechanicalenterprise.com${relevantPage(need)}">mechanicalenterprise.com${relevantPage(need)}</a>.` +
-    `<br><br>Reply any time or call ${PHONE_DISPLAY} — happy to help.`;
-  const day14Sms = `Hi ${first}, still want me to hold a spot for your ${needLabel}? Just reply here. Reply STOP to opt out.`;
+    `<br><br>Reply any time or call ${PHONE_DISPLAY}. Happy to help.`;
+  const day14Sms = `${hi}, still want to set up your free in-home estimate? Just reply here with a day that works. Reply STOP to opt out.`;
 
-  return [
+  const steps: CadenceStepPlan[] = [
     { day: 0, channel: "sms", dueAt: new Date(now.getTime()), body: day0Sms },
+  ];
+  if (args.hasEmail && kind === "form") {
+    steps.push({ day: 0, channel: "email", dueAt: new Date(now.getTime()), body: day0EmailBody, subject: day0EmailSubject });
+  }
+  steps.push(
     { day: 0, channel: "call", dueAt: new Date(now.getTime() + 2 * 60_000), body: null, voicemail: day0Voicemail },
     { day: 1, channel: "sms", dueAt: new Date(now.getTime() + 1 * DAY_MS), body: day1Sms },
     { day: 3, channel: "call", dueAt: new Date(now.getTime() + 3 * DAY_MS), body: null, voicemail: day3Voicemail },
-    { day: 7, channel: "email", dueAt: new Date(now.getTime() + 7 * DAY_MS), body: day7EmailBody },
-    { day: 14, channel: "sms", dueAt: new Date(now.getTime() + 14 * DAY_MS), body: day14Sms },
-  ];
+  );
+  if (kind === "form") {
+    steps.push({ day: 7, channel: "email", dueAt: new Date(now.getTime() + 7 * DAY_MS), body: day7EmailBody });
+  }
+  steps.push({ day: 14, channel: "sms", dueAt: new Date(now.getTime() + 14 * DAY_MS), body: day14Sms });
+  return steps;
 }
 
-function needDisplayLabel(need: LeadNeed): string {
+export function needDisplayLabel(need: LeadNeed): string {
   switch (need) {
-    case "repair": return "your repair";
-    case "install": return "a new install";
-    case "assessment": return "an assessment";
+    case "repair": return "your heating and cooling system";
+    case "install": return "a new system";
+    case "assessment": return "a free estimate";
     case "commercial": return "your commercial property";
     case "bid": return "your bid";
     case "coverage": return "system coverage";
     case "membership": return "a membership plan";
-    default: return "your service request";
+    default: return "your heating and cooling project";
   }
 }
 

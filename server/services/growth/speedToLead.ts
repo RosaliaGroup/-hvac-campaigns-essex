@@ -17,21 +17,25 @@
 import { getDb } from "../../db";
 import { fetchUnifiedLead } from "./leadAdapter";
 import { enrollLeadCadence, dispatchDay0SmsNow } from "./cadenceEngine";
-import { normalizeLeadNeed, isB2bNeed } from "../../../shared/growthCadencePlan";
+import { normalizeLeadNeed, isB2bNeed, type CadenceKind } from "../../../shared/growthCadencePlan";
 import type { LeadSourceTable } from "../../../shared/growthLead";
 import { notify } from "../../routers/notifications";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
+/** Not customer leads: job applicants and partner pitches never get the sales follow-up. */
+const NOT_A_CUSTOMER_LEAD = new Set(["career_application", "partnership_inquiry"]);
+
 const COMPETITOR_MENTION_RE = /quote from (another|a different|other) compan/i;
 
-export async function enrollSpeedToLead(args: { table: LeadSourceTable; id: number }): Promise<void> {
+export async function enrollSpeedToLead(args: { table: LeadSourceTable; id: number; kind?: CadenceKind }): Promise<void> {
   try {
     const db = await getDb();
     if (!db) return;
 
     const lead = await fetchUnifiedLead(db, args.table, args.id);
     if (!lead) return;
+    if (lead.source && NOT_A_CUSTOMER_LEAD.has(lead.source)) return;
 
     const need = normalizeLeadNeed(lead.needRaw);
     const b2b = isB2bNeed(need);
@@ -55,12 +59,13 @@ export async function enrollSpeedToLead(args: { table: LeadSourceTable; id: numb
       });
     }
 
-    const enrollment = await enrollLeadCadence(db, { table: args.table, lead });
+    const enrollment = await enrollLeadCadence(db, { table: args.table, lead, kind: args.kind });
     if ("skipped" in enrollment) {
       console.log(`[growth] speed-to-lead enrollment skipped for ${args.table}#${args.id}: ${enrollment.skipped}`);
       return;
     }
 
+    console.log(`[growth] speed-to-lead enrolled ${args.table}#${args.id} (${args.kind ?? "form"}, consent ${lead.consentStatus}) → cadence ${enrollment.cadenceId}`);
     await dispatchDay0SmsNow(db, enrollment.cadenceId);
   } catch (err) {
     console.error("[growth] speed-to-lead enrollment failed:", err);
