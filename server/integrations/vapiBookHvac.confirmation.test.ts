@@ -21,7 +21,7 @@ vi.mock("../db", () => ({
   getDb: vi.fn(async () => null), // normalization is best-effort; skipped here
 }));
 vi.mock("../routers/customers", () => ({ findCustomerIdByPhone: vi.fn(async () => null) }));
-vi.mock("../_core/notification", () => ({ notifyOwner: vi.fn(async () => true) }));
+vi.mock("../_core/notification", () => ({ textOwnerLeadAlert: vi.fn(async () => true), notifyOwner: vi.fn(async () => true) }));
 vi.mock("../services/appointmentInvites", () => ({
   normalizeAttendees: vi.fn().mockReturnValue([]),
   replaceAttendees: vi.fn().mockResolvedValue(undefined),

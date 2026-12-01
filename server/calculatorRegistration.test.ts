@@ -25,7 +25,7 @@ vi.mock("../server/db", () => ({
 }));
 
 // Mock notifyOwner so no HTTP calls are made
-vi.mock("../server/_core/notification", () => ({
+vi.mock("../server/_core/notification", () => ({ textOwnerLeadAlert: vi.fn(async () => true),
   notifyOwner: vi.fn().mockResolvedValue(true),
 }));
 

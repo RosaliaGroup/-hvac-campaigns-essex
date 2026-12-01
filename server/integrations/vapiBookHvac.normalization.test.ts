@@ -29,7 +29,7 @@ vi.mock("../db", () => ({
 vi.mock("../routers/customers", () => ({
   findCustomerIdByPhone: (...a: unknown[]) => findCustomerIdByPhoneMock(...a),
 }));
-vi.mock("../_core/notification", () => ({ notifyOwner: vi.fn().mockResolvedValue(true) }));
+vi.mock("../_core/notification", () => ({ textOwnerLeadAlert: vi.fn(async () => true), notifyOwner: vi.fn().mockResolvedValue(true) }));
 vi.mock("../services/appointmentInvites", () => ({
   normalizeAttendees: vi.fn().mockReturnValue([]),
   replaceAttendees: vi.fn().mockResolvedValue(undefined),

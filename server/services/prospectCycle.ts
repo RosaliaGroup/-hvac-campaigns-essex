@@ -20,7 +20,7 @@ import {
   MAX_CANDIDATES_PER_PHASE, MAX_FOLLOW_UP_SWEEP, MAX_INTRO_CANDIDATES, introsPerHour, cycleHour, easternHourStartEpochSec, hourlyCap,
   nextFollowUpDue, normalizeCompany, remainingAllowance, replySubject, reportSubject, sendingHour,
 } from "../../shared/prospectCadence";
-import { isExcludedProspect, isPublicBidEntity } from "./outreachProspectRules";
+import { isExcludedProspect, isOutsideServiceArea, isPublicBidEntity } from "./outreachProspectRules";
 import { GmailIncompleteError, GmailStopError, type ProspectMailbox, type ThreadState } from "./prospectGmail";
 import { CRM_MAILBOX } from "./gmailCrm";
 
@@ -36,7 +36,7 @@ export type QueueRow = {
   state: string; touchCount: number; threadId: string | null; emailBody: string;
   ownerId: number; leadId: number | null; externalContactId: number | null;
   followUpAt: Date | null; nextTouchAt: Date | null; verificationUrl: string;
-  phone?: string | null;
+  phone?: string | null; evidence?: string | null;
 };
 export type HoldReason =
   | "appointment_scheduled" | "existing_customer" | "active_opportunity" | "company_engaged" | null;
@@ -198,6 +198,10 @@ export async function runCycle(
       const gates = async (row: QueueRow, phase: "follow_up" | "intro") => {
         if (isPublicBidEntity(row)) {
           await stop(row, "suppressed", "Public body or school (public bidding) — excluded from outreach.");
+          return false;
+        }
+        if (isOutsideServiceArea(row)) {
+          await stop(row, "suppressed", "Outside the New Jersey service area (NJ only) — excluded from outreach.");
           return false;
         }
         if (isExcludedProspect(row) || await suppressed(row.email)) {

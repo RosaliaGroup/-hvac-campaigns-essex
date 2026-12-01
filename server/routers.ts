@@ -22,7 +22,7 @@ import { handleVapiToolCalls } from "./integrations/vapiTools";
 import { authenticateVapiToolCall } from "./integrations/vapiToolAuth";
 import { evaluateVapiWebhookAuth, logVapiWebhookAuth } from "./integrations/vapiWebhookAuth";
 import { handleIncomingSms } from "./integrations/aiVaSms";
-import { notifyOwner } from "./_core/notification";
+import { notifyOwner, textOwnerLeadAlert } from "./_core/notification";
 import { googleAdsRouter } from "./routers/googleAds";
 import { metaAdsRouter } from "./routers/metaAds";
 import { teamAuthRouter } from "./routers/teamAuth";
@@ -395,6 +395,9 @@ export const appRouter = router({
         if (input.phone) contactInfo.push(`Phone: ${input.phone}`);
         
         contactInfo.push(`Marketing channel: ${attribution.channel ?? "unknown"}`);
+        if (input.phone || input.email) {
+          await textOwnerLeadAlert(`New lead (${input.captureType.replace(/_/g, " ")}): ${contactInfo.join("\n")}\nPage: ${input.pageUrl || "unknown"}`);
+        }
         await notifyOwner({
           title: `New Lead Capture: ${input.captureType.replace(/_/g, ' ')}`,
           content: `A visitor has submitted their contact information:\n\n${contactInfo.join('\n')}\nCapture Type: ${input.captureType}\nPage: ${input.pageUrl || 'Unknown'}\nMessage: ${input.message || 'None'}\n\nLog in to your dashboard to follow up.`,

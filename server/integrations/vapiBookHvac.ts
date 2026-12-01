@@ -36,7 +36,7 @@
 import * as db from "../db";
 import { findCustomerIdByPhone } from "../routers/customers";
 import { parsePreferredDateTime } from "../services/appointmentTime";
-import { notifyOwner } from "../_core/notification";
+import { notifyOwner, textOwnerLeadAlert } from "../_core/notification";
 import { normalizeAttendees, replaceAttendees, syncAppointmentInvites } from "../services/appointmentInvites";
 import { sendAppointmentConfirmationSms } from "../services/appointmentSms";
 import { resolveAppointmentContext, matchPropertyByFreeText } from "../services/appointmentNormalization";
@@ -390,6 +390,7 @@ export async function handleBookHVAC(rawArgs: BookHvacArgs, vapiCallId?: string)
   await mirrorBookingToCalendar(appointmentId, booking);
 
   // ── Best-effort owner notification. ──
+  await textOwnerLeadAlert(`New appointment booked by Jessica: ${booking.fullName} ${booking.phone} — ${TYPE_LABELS[booking.appointmentType]}`);
   try {
     await notifyOwner({
       title: `📅 New HVAC Appointment (AI receptionist) — ${TYPE_LABELS[booking.appointmentType]}`,

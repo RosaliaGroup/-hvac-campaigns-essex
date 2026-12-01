@@ -99,7 +99,7 @@ export const teamHubRouter = router({
         body: JSON.stringify({ action: "sso", secret, email, readonly: (ctx.user as { preview?: boolean }).preview === true }),
       });
       const j: any = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(`hub ${r.status}`);
+      if (!r.ok) throw new Error(`hub ${r.status}${j?.error ? ` (${String(j.error).slice(0, 80)})` : ""} for ${email}`);
       if (!j?.found || typeof j.key !== "string") return { url: null, reason: "not_on_team" };
       return { url: `${HUB_PAGE}#k=${encodeURIComponent(j.key)}`, reason: null };
     } catch (err) {

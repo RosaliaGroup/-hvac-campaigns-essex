@@ -14,7 +14,7 @@
 export const FOLLOW_UP_BUSINESS_DAYS = [4, 10, 18, 26] as const;
 export const CATCH_UP_HOURLY_CAP = 20;
 export const NORMAL_HOURLY_CAP = 10;
-export const MAX_CANDIDATES_PER_PHASE = 15; // follow-ups inspected in Gmail per hour (owner, Nov 11: was 5; clears the restore backlog in ~3 business days)
+export const MAX_CANDIDATES_PER_PHASE = 20; // follow-ups inspected in Gmail per hour (owner, Nov 11: 5 → 15; Dec 1: 15 → 20 = the catch-up cap, backlog was growing 39 → 103)
 /** Follow-up rows looked at per hour, including ones removed by database-only gates. */
 export const MAX_FOLLOW_UP_SWEEP = 50;
 /** New introductions per hour (PROSPECT_INTROS_PER_HOUR, 1–15). Still bounded by the shared hourly cap. */

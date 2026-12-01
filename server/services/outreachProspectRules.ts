@@ -39,6 +39,19 @@ export function isPublicBidEntity(input: { company?: string | null; email?: stri
   return PUBLIC_NAME.test(`${input.company ?? ""}`);
 }
 
+/**
+ * Service area is New Jersey only (owner rule, Nov 10, 2026: never NY/NYC). The queue has no
+ * address column, so this reads the prospect's own text (company, title, verification URL,
+ * evidence quote): a clear non-NJ location with no NJ marker means out of area.
+ */
+const NJ_MARKER = /\bnew jersey\b|,\s*nj\b|\bnj\s+0[78]\d{3}\b|\b0[78]\d{3}\b(?!\d)/i;
+const NON_NJ_MARKER = /\bnew york\b|\bnyc\b|\bmanhattan\b|\bbrooklyn\b|\bqueens\b|\bbronx\b|\bstaten island\b|\blong island\b|,\s*ny\b|\bny\s+1[0-4]\d{3}\b|\bpennsylvania\b|,\s*pa\b|\bconnecticut\b|,\s*ct\b|\bdelaware\b|,\s*de\s+19\d{3}\b|\bmaryland\b|\bmassachusetts\b|\bflorida\b/i;
+export function isOutsideServiceArea(input: { company?: string | null; title?: string | null; verificationUrl?: string | null; evidence?: string | null }): boolean {
+  const text = [input.company, input.title, input.verificationUrl, input.evidence].filter(Boolean).join(" \n ");
+  if (!text.trim()) return false;
+  return NON_NJ_MARKER.test(text) && !NJ_MARKER.test(text);
+}
+
 export function isExcludedProspect(input: { name: string; company: string; email: string }): boolean {
   if (isPublicBidEntity(input)) return true;
   const combined = `${input.name} ${input.company} ${input.email}`.toLowerCase();

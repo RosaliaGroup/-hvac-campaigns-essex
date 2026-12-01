@@ -16,7 +16,7 @@ import type { Express, Request, Response } from "express";
 import { sql } from "drizzle-orm";
 import { getDb } from "../db";
 import { leadCaptures } from "../../drizzle/schema";
-import { notifyOwner } from "../_core/notification";
+import { notifyOwner, textOwnerLeadAlert } from "../_core/notification";
 import { enqueueLeadCustomerSync } from "./leadCustomerAutoSync";
 import { enrollSpeedToLead } from "./growth/speedToLead";
 
@@ -318,6 +318,9 @@ export function registerMetaLeadWebhookRoutes(app: Express): void {
             // Email alert to the sales inbox so someone follows up.
             await sendSalesAlert({ name: fullName, email, phone, extra, leadId: leadgen_id }).catch((err) =>
               console.error("[MetaLeadWebhook] Sales alert error:", err),
+            );
+            await textOwnerLeadAlert(
+              `New Facebook lead: ${fullName}${phone ? ` ${phone}` : ""}${extra.length ? `\n${extra.slice(0, 4).join("\n")}` : ""}\nCall ASAP — Mechanical CRM > Leads`,
             );
             await notifyOwner({
               title: `New Meta Lead: ${fullName}`,

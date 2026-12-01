@@ -27,7 +27,7 @@ vi.mock("../db", () => ({
 vi.mock("../routers/customers", () => ({
   findCustomerIdByPhone: (...a: unknown[]) => findCustomerIdByPhoneMock(...a),
 }));
-vi.mock("../_core/notification", () => ({
+vi.mock("../_core/notification", () => ({ textOwnerLeadAlert: vi.fn(async () => true),
   notifyOwner: (...a: unknown[]) => notifyOwnerMock(...a),
 }));
 vi.mock("../services/appointmentInvites", () => ({
