@@ -103,3 +103,22 @@ export async function notifyOwner(
     return false;
   }
 }
+
+/**
+ * Text the owner about a new lead (OWNER_ALERT_PHONE, via Telnyx). The old Manus push service
+ * is not configured on Railway, so new Facebook/website/AI-booking leads raised no phone alert
+ * (Dec 1, 2026: a 5:28 AM Facebook lead only reached the sales@ inbox). Never throws.
+ */
+export async function textOwnerLeadAlert(message: string): Promise<boolean> {
+  try {
+    const { sendTelnyxSms, toE164 } = await import("../services/telnyxSms");
+    const phone = toE164(process.env.OWNER_ALERT_PHONE ?? "");
+    if (!phone) return false;
+    const r = await sendTelnyxSms(phone, message.replace(/\s+\n/g, "\n").slice(0, 480));
+    if (!r.success) console.warn("[LeadAlertSMS] failed:", r.error);
+    return r.success;
+  } catch (e) {
+    console.warn("[LeadAlertSMS] failed:", (e as Error).message);
+    return false;
+  }
+}

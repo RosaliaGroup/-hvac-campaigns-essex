@@ -42,10 +42,13 @@ export function useAuth(options?: UseAuthOptions) {
   }, [logoutMutation, utils]);
 
   const state = useMemo(() => {
-    localStorage.setItem(
-      "manus-runtime-user-info",
-      JSON.stringify(meQuery.data)
-    );
+    // Guarded: the build-time prerender runs this on the server, where newer Node versions
+    // expose a `localStorage` global that is undefined (Dec 1, 2026 build-test failures).
+    try {
+      if (typeof window !== "undefined" && window.localStorage) {
+        window.localStorage.setItem("manus-runtime-user-info", JSON.stringify(meQuery.data));
+      }
+    } catch { /* storage blocked — not needed for rendering */ }
     return {
       user: meQuery.data ?? null,
       loading: meQuery.isLoading || logoutMutation.isPending,

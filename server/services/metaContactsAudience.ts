@@ -85,7 +85,7 @@ async function sendHashes(call: GraphCall, audienceId: string, method: "POST" | 
   return received;
 }
 
-export type AudienceSyncResult = { audienceId: string; created: boolean; added: number; removed: number; eligible: number };
+export type AudienceSyncResult = { audienceId: string; created: boolean; added: number; removed: number; eligible: number; removeSkipped?: string };
 
 export async function syncContactsAudience(db: Db, call: GraphCall, adAccountId: string): Promise<AudienceSyncResult> {
   const suppressedRows = await db.select({ email: crmOutreachSuppressions.email }).from(crmOutreachSuppressions);
@@ -100,8 +100,18 @@ export async function syncContactsAudience(db: Db, call: GraphCall, adAccountId:
   const { id, created } = await findOrCreateAudience(call, adAccountId);
   const added = eligible.length ? await sendHashes(call, id, "POST", eligible) : 0;
   const toRemove = Array.from(suppressed).map(normalizeEmail).filter((e): e is string => Boolean(e));
-  const removed = toRemove.length ? await sendHashes(call, id, "DELETE", toRemove) : 0;
-  return { audienceId: id, created, added, removed, eligible: eligible.length };
+  let removed = 0;
+  let removeSkipped: string | undefined;
+  try {
+    removed = toRemove.length ? await sendHashes(call, id, "DELETE", toRemove) : 0;
+  } catch (e) {
+    // Meta refuses removals that would leave the audience too small (code 200/1870047).
+    // The additions already went through, so finish the day's run instead of failing and
+    // re-uploading every 30 minutes (Dec 1, 2026). Removals retry on the next nightly run.
+    if (!/1870047|Audience Size too Low/i.test((e as Error).message)) throw e;
+    removeSkipped = "audience_too_small";
+  }
+  return { audienceId: id, created, added, removed, eligible: eligible.length, ...(removeSkipped ? { removeSkipped } : {}) };
 }
 
 /** Run at most once per Eastern calendar day (claimed in crmBackfillRuns). */

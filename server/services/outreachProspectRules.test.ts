@@ -58,3 +58,18 @@ describe("public bodies and schools (public bidding)", () => {
     expect(isPublic({ email, company })).toBe(false);
   });
 });
+
+import { isOutsideServiceArea } from "./outreachProspectRules";
+describe("isOutsideServiceArea (NJ only)", () => {
+  it("flags a New York address with no NJ marker", () => {
+    expect(isOutsideServiceArea({ company: "LyvWell Apartments", evidence: "Nadejda Bujor, Property Manager, 15 Cliff Street, New York, New York 10038" })).toBe(true);
+    expect(isOutsideServiceArea({ company: "Acme", evidence: "Office: 100 Main St, Brooklyn, NY 11201" })).toBe(true);
+  });
+  it("keeps NJ prospects, including ones that also mention New York", () => {
+    expect(isOutsideServiceArea({ company: "Gold Coast Mgmt", evidence: "3312 Hudson Ave, Union City, NJ 07087" })).toBe(false);
+    expect(isOutsideServiceArea({ company: "Tri-State Realty", evidence: "Offices in New York and Newark, New Jersey" })).toBe(false);
+  });
+  it("does nothing when there is no location text", () => {
+    expect(isOutsideServiceArea({ company: "Blau & Berg", evidence: "Jane Doe, Property Manager, jane@blauberg.com" })).toBe(false);
+  });
+});
