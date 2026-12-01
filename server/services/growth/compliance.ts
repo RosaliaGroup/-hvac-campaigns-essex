@@ -16,7 +16,7 @@
  * FAILS CLOSED: any DB error while evaluating a check is treated as BLOCKED, never
  * as "allow the send".
  */
-import { isWithinCallingHours, nextCallingWindowStart } from "../../../shared/callingHours";
+import { isWithinCallingHours, nextCallingWindowStart, isWithinTextingHours, nextTextingWindowStart } from "../../../shared/callingHours";
 import { isAutomatedContactAllowed, isRecentCustomerTransaction, type ConsentStatus } from "../../../shared/growthConsent";
 import { getDncScrubProvider } from "../../../shared/dncScrubProvider";
 import { getDb } from "../../db";
@@ -73,7 +73,12 @@ export async function gateGrowthSend(args: GateGrowthSendArgs): Promise<GrowthGa
     }
 
     // 2. Calling hours (§0/§1.1) — hold, don't drop.
-    if (!isWithinCallingHours(now)) {
+    // Texts use the 8 AM–9 PM daily window; calls the Mon–Sat 9–7 window.
+    if (args.channel === "sms") {
+      if (!isWithinTextingHours(now)) {
+        return { ok: false, reason: "outside_calling_hours", holdUntil: nextTextingWindowStart(now) };
+      }
+    } else if (!isWithinCallingHours(now)) {
       return { ok: false, reason: "outside_calling_hours", holdUntil: nextCallingWindowStart(now) };
     }
 

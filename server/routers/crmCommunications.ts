@@ -1,4 +1,5 @@
 import { TRPCError } from "@trpc/server";
+import { stopCadenceOnReply } from "../services/growth/cadenceEngine";
 import { contactProfile } from "../services/contactProfile/store";
 import { saveVerifiedProspect } from "../services/saveVerifiedProspect";
 import { createSelectedContact, listGmailContactCandidates } from "../services/crmContactIntake";
@@ -397,6 +398,8 @@ export const crmCommunicationsRouter = router({
           });
           if (!result.success)
             throw new Error(result.error ?? "Text message could not be sent.");
+          // A person on the team is handling this lead now: stop the automatic follow-up.
+          await stopCadenceOnReply(db as never, contact.phone).catch(() => 0);
           // Associate the carrier's mirrored row with the card the operator used,
           // including when an older phone-only contact exists for the same number.
           if (result.messageId) {

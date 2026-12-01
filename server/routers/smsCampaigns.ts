@@ -3,6 +3,7 @@
  * Handles contacts, campaigns, sending, and delivery tracking
  * SMS provider: Telnyx (active). TextBelt is legacy — removed July 2026.
  */
+import { stopCadenceOnReply } from "../services/growth/cadenceEngine";
 import { isSalesUser } from "@shared/salesAccess";
 import { sendTelnyxSms, telnyxConfigured } from "../services/telnyxSms";
 import {
@@ -627,6 +628,8 @@ export const smsCampaignsRouter = router({
 
       // Opted-out numbers are refused outright (nothing sent or recorded).
       if (res.blocked) throw new Error(res.error ?? "This number has opted out of SMS.");
+      // A person on the team is handling this lead now: stop the automatic follow-up.
+      if (res.success) await stopCadenceOnReply(db as never, input.phone).catch(() => 0);
       return { success: res.success, error: res.error ?? null, messageId: res.messageId ?? null };
     }),
 

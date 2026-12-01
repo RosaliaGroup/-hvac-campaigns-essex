@@ -60,6 +60,20 @@ export interface MakeGrowthCallArgs {
   step?: number | null;
   lastTransactionAt?: Date | string | null;
   now?: Date;
+  /** Context for Jessica's opening line. */
+  firstName?: string | null;
+  needLabel?: string;
+  missedCall?: boolean;
+}
+
+/** Jessica's opening line, so she knows why she's calling (owner, Dec 1 2026). */
+export function callbackFirstMessage(args: { firstName?: string | null; needLabel?: string; missedCall?: boolean }): string {
+  const first = (args.firstName ?? "").trim();
+  if (args.missedCall) {
+    return "Hi, this is Jessica from Mechanical Enterprise returning your call. Sorry we missed you! How can I help?";
+  }
+  const who = first && first.toLowerCase() !== "there" ? `Hi, is this ${first}?` : "Hi there!";
+  return `${who} This is Jessica from Mechanical Enterprise. You reached out about ${args.needLabel ?? "your heating and cooling project"}. Do you have a quick minute?`;
 }
 
 export type MakeGrowthCallResult =
@@ -103,7 +117,13 @@ export async function makeGrowthOutboundCall(args: MakeGrowthCallArgs): Promise<
   }
 
   try {
-    const call = await makeOutboundCall(vapiCredentialsFromEnv(), args.phone as string, args.purpose);
+    const call = await makeOutboundCall(vapiCredentialsFromEnv(), args.phone as string, args.purpose, {
+      firstMessage: callbackFirstMessage(args),
+      variableValues: {
+        customerName: (args.firstName ?? "").trim(),
+        reason: args.missedCall ? "returning a missed call" : `follow-up on their request about ${args.needLabel ?? "a heating and cooling project"}`,
+      },
+    });
     const callId: string | undefined = call?.id;
 
     await createCallLog({ callId: callId ?? `growth-${Date.now()}`, direction: "outbound", phoneNumber: args.phone as string, status: "in_progress" });

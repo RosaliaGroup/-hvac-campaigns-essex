@@ -102,7 +102,8 @@ async function extractLeadFromTranscript(phoneNumber: string, transcript: string
 export async function makeOutboundCall(
   credentials: VapiCredentials,
   phoneNumber: string,
-  purpose: string
+  purpose: string,
+  overrides?: { firstMessage?: string; variableValues?: Record<string, string> },
 ) {
   const { apiKey, assistantId, phoneNumberId } = credentials;
 
@@ -122,6 +123,7 @@ export async function makeOutboundCall(
       customer: {
         number: phoneNumber,
       },
+      ...(overrides ? { assistantOverrides: overrides } : {}),
       metadata: {
         purpose,
         timestamp: new Date().toISOString(),

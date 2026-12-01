@@ -77,9 +77,27 @@ describe("gateGrowthSend — consent (§0/§11 National-DNC default-safe rule)",
 });
 
 describe("gateGrowthSend — calling hours (§0/§1.1: hold, don't drop)", () => {
+  it("holds a text at 3 AM ET until 8 AM ET (texting window 8–21 daily)", async () => {
+    const threeAm = new Date("2026-12-02T08:00:00Z"); // Wed 3:00 AM ET
+    const result = await gateGrowthSend({ db: fakeDbWithAttemptCount(0), channel: "sms", phone: "8624239396", consentStatus: "opt_in", now: threeAm });
+    expect(result.ok).toBe(false);
+    if (!result.ok) {
+      expect(result.reason).toBe("outside_calling_hours");
+      expect(result.holdUntil!.toISOString()).toBe("2026-12-02T13:00:00.000Z"); // 8:00 AM ET
+    }
+  });
+
+  it("lets a text go out at 8:30 PM ET (calls would be held)", async () => {
+    const evening = new Date("2026-12-02T01:30:00Z"); // Tue 8:30 PM ET
+    const sms = await gateGrowthSend({ db: fakeDbWithAttemptCount(0), channel: "sms", phone: "8624239396", consentStatus: "opt_in", now: evening });
+    expect(sms.ok).toBe(true);
+    const call = await gateGrowthSend({ db: fakeDbWithAttemptCount(0), channel: "call", phone: "8624239396", consentStatus: "opt_in", now: evening });
+    expect(call.ok).toBe(false);
+  });
+
   it("holds (does not block terminally) outside the 9-19 ET Mon-Sat window", async () => {
     const result = await gateGrowthSend({
-      db: fakeDbWithAttemptCount(0), channel: "sms", phone: "8624239396",
+      db: fakeDbWithAttemptCount(0), channel: "call", phone: "8624239396",
       consentStatus: "opt_in", now: OUTSIDE_HOURS,
     });
     expect(result.ok).toBe(false);

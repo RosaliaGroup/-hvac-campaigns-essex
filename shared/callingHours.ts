@@ -82,3 +82,27 @@ function findEasternHourOnSameCalendarDay(referenceUtc: Date, targetHour: number
   // Fallback: naive UTC-5 offset (should not be reached).
   return new Date(dayStartUtc.getTime() + (targetHour + 5) * 60 * 60_000);
 }
+
+/**
+ * Texting window for replies to a lead's own inquiry (owner, Dec 1 2026: "send a
+ * text as soon as the lead comes in"): 8:00–21:00 America/New_York, every day —
+ * the TCPA quiet-hours window. Calls keep the narrower Mon–Sat 9–19 window above.
+ */
+const TEXT_START_HOUR = 8;
+const TEXT_END_HOUR = 21; // exclusive
+
+export function isWithinTextingHours(date: Date = new Date()): boolean {
+  const { hour } = easternParts(date);
+  return hour >= TEXT_START_HOUR && hour < TEXT_END_HOUR;
+}
+
+/** Next moment at or after `date` inside the texting window (5-minute steps, ≤ 14 h). */
+export function nextTextingWindowStart(date: Date = new Date()): Date {
+  if (isWithinTextingHours(date)) return date;
+  const start = new Date(Math.ceil(date.getTime() / 300_000) * 300_000);
+  for (let i = 0; i <= 14 * 12; i++) {
+    const candidate = new Date(start.getTime() + i * 300_000);
+    if (isWithinTextingHours(candidate)) return candidate;
+  }
+  return date;
+}

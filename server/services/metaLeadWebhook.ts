@@ -20,6 +20,12 @@ import { notifyOwner } from "../_core/notification";
 import { enqueueLeadCustomerSync } from "./leadCustomerAutoSync";
 import { enrollSpeedToLead } from "./growth/speedToLead";
 
+/** Lead forms whose disclaimer includes our call/text consent line (comma-separated env). */
+export function metaFormHasConsent(formId: unknown): boolean {
+  const ids = (process.env.META_CONSENT_FORM_IDS ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+  return formId != null && ids.includes(String(formId));
+}
+
 const SALES_ALERT_EMAIL = "sales@mechanicalenterprise.com";
 const STANDARD_FIELDS = new Set(["full_name", "first_name", "last_name", "email", "phone_number"]);
 
@@ -285,6 +291,9 @@ export function registerMetaLeadWebhookRoutes(app: Express): void {
                 utmContent: lead.ad_name ? lead.ad_name.slice(0, 255) : null,
                 channel: lead.is_organic ? "social" : "paid",
                 status: "new",
+                // Text/call consent only from lead forms that show our consent line
+                // (form IDs listed in META_CONSENT_FORM_IDS). Others get email only.
+                consentStatus: metaFormHasConsent(change.value.form_id) ? "opt_in" : "unknown",
               });
               console.log(`[MetaLeadWebhook] Saved lead ${leadgen_id}`);
 
