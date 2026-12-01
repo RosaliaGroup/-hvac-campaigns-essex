@@ -110,6 +110,7 @@ export async function notifyOwner(
  * (Dec 1, 2026: a 5:28 AM Facebook lead only reached the sales@ inbox). Never throws.
  */
 export async function textOwnerLeadAlert(message: string): Promise<boolean> {
+  if (process.env.VITEST || process.env.NODE_ENV === "test") return false; // never text from test runs
   try {
     const { sendTelnyxSms, toE164 } = await import("../services/telnyxSms");
     const phone = toE164(process.env.OWNER_ALERT_PHONE ?? "");
