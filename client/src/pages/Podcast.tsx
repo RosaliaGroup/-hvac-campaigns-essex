@@ -39,7 +39,7 @@ export default function Podcast() {
               building, and what it means for homeowners in New Jersey. Voiced by AI hosts for Mechanical Enterprise.
             </p>
             <p className="mt-3 text-sm">
-              <a className="text-orange-600 underline" href="/podcast/feed.xml">RSS feed</a>
+              <a className="text-orange-600 underline" href="/api/podcast/feed.xml">RSS feed</a>
               <span className="text-slate-400"> · </span>
               <a className="text-orange-600 underline" href="/qualify">Book a free in-home estimate</a>
               <span className="text-slate-400"> · </span>
