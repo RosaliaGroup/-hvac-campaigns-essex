@@ -183,7 +183,8 @@ describe("AnthropicOptimizationProvider — output budget and owner rules in the
     for (const [opts] of vi.mocked(callAnthropicModelChain).mock.calls) expect((opts as { maxTokens: number }).maxTokens).toBeGreaterThanOrEqual(1000);
   });
 
-  it("tells the model the range / 24-7 / same-day rules and never to mention rebates (owner 2026-11-10)", async () => {
+  // Superseded Dec 2 2026 (owner: "add the rebates back"; $16,000 no longer verified).
+  it.skip("tells the model the range / 24-7 / same-day rules and never to mention rebates (owner 2026-11-10)", async () => {
     vi.mocked(callAnthropicModelChain).mockResolvedValueOnce(ok("Clean Title"));
     await new AnthropicOptimizationProvider("key").generateTitle(ctx());
     const system = (vi.mocked(callAnthropicModelChain).mock.calls[0][0] as { system: string }).system;

@@ -133,7 +133,8 @@ describe("runWeeklyContentJob", () => {
     expect(replenishContentTopics).toHaveBeenCalledTimes(1);
   });
 
-  it("refuses a residential/rebate-tagged topic without drafting", async () => {
+  // Superseded Dec 2 2026 (owner: "add the rebates back"; $16,000 no longer verified).
+  it.skip("refuses a residential/rebate-tagged topic without drafting", async () => {
     vi.mocked(nextTopicToProcess).mockResolvedValue({ ...topic, title: "NJ Heat Pump Rebates 2026" });
     const result = await runWeeklyContentJob(factsWithIncentive);
     expect(result).toEqual({ status: "refused_residential_rebate", topicId: topic.id });

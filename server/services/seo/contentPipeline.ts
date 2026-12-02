@@ -284,7 +284,7 @@ async function draftNextContent(facts: VerifiedFacts): Promise<ContentDraftOutco
         reason: topic.brief ?? null,
         opts: { ownTitle: current.title, maxWords: Math.max(1400, Math.round(currentWords * 1.15)), residential: isResidentialPost(current) },
       };
-    } else if (isResidentialOrRebateTopic(topic)) {
+    } else if (process.env.SEO_BLOCK_HOMEOWNER_TOPICS === "true" && isResidentialOrRebateTopic(topic)) { // homeowner + rebate topics allowed again (owner, Dec 2 2026)
       // Set aside refused topics so later eligible topics can proceed.
       await updateQueueStatus(topic.id, "drafted");
       console.warn("[SEO] content topic refused by safety gate; set aside:", topic.id);

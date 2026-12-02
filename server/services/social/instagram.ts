@@ -15,7 +15,7 @@
  * Content rules (owner, Nov 1–11): no rebate/incentive/tax-credit/OBR
  * promotion, no 24/7 or same-day, no prices.
  */
-import { EXCLUDED_PROGRAM_RE, REBATE_PROMO_RE } from "../../../shared/excludedPrograms";
+import { EXCLUDED_PROGRAM_RE, REBATE_PROMO_RE, REBATE_PROMOTION_ALLOWED } from "../../../shared/excludedPrograms";
 import { PHONE_DISPLAY, SMS_DISPLAY } from "../../../shared/business";
 
 const SITE = "https://mechanicalenterprise.com";
@@ -23,7 +23,15 @@ const OTHER_RULES_RE = /\b24\s*\/\s*7\b|\b24-7\b|\bsame[-\s]day\b|\$\s?\d/i;
 
 /** Returns the offending phrase when a post breaks the standing content rules, else null. */
 export function socialRuleViolation(text: string): string | null {
-  const m = text.match(REBATE_PROMO_RE) ?? text.match(EXCLUDED_PROGRAM_RE) ?? text.match(OTHER_RULES_RE);
+  // Rebates are allowed again (owner, Dec 2 2026), but the only dollar figure allowed is the verified
+  // PSE&G "$1,050" / "$300"; tax credits and on-bill repayment stay out.
+  if (/\btax credits?\b|\b25C\b|\bon[-\s]?bill\b|\bOBR\b/i.test(text)) return (text.match(/\btax credits?\b|\b25C\b|\bon[-\s]?bill\b|\bOBR\b/i) as RegExpMatchArray)[0];
+  if (!REBATE_PROMOTION_ALLOWED) {
+    const r = text.match(REBATE_PROMO_RE);
+    if (r) return r[0];
+  }
+  const withoutVerified = text.replace(/\$\s?1,?050\b|\$\s?300\b/g, "");
+  const m = withoutVerified.match(EXCLUDED_PROGRAM_RE) ?? withoutVerified.match(OTHER_RULES_RE);
   return m ? m[0] : null;
 }
 

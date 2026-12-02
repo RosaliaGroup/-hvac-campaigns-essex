@@ -20,7 +20,7 @@ afterEach(() => { process.env = { ...original }; });
 describe("automatic topic recovery", () => {
   it("rejects duplicates, malformed topics, unsafe subjects and duplicate rewordings", () => {
     const [first,second] = RECOVERY_TOPICS;
-    const selected = selectFreshTopics([first, {...first,title:first.title.toUpperCase()}, {title:"empty"}, {...second,title:"Free homeowner rebates"},second], [first.title]);
+    const selected = selectFreshTopics([first, {...first,title:first.title.toUpperCase()}, {title:"empty"}, {...second,title:"Best $99 furnace deal"},second], [first.title]);
     expect(selected).toEqual([second]);
   });
   it("replenishes once for simultaneous requests, with queued provenance", async () => {

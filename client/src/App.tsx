@@ -22,6 +22,7 @@ import Partnerships from "./pages/Partnerships";
 import Referral from "./pages/Referral";
 import Careers from "./pages/Careers";
 import Podcast from "./pages/Podcast";
+import Rebates from "./pages/Rebates";
 import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
 import MarketingDashboard from "./pages/MarketingDashboard";
@@ -154,7 +155,7 @@ function Router() {
       <Route path={"/contact"} component={Contact} />
       <Route path={"/warm-and-safe"} component={WarmAndSafe} />
       <Route path={"/safe-and-warm"} component={WarmAndSafe} />
-      <Route path={"/rebate-guide"}><Redirect to="/residential" /></Route>
+      <Route path={"/rebate-guide"}><Redirect to="/rebates" /></Route>
       <Route path={"/residential"} component={ResidentialCampaigns} />
       <Route path={"/commercial"} component={CommercialCampaigns} />
       <Route path={"/maintenance"} component={MaintenanceSubscription} />
@@ -168,6 +169,7 @@ function Router() {
       <Route path={"/referral"} component={Referral} />
       <Route path={"/careers"} component={Careers} />
       <Route path={"/podcast"} component={Podcast} />
+      <Route path={"/rebates"} component={Rebates} />
       <Route path={"/privacy"} component={Privacy} />
       <Route path={"/terms"} component={Terms} />
       <Route path={"/testimonials"} component={Testimonials} />
@@ -187,13 +189,13 @@ function Router() {
       <Route path={"/lp/rebate-guide"}><Redirect to="/lp/fb-residential" /></Route>
       <Route path={"/lp/maintenance-offer"} component={LPFBResidential} />
       <Route path={"/lp/referral-partner"} component={LPReferralPartner} />
-      <Route path={"/pseg-rebate-contractor-nj"}><Redirect to="/residential" /></Route>
-      <Route path={"/pseg-rebate-checklist"}><Redirect to="/contact" /></Route>
+      <Route path={"/pseg-rebate-contractor-nj"}><Redirect to="/rebates" /></Route>
+      <Route path={"/pseg-rebate-checklist"}><Redirect to="/rebates" /></Route>
       <Route path={"/promos"}><Redirect to="/residential" /></Route>
       <Route path={"/qualify"} component={Qualify} />
       <Route path={"/assessment"} component={Qualify} />
-      <Route path={"/rebate-calculator"}><Redirect to="/contact" /></Route>
-      <Route path={"/rebate-calc"}><Redirect to="/contact" /></Route>
+      <Route path={"/rebate-calculator"}><Redirect to="/rebates" /></Route>
+      <Route path={"/rebate-calc"}><Redirect to="/rebates" /></Route>
       <Route path={"/courses"} component={Courses} />
       <Route path={"/courses/:id"} component={CourseDetail} />
 
@@ -270,7 +272,7 @@ function Router() {
       <Route path={"/hvac-system-replacement-nj"} component={() => <ServicePage service="Full HVAC System Replacement" slug="hvac-system-replacement-nj" description="Complete HVAC system replacement for NJ homes and businesses. We assess your current system, size the new one to your property and handle permits and inspections." />} />
       <Route path={"/commercial-hvac-installation-nj"} component={() => <ServicePage service="Commercial HVAC" slug="commercial-hvac-installation-nj" description="Commercial HVAC installation for offices, retail stores, restaurants, healthcare facilities, and warehouses across NJ. Free commercial assessment available." />} />
       <Route path={"/vrv-vrf-installation-nj"} component={() => <ServicePage service="VRV/VRF System" slug="vrv-vrf-installation-nj" description="VRV/VRF variable refrigerant systems for NJ commercial properties. Ideal for offices, retail, and multi-floor buildings." />} />
-      <Route path={"/heat-pump-rebates-nj"}><Redirect to="/heat-pump-installation-nj" /></Route>
+      <Route path={"/heat-pump-rebates-nj"}><Redirect to="/rebates" /></Route>
       <Route path={"/hvac-financing-nj"} component={() => <ServicePage service="HVAC Financing" slug="hvac-financing-nj" description="0% financing options available for NJ homeowners replacing their HVAC system. Ask about current terms during your free in-home assessment." />} />
 
       {/* ── SEO landing pages (repair/service intent) — content in data/seoLandingPages.ts ── */}

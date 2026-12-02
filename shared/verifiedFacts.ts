@@ -208,10 +208,12 @@ export const VERIFIED_FACTS: VerifiedFacts = {
   // case-study numbers in blogPosts.ts) — those are hypotheticals, not facts.
   incentives: [
     {
-      program: "PSE&G / NJ Clean Energy residential HVAC rebate",
-      amountText: "Up to $16,000",
-      verifiedOn: "2026-09-26",
-      source: "owner-attested; site copy",
+      // Owner, Dec 2 2026: "add the rebates back". Replaces the Sep 26 "Up to $16,000" line, which the
+      // official page no longer supports; re-add a larger figure only when the owner confirms its source.
+      program: "PSE&G HVAC Instant Rebates (residential)",
+      amountText: "Up to $1,050 in instant rebates on qualifying high-efficiency heating and cooling systems, plus up to $300 more per eligible item for income-qualified customers, applied as a credit on the participating contractor's invoice",
+      verifiedOn: "2026-12-02",
+      source: "https://myhomeenergy.pseg.com/appliance-offers/heatingandcooling",
     },
     {
       program: "PSE&G Direct Install (commercial)",

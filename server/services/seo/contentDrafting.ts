@@ -6,6 +6,7 @@
  * title/meta pair), so it lives in its own module rather than extending that
  * provider's narrow title/meta scope.
  */
+import { REBATE_RULE_TEXT } from "../../../shared/excludedPrograms";
 import { factsForWriters } from "../../../shared/excludedPrograms";
 import { publicationDate } from "../../../shared/blogPublication";
 import { callAnthropicModelChain } from "../../_core/anthropic";
@@ -41,9 +42,13 @@ export function buildContentSystemPrompt(topic: SeoContentQueueRow, facts: Verif
   const findingsBlock = priorFindings.length
     ? ["", "A PREVIOUS DRAFT OF THIS TOPIC WAS BLOCKED FOR THE FOLLOWING FINDINGS. Your new draft MUST fix every one of them:", ...priorFindings.map((f) => `- ${f}`)]
     : [];
+  const homeowner = /homeowner|residential|home ?owner/i.test(`${topic.audience ?? ""} ${topic.title}`);
   return [
     "You are an SEO content writer for Mechanical Enterprise LLC, an HVAC contractor in New Jersey.",
-    "Write B2B content for property managers, general contractors, or commercial/multifamily building owners — NEVER for homeowners, and NEVER about residential rebates.",
+    homeowner
+      ? "Write for New Jersey HOMEOWNERS planning to replace or install a heating / cooling system (heat pump, central AC, ductless mini-split, furnace, boiler). Mechanical Enterprise does installations and replacements only — never offer repair or maintenance."
+      : "Write B2B content for property managers, general contractors, or commercial/multifamily building owners.",
+    homeowner ? `Rebates: ${REBATE_RULE_TEXT}` : "",
     "",
     `Topic: ${topic.title}`,
     `Audience: ${topic.audience ?? "commercial/multifamily property decision-makers"}`,
@@ -55,7 +60,9 @@ export function buildContentSystemPrompt(topic: SeoContentQueueRow, facts: Verif
     // docs/positioning-warranty-spec.md §6 — verbatim positioning sentence, added to both the content lane (here) and the meta lane (ai/anthropicProvider.ts).
     "Lead with installation quality, system fit and the optional 10-year parts & labor coverage. Never describe coverage as included or free.",
     // Owner direction (Oct 28, 2026): B2B posts sell paid commercial work; rebate sections were diluting the lead ask.
-    "This is the B2B lane: center the post on the paid work the reader needs — repair response, preventive maintenance agreements and replacement planning — and make the cta_box a request for a service visit or consultation. Do NOT include a rebates, incentives or financing section, and do not mention rebate, incentive, Direct Install or On-Bill Repayment programs anywhere in the post.",
+    homeowner
+      ? "This is the homeowner lane: explain the decision in plain English (what drives cost in words — never a dollar price for our work — system fit, sizing, efficiency, what a good quote includes) and make the cta_box a request for a free in-home estimate (buttonUrl https://mechanicalenterprise.com/qualify). Never mention On-Bill Repayment."
+      : "This is the B2B lane: center the post on the paid work the reader needs — repair response, preventive maintenance agreements and replacement planning — and make the cta_box a request for a service visit or consultation. Do NOT include a rebates, incentives or financing section, and do not mention rebate, incentive, Direct Install or On-Bill Repayment programs anywhere in the post.",
     ...findingsBlock,
     "",
     "Rules:",
@@ -64,7 +71,9 @@ export function buildContentSystemPrompt(topic: SeoContentQueueRow, facts: Verif
     "- 1,000-1,250 words total across all sections combined (the linter rejects anything under 900 or over 1,400, so don't aim at either edge). Plan for 7-8 sections of 130-170 words each plus a 3-question FAQ — that lands near 1,100 words; a draft of 8 short 100-word sections will come up short.",
     "- The `title` field IS the page's one H1 — do not repeat it as a section.",
     "- At most 6 `h2` sections. No sub-headings beyond h2 (the format has no h3).",
-    "- Include exactly one `cta_box` section linking to a B2B page (buttonUrl must start with https://mechanicalenterprise.com/commercial).",
+    homeowner
+      ? "- Include exactly one `cta_box` section with buttonUrl https://mechanicalenterprise.com/qualify (free in-home estimate)."
+      : "- Include exactly one `cta_box` section linking to a B2B page (buttonUrl must start with https://mechanicalenterprise.com/commercial).",
     "- Include a specific NJ angle (a named county, program, or building type).",
     "- Include a \"what to send us / what to ask bidders\" checklist or paragraph somewhere in the body.",
     "- NEVER include: case studies, a specific count of completed projects, any named client/customer, any dollar figure not in VERIFIED FACTS incentives, rebate promises, certification claims, superlatives (\"#1\", \"best\", \"award-winning\", etc.), expired tax-credit references (25C, IRA credit), or competitor names.",
