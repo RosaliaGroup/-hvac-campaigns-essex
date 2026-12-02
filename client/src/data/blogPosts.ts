@@ -25,6 +25,103 @@ export type BlogPostData = {
 
 export const blogPosts: BlogPostData[] = [
   {
+    "title": "HVAC Planning for NJHMFA/DCA Affordable Housing Projects",
+    "slug": "hvac-njhmfa-dca-affordable-housing-renovation",
+    "date": "December 2, 2026",
+    "readTime": "7 min read",
+    "category": "Commercial HVAC",
+    "metaDescription": "HVAC guidance for NJHMFA/DCA-funded affordable housing renovations: system fit, compliance documentation, and portfolio maintenance planning for NJ owners.",
+    "excerpt": "What property managers, developers, and general contractors should plan for when scoping HVAC on NJHMFA or DCA-funded affordable housing renovations across northern New Jersey.",
+    "sections": [
+      {
+        "type": "intro",
+        "content": "Affordable housing renovations funded through NJHMFA or DCA programs often come with compressed timelines, occupied-unit phasing, and documentation requirements tied to state funding compliance. For property managers and developers managing scattered-site or garden-apartment portfolios in Essex, Union, Hudson, Bergen, Passaic, Middlesex, Morris, Sussex, or Somerset County, finding an HVAC contractor who understands these constraints matters as much as equipment pricing. Mechanical Enterprise LLC is a NJ Master HVACR Contractor (License #19HC00400700) with 20 years in commercial and multifamily work across northern New Jersey. This guide covers what owners and general contractors should plan for on NJHMFA/DCA-funded projects, from system selection through long-term maintenance planning."
+      },
+      {
+        "type": "h2",
+        "content": "Why HVAC Scope Matters in NJHMFA/DCA-Funded Renovations"
+      },
+      {
+        "type": "paragraph",
+        "content": "State-funded affordable housing renovations typically require phased work that keeps units occupied, detailed scope documentation for compliance reviews, and coordination with property management schedules that can't tolerate extended outages. HVAC replacement in these projects isn't just a mechanical swap — it has to account for inspection windows, resident relocation logistics when required, and reporting back to funding administrators on completed scope. Contractors working on NJHMFA or DCA-funded jobs need to track serial numbers, submittal sheets, and commissioning records per unit, not just per building, since funding compliance often requires unit-level verification. Projects that skip this documentation step can face delays during closeout review. Before signing a contract, ask prospective contractors how they track per-unit records and whether they've coordinated phased, occupied-building HVAC replacement before."
+      },
+      {
+        "type": "h2",
+        "content": "Matching System Type to Building Type and Funding Scope"
+      },
+      {
+        "type": "paragraph",
+        "content": "Affordable housing stock across the state ranges from older garden apartments with PTAC units to mid-rise buildings better suited to ductless mini-split or VRF systems. The right fit depends on unit layout, existing electrical capacity, corridor access for refrigerant lines, and how much mechanical control building staff versus residents should have. A scattered-site portfolio in Union County might call for a mix of PTAC replacements and mini-splits depending on building age and wiring, while a larger mid-rise could support a centralized VRF system for better long-term efficiency. Mechanical Enterprise LLC installs heat pump, central AC, ductless mini-split, full system replacement, commercial, and VRV/VRF systems, and sizes each unit around actual load calculations rather than a one-size approach — which matters when funding reviewers expect justification for equipment selection."
+      },
+      {
+        "type": "h2",
+        "content": "Installation Quality and Documentation for State Compliance"
+      },
+      {
+        "type": "paragraph",
+        "content": "Installation quality drives both resident comfort and how smoothly a project clears funding compliance review. That means correct refrigerant line sizing, proper condensate management, code-compliant electrical tie-ins, and commissioning records that match what was submitted in scope documents. As a NJ Master HVACR Contractor, Mechanical Enterprise LLC documents equipment model and serial numbers, permit records, and startup readings per unit — the kind of paper trail property managers need when a funding administrator asks for proof of completed scope months later. Skipping this step creates problems: mismatched records, missing commissioning data, or equipment installed without permits can delay draw requests or final sign-off. Before awarding HVAC scope, ask any bidder how they handle per-unit documentation and whether they'll provide a closeout package organized by unit number."
+      },
+      {
+        "type": "h2",
+        "content": "Optional Parts & Labor Coverage for Eligible Systems"
+      },
+      {
+        "type": "paragraph",
+        "content": "New HVAC installations completed by Mechanical Enterprise LLC can be paired with an optional 10-year parts and labor coverage plan, administered through a third-party extended service agreement. This is a separately purchased add-on, not something bundled into installation cost, and it applies to all major brands. For existing systems already in place across a portfolio, eligible units may qualify for the same coverage after passing an inspection — not every system will pass, so this isn't a blanket option for aging equipment. For owners managing multiple buildings under NJHMFA or DCA compliance timelines, this is worth evaluating alongside capital planning, since it shifts future repair cost risk without requiring full replacement budgeting up front. Ask for specifics before assuming coverage applies to equipment already on-site."
+      },
+      {
+        "type": "h2",
+        "content": "Preventive Maintenance Agreements Across Portfolio Units"
+      },
+      {
+        "type": "paragraph",
+        "content": "Reactive repair calls are the most expensive way to manage HVAC across a multifamily portfolio. A maintenance agreement — like the Comfort Membership offered at 3, 5, or 10-year terms — includes two maintenance visits per year, priority scheduling, and a replacement credit that applies toward a future system with Mechanical Enterprise LLC. For portfolio owners managing PTAC, mini-split, RTU, or split systems across multiple sites, pricing is quoted per unit per year across the portfolio, with quarterly reporting so property and asset managers have a consistent record for budgeting and compliance conversations. This structure supports opt-in monitoring as part of membership, giving management visibility without adding separate contracts. For NJHMFA/DCA-funded buildings with ongoing obligations after renovation closeout, a documented maintenance history can matter during future inspections or refinancing reviews."
+      },
+      {
+        "type": "h2",
+        "content": "Replacement Planning for Multi-Building Affordable Housing Portfolios"
+      },
+      {
+        "type": "paragraph",
+        "content": "Affordable housing portfolios rarely replace HVAC equipment all at once — funding cycles, occupancy constraints, and capital budgets usually force phased replacement across buildings over several years. Planning ahead means tracking equipment age, repair frequency, and performance building by building so replacement requests align with NJHMFA or DCA funding rounds rather than emergency failures. Mechanical Enterprise LLC works with owners and general contractors to assess existing systems across a portfolio, flag units nearing end of service life, and build a phased replacement schedule that fits budget cycles and compliance deadlines. This planning also reduces mismatched equipment across a building, which can complicate maintenance contracts and future funding applications. Getting ahead of replacement timing, rather than reacting to failures mid-renovation, keeps both budgets and resident comfort more predictable."
+      },
+      {
+        "type": "checklist",
+        "items": [
+          "Current unit count by system type: PTAC, mini-split, RTU, split",
+          "Building age, electrical capacity, and known wiring constraints",
+          "Occupied vs. vacant unit status during renovation phasing",
+          "Copies of NJHMFA/DCA scope documents tied to HVAC work",
+          "Prior repair or maintenance history, if available",
+          "Preferred replacement timeline and budget phasing across buildings",
+          "Whether per-unit documentation and serial number tracking is required for closeout",
+          "Ask bidders: How do you document per-unit commissioning? Can you work in occupied buildings? What's your process for phased, multi-building replacement?"
+        ]
+      },
+      {
+        "type": "cta_box",
+        "content": "Planning HVAC scope for a NJHMFA or DCA-funded renovation? Mechanical Enterprise LLC works with property managers, general contractors, and affordable housing owners across Essex, Union, Hudson, Bergen, Passaic, Middlesex, Morris, Sussex, and Somerset counties. Request a service visit or consultation to review system options, documentation needs, and maintenance planning for your portfolio.",
+        "buttonText": "Request a Commercial Consultation",
+        "buttonUrl": "https://mechanicalenterprise.com/commercial"
+      }
+    ],
+    "faqSchema": [
+      {
+        "question": "Does Mechanical Enterprise LLC work on occupied affordable housing buildings during renovation?",
+        "answer": "Yes. Phased, unit-by-unit HVAC replacement in occupied buildings is common on NJHMFA and DCA-funded projects, and scheduling is coordinated with property management to limit disruption."
+      },
+      {
+        "question": "Can existing HVAC equipment in an affordable housing building qualify for the optional coverage plan?",
+        "answer": "Eligible existing systems may qualify for the optional 10-year parts and labor coverage after an inspection; not all equipment will pass, so each unit is evaluated individually."
+      },
+      {
+        "question": "How is maintenance pricing structured for a multi-building affordable housing portfolio?",
+        "answer": "Preventive maintenance agreements for portfolios are quoted per unit per year across PTAC, mini-split, RTU, and split systems, with quarterly reporting for property and asset managers."
+      }
+    ]
+  },
+
+  {
     "title": "HVAC Service Contracts for NJ Property Managers",
     "slug": "hvac-service-contracts-property-managers-nj",
     "date": "November 30, 2026",
