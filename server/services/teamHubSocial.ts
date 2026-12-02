@@ -101,7 +101,8 @@ export function registerTeamHubSocialRoutes(app: Express) {
   });
 
   // Public: podcast feed + episode list on our own domain (stored in the Supabase "podcast" function).
-  app.get("/podcast/feed.xml", async (_req: Request, res: Response) => {
+  // The public site sends only /api/* to this server, so the feed lives at /api/podcast/feed.xml.
+  app.get(["/podcast/feed.xml", "/api/podcast/feed.xml"], async (_req: Request, res: Response) => {
     try {
       const r = await fetch(`${PODCAST_FN}/feed`);
       res.status(r.status).type("application/rss+xml; charset=utf-8").set("Cache-Control", "public, max-age=600").send(await r.text());
