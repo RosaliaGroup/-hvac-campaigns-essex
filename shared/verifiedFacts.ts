@@ -211,7 +211,7 @@ export const VERIFIED_FACTS: VerifiedFacts = {
       // Owner, Dec 2 2026: "add the rebates back". Replaces the Sep 26 "Up to $16,000" line, which the
       // official page no longer supports; re-add a larger figure only when the owner confirms its source.
       program: "PSE&G HVAC Instant Rebates (residential)",
-      amountText: "Up to $1,050 in instant rebates on qualifying high-efficiency heating and cooling systems, plus up to $300 more per eligible item for income-qualified customers, applied as a credit on the participating contractor's invoice",
+      amountText: "Instant rebates on qualifying high-efficiency heating and cooling systems (extra for income-qualified customers), applied as a credit on the participating contractor's invoice — owner, Dec 2 2026: never state the amount",
       verifiedOn: "2026-12-02",
       source: "https://myhomeenergy.pseg.com/appliance-offers/heatingandcooling",
     },

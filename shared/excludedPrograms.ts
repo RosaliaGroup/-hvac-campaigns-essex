@@ -74,7 +74,7 @@ export const KEPT_REBATE_TOPIC_POSTS: readonly string[] = [
 export const REBATE_PROMOTION_ALLOWED = true;
 
 /** The verified rebate wording every writer may use (official PSE&G HVAC Instant Rebates page, checked 2026-12-02). */
-export const REBATE_RULE_TEXT = "PSE&G rebates may be mentioned (owner, Dec 2 2026: \"add the rebates back\"), but only as verified: PSE&G HVAC instant rebates of up to $1,050 on qualifying high-efficiency systems (up to $300 more per eligible item for income-qualified customers), applied as a credit on the contractor's invoice, for PSE&G residential customers; programs can change, so always say we check what the home qualifies for. Never promise a rebate, never state any other rebate amount, never mention on-bill repayment, tax credits, 25C, HEAR or HOMES.";
+export const REBATE_RULE_TEXT = "PSE&G rebates may be mentioned (owner, Dec 2 2026: \"add the rebates back\"; \"remove amount\"), WITHOUT any dollar amount or percentage: PSE&G offers instant rebates on qualifying high-efficiency heating and cooling systems for PSE&G residential customers (extra for income-qualified customers), applied as a credit on the contractor's invoice; programs can change, so always say we check what the home qualifies for. Never state a rebate amount, never promise a rebate, never mention on-bill repayment, tax credits, 25C, HEAR or HOMES.";
 
 export const REBATE_PROMO_RE = /\brebates?\b|\bincentives?\b|\btax credits?\b|\b25C\b|\bclean heat\b|\bon[-\s]?bill\b|\bOBR\b/i;
 
