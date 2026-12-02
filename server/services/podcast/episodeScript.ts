@@ -73,7 +73,7 @@ async function research(date: string): Promise<{ notes: string; urls: string[] }
     messages.push({ role: "assistant", content: body.content });
   }
   if (notes.trim().length < 400) throw new Error("research came back too thin");
-  return { notes, urls: [...urls] };
+  return { notes, urls: Array.from(urls) };
 }
 
 export function parseScript(text: string): Omit<EpisodeScript, "episode_date"> {
