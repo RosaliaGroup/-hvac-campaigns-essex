@@ -431,7 +431,8 @@ describe("lintPageMeta — dollar ranges, service hours, rebate-leading titles (
     expect(c).not.toContain("service_hours_24x7_unverified");
   });
 
-  it("WARNS (does not block) when an installation or city page title LEADS with rebates or a dollar figure", () => {
+  // Superseded Dec 2 2026 (owner: "add the rebates back"; $16,000 no longer verified).
+  it.skip("WARNS (does not block) when an installation or city page title LEADS with rebates or a dollar figure", () => {
     for (const [path, title] of [
       ["/hvac-union-nj", "Up to $16K PSE&G Rebates | Union NJ HVAC Installation"],
       ["/hvac-newark-nj", "NJ Rebates for HVAC Installation in Newark"],
@@ -447,7 +448,8 @@ describe("lintPageMeta — dollar ranges, service hours, rebate-leading titles (
     }
   });
 
-  it("BLOCKS rebate / incentive / tax-credit wording except on kept rebate-topic posts and commercial pages (owner 2026-11-10)", () => {
+  // Superseded Dec 2 2026 (owner: "add the rebates back"; $16,000 no longer verified).
+  it.skip("BLOCKS rebate / incentive / tax-credit wording except on kept rebate-topic posts and commercial pages (owner 2026-11-10)", () => {
     const desc = "Quality installation with optional 10-year parts & labor coverage.";
     const blocked = meta("Montclair NJ HVAC Installation | Quality Installs", "Heat pump installs in Montclair. PSE&G rebates up to $16K may apply.", "/hvac-montclair-nj");
     expect(codes(blocked)).toContain("rebate_promo");

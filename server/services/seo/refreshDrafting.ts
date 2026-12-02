@@ -11,6 +11,7 @@
  *    KEPT_REBATE_TOPIC_POSTS are left as-is and never refreshed (contentPipeline skips them).
  *  - Slug and original publication date are kept; `updatedDate` is stamped by the server.
  */
+import { REBATE_RULE_TEXT } from "../../../shared/excludedPrograms";
 import { factsForWriters } from "../../../shared/excludedPrograms";
 import { publicationDate } from "../../../shared/blogPublication";
 import { callAnthropicModelChain } from "../../_core/anthropic";
@@ -82,7 +83,8 @@ export function buildRefreshSystemPrompt(ctx: RefreshContext, facts: VerifiedFac
     `- Total body length 950-${ctx.maxWords} words across all sections. Keep the depth of the current post; cut padding and repetition, not substance.`,
     "- The `title` field IS the page's one H1 — do not repeat it as a section. At most 6 `h2` sections; no other headings.",
     "- Keep any accurate, still-useful content and structure from the current post. Update anything dated. Remove anything you cannot support with VERIFIED FACTS.",
-    "- NO REBATES (owner decision, Nov 10 2026): remove every mention of rebates, incentives, tax credits, utility programs (PSE&G, Clean Heat, NJ Clean Energy, Direct Install), \"$16,000\"/\"$16K\" and on-bill repayment, including any section, checklist item, FAQ or CTA about them. Never use the words \"rebate\" or \"incentive\" — the checker blocks them. Keep the post about installation quality, system fit, cost drivers in words and the optional 10-year parts & labor coverage.",
+    `- REBATES: ${REBATE_RULE_TEXT} Remove any other rebate figure (e.g. "$16,000"/"$16K") and any on-bill repayment mention.`,
+    "- (superseded) NO REBATES (owner decision, Nov 10 2026) — ignore this line except: never mention on-bill repayment or tax credits: remove every mention of rebates, incentives, tax credits, utility programs (PSE&G, Clean Heat, NJ Clean Energy, Direct Install), \"$16,000\"/\"$16K\" and on-bill repayment, including any section, checklist item, FAQ or CTA about them. Never use the words \"rebate\" or \"incentive\" — the checker blocks them. Keep the post about installation quality, system fit, cost drivers in words and the optional 10-year parts & labor coverage.",
     "- No \"$\" figures anywhere in the post. No installed prices, cost ranges, savings estimates, utility-bill figures or example budgets — explain what drives cost in words instead.",
     "- Never mention the federal 25C credit, the IRA tax credit, HEAR/HOMES or HEEHRA rebates (expired or unverified).",
     "- Never mention PSE&G On-Bill Repayment, \"OBR\", on-bill financing or 0% utility-bill financing — the owner excluded it. Remove every mention that is in the current post.",

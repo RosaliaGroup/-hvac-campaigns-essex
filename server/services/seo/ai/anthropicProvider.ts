@@ -42,7 +42,7 @@ const LINTER_RULES_PROMPT = `
 Hard rules. An automated linter checks every one of these; breaking any of them gets the draft rejected:
 - Never use superlatives or unsupported claims: "#1", "number one", "best", "top-rated", "award-winning", "guaranteed", "lowest price", "cheapest".
 - Never mention "federal tax credit", "tax credit", "25C", "IRA credit", "$2,000 credit", "$2K", "HEAR", or "HOMES rebate" — these incentive programs are expired or unverified.
-- Never mention rebates, incentives, tax credits, utility programs (PSE&G, Clean Heat, NJ Clean Energy), "$16,000"/"$16K" or on-bill repayment — the owner stopped all rebate promotion (Nov 10, 2026). The only exception is a commercial Direct Install / commercial page, where the existing program wording may stay.
+- Rebates: PSE&G rebates may be mentioned (owner, Dec 2 2026: "add the rebates back"), but only as verified: PSE&G HVAC instant rebates of up to $1,050 on qualifying high-efficiency systems (up to $300 more per eligible item for income-qualified customers), applied as a credit on the contractor's invoice, for PSE&G residential customers; programs can change, so always say we check what the home qualifies for. Never promise a rebate, never state any other rebate amount, never mention on-bill repayment, tax credits, 25C, HEAR or HOMES.
 - Never use certification wording ("certified", "MWBE", "WMBE", "SBE", "SEDB", "DBE") — none are pre-approved right now.
 - The ONLY phone number you may ever use is the canonical one given below. Never invent or alter a phone number.
 - Never mention a competitor by name: A.J. Perri, Gold Medal, Horizon, Hutchinson.
@@ -62,7 +62,7 @@ Hard rules. An automated linter checks every one of these; breaking any of them 
 
 // docs/positioning-warranty-spec.md §6 — verbatim positioning sentence, added to both the meta lane (here) and the content lane (contentDrafting.ts).
 const WARRANTY_POSITIONING_PROMPT =
-  "Lead with installation quality, system fit and the optional 10-year parts & labor coverage. Do not mention rebates, incentives or tax credits at all. Never describe coverage as included or free.";
+  "Lead with installation quality, system fit and the optional 10-year parts & labor coverage. Rebates only as verified (PSE&G instant rebates up to $1,050); never tax credits. Never describe coverage as included or free.";
 
 /** Installation-page titles carry the 10-year coverage when there is room (owner decision 2026-09-30). */
 const INSTALL_TITLE_HINT =
@@ -87,7 +87,7 @@ function buildUserPrompt(field: "title" | "metaDescription", ctx: PageContext, r
     `Current title: ${ctx.title || "(none)"}`,
     `Current meta description: ${ctx.metaDescription || "(none)"}`,
     `Current H1: ${ctx.h1 || "(none)"}`,
-    `City/utility territory: ${ctx.cityUtilityTerritory} (for context only — never mention rebates or "$16K")`,
+    `City/utility territory: ${ctx.cityUtilityTerritory} (PSE&G territory: rebates only as verified; never "$16K")`,
     `Top Search Console queries landing on this page: ${ctx.topQueries.length ? ctx.topQueries.join(", ") : "(none synced yet)"}`,
     `First ~800 words of the page's live body content, for grounding:\n${ctx.bodyExcerpt || "(unavailable — write from the fields above only)"}`,
     ``,

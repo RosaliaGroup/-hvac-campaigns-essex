@@ -33,7 +33,7 @@ describe("lintSocialContent", () => {
   });
 
   it("passes clean, facts-only content", () => {
-    const result = lintSocialContent("PSE&G / NJ Clean Energy residential HVAC rebate: Up to $16,000. Ask us if your home qualifies.");
+    const result = lintSocialContent("PSE&G HVAC Instant Rebates: up to $1,050 on qualifying systems. Ask us if your home qualifies.");
     expect(result.blocked).toBe(false);
     expect(result.reasons).toEqual([]);
   });

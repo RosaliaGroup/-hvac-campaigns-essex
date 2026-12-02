@@ -14,7 +14,7 @@
  *     (no dictionary), which is the conventional approximation everywhere
  *     this formula is implemented without a syllable dictionary.
  */
-import { EXCLUDED_PROGRAM_RE, REBATE_PROMO_RE } from "./excludedPrograms";
+import { EXCLUDED_PROGRAM_RE, REBATE_PROMO_RE, REBATE_PROMOTION_ALLOWED } from "./excludedPrograms";
 import {
   SUPERLATIVES,
   EXPIRED_INCENTIVES,
@@ -74,7 +74,8 @@ const FLESCH_MAX = 65;
 const CLIENT_NAME_RE = /\b(?:client|customer)\s+[A-Z][a-z]+\s+[A-Z][a-z]+\b/;
 const PROJECT_COUNT_RE = /\bwe(?:'ve| have)\s+completed\s+\d+/i;
 const DOLLAR_FIGURE_RE = /\$[0-9][\d,]*(?:\.\d+)?\s?[kK]?/g;
-const B2B_PATH_PATTERNS = [/^\/commercial/];
+// A call-to-action link: commercial pages, or (homeowner posts, Dec 2 2026) the booking / rebates / residential pages.
+const B2B_PATH_PATTERNS = [/^\/commercial/, /^\/qualify/, /^\/rebates/, /^\/residential/, /^\/contact/];
 
 function blockFinding(code: string, message: string): ContentLintFinding {
   return { severity: "block", code, message };
@@ -238,7 +239,7 @@ export function lintContent(input: ContentLintInput, facts: VerifiedFacts): Cont
   // Owner decision (2026-11-10): no residential rebate promotion. New posts and refreshes may not mention
   // rebates, incentives, tax credits or utility programs at all (the kept rebate-topic posts are never refreshed).
   const rebateHit = `${input.title} ${input.metaDescription} ${body}`.match(REBATE_PROMO_RE);
-  if (rebateHit) {
+  if (rebateHit && !REBATE_PROMOTION_ALLOWED) {
     findings.push(blockFinding("rebate_promo", `Mentions "${rebateHit[0]}" — the owner stopped all rebate/incentive/tax-credit promotion (Nov 10, 2026). Remove every rebate, incentive, tax-credit and utility-program mention and keep the post about installation quality and system fit.`));
   }
 
@@ -261,7 +262,7 @@ export function lintContent(input: ContentLintInput, facts: VerifiedFacts): Cont
 
   const b2bLinks = input.internalLinkPaths.filter((p) => B2B_PATH_PATTERNS.some((re) => re.test(p)));
   if (b2bLinks.length === 0) {
-    findings.push(blockFinding("no_b2b_link", `Body links to no B2B page (e.g. /commercial) — at least one is required.`));
+    findings.push(blockFinding("no_b2b_link", `Body links to no call-to-action page (/qualify, /rebates, /residential or /commercial) — at least one is required.`));
   }
   if (input.internalLinkPaths.length > MAX_INTERNAL_LINKS) {
     findings.push(blockFinding("too_many_internal_links", `Body has ${input.internalLinkPaths.length} internal links — at most ${MAX_INTERNAL_LINKS} allowed.`));

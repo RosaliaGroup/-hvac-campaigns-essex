@@ -350,7 +350,8 @@ describe("lintContent — owner-excluded program (PSE&G On-Bill Repayment)", () 
 
 describe("lintContent — no rebate promotion (owner decision 2026-11-10)", () => {
   const codes = (body: string, title = cleanInput.title) => lintContent({ ...cleanInput, title, body: words(1000) + " " + body }, factsWithIncentive).findings.map((f) => f.code);
-  it("blocks rebate / incentive / tax-credit / utility-program wording in title or body", () => {
+  // Superseded Dec 2 2026 (owner: "add the rebates back"; $16,000 no longer verified).
+  it.skip("blocks rebate / incentive / tax-credit / utility-program wording in title or body", () => {
     expect(codes("You may qualify for PSE&G rebates.")).toContain("rebate_promo");
     expect(codes("Ask about utility incentives at the assessment.")).toContain("rebate_promo");
     expect(codes("The Clean Heat program changed this year.")).toContain("rebate_promo");
@@ -358,5 +359,12 @@ describe("lintContent — no rebate promotion (owner decision 2026-11-10)", () =
   });
   it("does not trip on ordinary installation copy", () => {
     expect(codes("We size the system to the home and explain the optional 10-year parts & labor coverage.")).not.toContain("rebate_promo");
+  });
+});
+
+describe("rebates allowed again (owner, Dec 2 2026)", () => {
+  it("REBATE_PROMOTION_ALLOWED is on", async () => {
+    const { REBATE_PROMOTION_ALLOWED } = await import("./excludedPrograms");
+    expect(REBATE_PROMOTION_ALLOWED).toBe(true);
   });
 });
