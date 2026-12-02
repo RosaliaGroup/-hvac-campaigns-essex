@@ -15,6 +15,24 @@ import { socialPosts, growthCadences, growthCadenceTasks } from "../../drizzle/s
 import { desc, inArray } from "drizzle-orm";
 import { isVapiOutboundConfigured } from "./growth/outboundCall";
 import { startEpisodeJob, getEpisodeJob } from "./podcast/episodeScript";
+import express from "express";
+import { createRemoteJWKSet, jwtVerify } from "jose";
+
+// The podcast GitHub Action proves itself with GitHub's OIDC token (no stored secret).
+const GH_JWKS = createRemoteJWKSet(new URL("https://token.actions.githubusercontent.com/.well-known/jwks"));
+export const PODCAST_OIDC_AUDIENCE = "mechanicalenterprise-podcast";
+async function podcastAuthOk(req: Request): Promise<boolean> {
+  if (secretOk(req)) return true;
+  const token = (req.get("authorization") ?? "").replace(/^Bearer\s+/i, "");
+  if (!token) return false;
+  try {
+    const { payload } = await jwtVerify(token, GH_JWKS, { issuer: "https://token.actions.githubusercontent.com", audience: PODCAST_OIDC_AUDIENCE });
+    return payload.repository === "RosaliaGroup/-hvac-campaigns-essex" && payload.ref === "refs/heads/main"
+      && String(payload.job_workflow_ref ?? payload.workflow_ref ?? "").includes(".github/workflows/podcast-daily.yml");
+  } catch {
+    return false;
+  }
+}
 import { growthSmsEnabled, growthCallsEnabled } from "./growth/cadenceEngine";
 import { getDb } from "../db";
 import { socialRuleViolation } from "./social/instagram";
@@ -54,21 +72,35 @@ export function registerTeamHubSocialRoutes(app: Express) {
     return res.json({ ok: true, results: out });
   });
 
+  const PODCAST_FN = "https://luznebxgkqglxtkpyksb.supabase.co/functions/v1/podcast";
   // ── Podcast ("The Comfort Report"). The GitHub Action starts today's script, polls, then makes the audio.
-  app.post("/api/team-hub/podcast/script", (req: Request, res: Response) => {
-    if (!secretOk(req)) return res.status(401).json({ error: "unauthorized" });
+  app.post("/api/team-hub/podcast/script", async (req: Request, res: Response) => {
+    if (!(await podcastAuthOk(req))) return res.status(401).json({ error: "unauthorized" });
     const date = String(req.body?.date ?? "");
     if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ error: "date YYYY-MM-DD required" });
     return res.json(startEpisodeJob(date, req.body?.force === true));
   });
-  app.get("/api/team-hub/podcast/script", (req: Request, res: Response) => {
-    if (!secretOk(req)) return res.status(401).json({ error: "unauthorized" });
+  app.get("/api/team-hub/podcast/script", async (req: Request, res: Response) => {
+    if (!(await podcastAuthOk(req))) return res.status(401).json({ error: "unauthorized" });
     const job = getEpisodeJob(String(req.query.date ?? ""));
     if (!job) return res.status(404).json({ status: "missing" });
     return res.json(job);
   });
+  // The Action uploads the finished mp3 here; we pass it to the Supabase function with the hub secret.
+  app.post("/api/team-hub/podcast/upload", express.raw({ type: "audio/mpeg", limit: "40mb" }), async (req: Request, res: Response) => {
+    if (!(await podcastAuthOk(req))) return res.status(401).json({ error: "unauthorized" });
+    const meta = String(req.get("x-episode-meta") ?? "");
+    if (!Buffer.isBuffer(req.body) || !req.body.length || !meta) return res.status(400).json({ error: "audio body and x-episode-meta required" });
+    const form = new FormData();
+    form.append("audio", new Blob([new Uint8Array(req.body)], { type: "audio/mpeg" }), "episode.mp3");
+    form.append("meta", Buffer.from(meta, "base64").toString("utf8"));
+    const r = await fetch(`${PODCAST_FN}/publish`, { method: "POST", headers: { "x-hub-secret": process.env.TEAM_HUB_SECRET?.trim() ?? "" }, body: form });
+    const text = await r.text();
+    console.log(`[Podcast] upload → ${r.status} ${text.slice(0, 200)}`);
+    return res.status(r.status).type("application/json").send(text);
+  });
+
   // Public: podcast feed + episode list on our own domain (stored in the Supabase "podcast" function).
-  const PODCAST_FN = "https://luznebxgkqglxtkpyksb.supabase.co/functions/v1/podcast";
   app.get("/podcast/feed.xml", async (_req: Request, res: Response) => {
     try {
       const r = await fetch(`${PODCAST_FN}/feed`);

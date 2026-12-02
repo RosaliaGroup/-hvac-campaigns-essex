@@ -15,6 +15,7 @@ on:
 
 permissions:
   contents: read
+  id-token: write   # GitHub OIDC token = how the server knows it's this workflow (no stored secret)
 
 jobs:
   episode:
@@ -41,7 +42,6 @@ jobs:
       - run: pip install -q kokoro-onnx soundfile numpy
       - name: Build and upload episode
         env:
-          HUB_SECRET: ${{ secrets.HUB_SECRET }}
           KOKORO_DIR: kokoro
           EPISODE_DATE: ${{ inputs.date }}
           FORCE: ${{ inputs.force }}

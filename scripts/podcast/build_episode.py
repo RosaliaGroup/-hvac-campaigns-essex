@@ -14,7 +14,17 @@ from kokoro_onnx import Kokoro
 
 SITE = "https://mechanicalenterprise.com"
 FN = "https://luznebxgkqglxtkpyksb.supabase.co/functions/v1/podcast"
-SECRET = os.environ["HUB_SECRET"]
+SECRET = os.environ.get("HUB_SECRET", "")
+
+
+def auth_headers():
+    """x-hub-secret when given (manual runs); otherwise GitHub's OIDC token (the Action)."""
+    if SECRET:
+        return {"x-hub-secret": SECRET}
+    u, t = os.environ["ACTIONS_ID_TOKEN_REQUEST_URL"], os.environ["ACTIONS_ID_TOKEN_REQUEST_TOKEN"]
+    r = urllib.request.Request(f"{u}&audience=mechanicalenterprise-podcast", headers={"Authorization": f"Bearer {t}"})
+    with urllib.request.urlopen(r, timeout=30) as resp:
+        return {"Authorization": "Bearer " + json.loads(resp.read())["value"]}
 DATE = os.environ.get("EPISODE_DATE") or datetime.datetime.now(zoneinfo.ZoneInfo("America/New_York")).date().isoformat()
 VOICES = {"Jessica": "af_heart", "Mike": "am_michael"}
 KDIR = os.environ.get("KOKORO_DIR", ".")
@@ -22,7 +32,7 @@ KDIR = os.environ.get("KOKORO_DIR", ".")
 
 def req(method, url, body=None):
     data = json.dumps(body).encode() if body is not None else None
-    r = urllib.request.Request(url, data=data, method=method, headers={"x-hub-secret": SECRET, "Content-Type": "application/json", "User-Agent": "comfort-report"})
+    r = urllib.request.Request(url, data=data, method=method, headers={**auth_headers(), "Content-Type": "application/json", "User-Agent": "comfort-report"})
     try:
         with urllib.request.urlopen(r, timeout=60) as resp:
             return resp.status, json.loads(resp.read() or b"{}")
@@ -60,11 +70,17 @@ def voice(script, path):
 
 
 def upload(script, path, seconds):
+    import base64
     meta = {"episode_date": DATE, "title": script["title"], "description": script["description"], "sources": script["sources"], "duration_sec": seconds}
-    out = subprocess.run(["curl", "-sS", "-X", "POST", f"{FN}/publish", "-H", f"x-hub-secret: {SECRET}",
-                          "-F", f"audio=@{path};type=audio/mpeg", "--form-string", f"meta={json.dumps(meta)}"], capture_output=True, text=True)
-    print(out.stdout or out.stderr)
-    if '"ok":true' not in out.stdout:
+    with open(path, "rb") as f:
+        data = f.read()
+    r = urllib.request.Request(f"{SITE}/api/team-hub/podcast/upload", data=data, method="POST", headers={
+        **auth_headers(), "Content-Type": "audio/mpeg", "User-Agent": "comfort-report",
+        "x-episode-meta": base64.b64encode(json.dumps(meta).encode()).decode()})
+    with urllib.request.urlopen(r, timeout=300) as resp:
+        body = resp.read().decode()
+    print(body)
+    if '"ok":true' not in body:
         sys.exit("upload failed")
 
 
