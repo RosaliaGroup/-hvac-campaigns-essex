@@ -21,6 +21,7 @@ import PortfolioPricingPage from "./pages/PortfolioPricingPage";
 import Partnerships from "./pages/Partnerships";
 import Referral from "./pages/Referral";
 import Careers from "./pages/Careers";
+import Podcast from "./pages/Podcast";
 import Privacy from "./pages/Privacy";
 import Terms from "./pages/Terms";
 import MarketingDashboard from "./pages/MarketingDashboard";
@@ -166,6 +167,7 @@ function Router() {
       <Route path={"/partnerships"} component={Partnerships} />
       <Route path={"/referral"} component={Referral} />
       <Route path={"/careers"} component={Careers} />
+      <Route path={"/podcast"} component={Podcast} />
       <Route path={"/privacy"} component={Privacy} />
       <Route path={"/terms"} component={Terms} />
       <Route path={"/testimonials"} component={Testimonials} />

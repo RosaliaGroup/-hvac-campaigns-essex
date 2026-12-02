@@ -14,6 +14,7 @@ import { and, eq, gte } from "drizzle-orm";
 import { socialPosts, growthCadences, growthCadenceTasks } from "../../drizzle/schema";
 import { desc, inArray } from "drizzle-orm";
 import { isVapiOutboundConfigured } from "./growth/outboundCall";
+import { startEpisodeJob, getEpisodeJob } from "./podcast/episodeScript";
 import { growthSmsEnabled, growthCallsEnabled } from "./growth/cadenceEngine";
 import { getDb } from "../db";
 import { socialRuleViolation } from "./social/instagram";
@@ -51,6 +52,38 @@ export function registerTeamHubSocialRoutes(app: Express) {
       out.push({ scheduled: when.toISOString() });
     }
     return res.json({ ok: true, results: out });
+  });
+
+  // ── Podcast ("The Comfort Report"). The GitHub Action starts today's script, polls, then makes the audio.
+  app.post("/api/team-hub/podcast/script", (req: Request, res: Response) => {
+    if (!secretOk(req)) return res.status(401).json({ error: "unauthorized" });
+    const date = String(req.body?.date ?? "");
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return res.status(400).json({ error: "date YYYY-MM-DD required" });
+    return res.json(startEpisodeJob(date, req.body?.force === true));
+  });
+  app.get("/api/team-hub/podcast/script", (req: Request, res: Response) => {
+    if (!secretOk(req)) return res.status(401).json({ error: "unauthorized" });
+    const job = getEpisodeJob(String(req.query.date ?? ""));
+    if (!job) return res.status(404).json({ status: "missing" });
+    return res.json(job);
+  });
+  // Public: podcast feed + episode list on our own domain (stored in the Supabase "podcast" function).
+  const PODCAST_FN = "https://luznebxgkqglxtkpyksb.supabase.co/functions/v1/podcast";
+  app.get("/podcast/feed.xml", async (_req: Request, res: Response) => {
+    try {
+      const r = await fetch(`${PODCAST_FN}/feed`);
+      res.status(r.status).type("application/rss+xml; charset=utf-8").set("Cache-Control", "public, max-age=600").send(await r.text());
+    } catch {
+      res.status(502).send("feed unavailable");
+    }
+  });
+  app.get("/api/podcast/episodes", async (_req: Request, res: Response) => {
+    try {
+      const r = await fetch(`${PODCAST_FN}/episodes`);
+      res.status(r.status).type("application/json").set("Cache-Control", "public, max-age=300").send(await r.text());
+    } catch {
+      res.status(502).json([]);
+    }
   });
 
   /** Speed-to-lead health: switches + the latest cadences with their steps (phones masked). */
