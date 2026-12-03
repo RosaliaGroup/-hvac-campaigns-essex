@@ -25,6 +25,103 @@ export type BlogPostData = {
 
 export const blogPosts: BlogPostData[] = [
   {
+    "title": "Diagnosing Uneven Temps in Mixed-Use Buildings",
+    "slug": "diagnosing-uneven-temperatures-mixed-use-buildings",
+    "date": "December 3, 2026",
+    "readTime": "6 min read",
+    "category": "Commercial HVAC",
+    "metaDescription": "Diagnose uneven temperatures in NJ mixed-use buildings using zoning data, equipment records, and a clear assessment handoff for property managers.",
+    "excerpt": "Uneven temperatures in mixed-use buildings usually trace back to zoning mismatches and equipment history, not a single bad thermostat. Here's how to diagnose it correctly.",
+    "sections": [
+      {
+        "type": "intro",
+        "content": "Property managers overseeing mixed-use buildings in counties like Hudson and Bergen often encounter the same complaint from different directions: the ground-floor retail tenant is reaching for a sweater while the third-floor apartment is running fans in October. Mixed-use buildings combine retail, office, and residential loads under one roof, each with its own schedule, equipment type, and sun exposure. When temperature complaints start stacking up, the instinct is often to send a technician to adjust a thermostat. That approach rarely solves the problem because uneven temperatures are usually a symptom of zoning design, equipment age, or installation choices made years earlier. A structured diagnostic process — reviewing zoning observations, pulling equipment records, and handing off a clear assessment — gets to the real cause before money is spent on the wrong repair."
+      },
+      {
+        "type": "h2",
+        "content": "Why Mixed-Use Buildings Run Uneven Temperatures"
+      },
+      {
+        "type": "paragraph",
+        "content": "A single building can have a PTAC-cooled retail storefront, a packed rooftop unit serving common areas, and individual mini-splits or split systems in apartments above. Each system was likely installed at a different time, by a different contractor, sized for different assumptions about occupancy and glazing. Ground-floor retail with large storefront glass gains heat differently than upper-floor units shaded by neighboring buildings. Office tenants running equipment and lighting on a standard workweek schedule create a load profile that doesn't match a residential unit occupied evenings and weekends. Shared risers, chases, or rooftop curbs can also mean one unit's airflow or line run affects a neighboring space. Uneven temperatures are often the building telling you that the original zoning plan no longer matches how the space is actually used."
+      },
+      {
+        "type": "h2",
+        "content": "Zoning Observations That Matter"
+      },
+      {
+        "type": "paragraph",
+        "content": "Before touching equipment, a useful assessment starts with observation: where are thermostats physically located relative to sun exposure, supply vents, and doorways? Is a single thermostat controlling a zone that includes both a sunny corner office and a shaded interior room? Are dampers or zone valves original to the installation, or have they been bypassed during a prior repair? A complaint log sorted by unit, floor, and time of day often reveals patterns — afternoon complaints clustering on a west-facing retail bay, or early morning complaints in residential units above a boiler room. These observations don't replace equipment inspection, but they tell a technician where to start and whether the issue is airflow distribution, control settings, or a genuine capacity shortfall."
+      },
+      {
+        "type": "h2",
+        "content": "What Equipment Records Reveal"
+      },
+      {
+        "type": "paragraph",
+        "content": "Zoning observations answer where the complaints happen; equipment records answer why. Pulling nameplate data, install dates, and prior service tickets for each unit — PTAC, mini-split, RTU, or split system — shows whether equipment was sized for current occupancy or inherited from a prior renovation. Refrigerant charge history, filter change frequency, and notes about short-cycling or frozen coils point toward maintenance gaps versus design problems. If records show repeated repairs at the same component, that's a signal the system may be undersized or mismatched to the space rather than simply due for another repair. Incomplete or missing records are themselves useful information: they tell us the building has been running without consistent maintenance history, which changes how any repair or replacement recommendation gets built."
+      },
+      {
+        "type": "h2",
+        "content": "Installation Quality and System Fit Come First"
+      },
+      {
+        "type": "paragraph",
+        "content": "Many uneven-temperature complaints trace back to how a system was installed rather than the equipment brand. Correct load calculations, duct or line-set sizing, and zone damper commissioning at the time of installation determine whether a building holds even temperatures years later. When we recommend a repair, replacement, or new installation, system fit for the specific zone — not just capacity on paper — is the starting point. For new installations through Mechanical Enterprise, or for existing systems that may qualify after an eligibility inspection, an optional 10-year parts and labor coverage plan across all major brands is available as a separately purchased agreement. It is not automatic for every system; eligibility is confirmed through inspection first. A system installed correctly from the start is more likely to qualify and to perform evenly across the zones it serves."
+      },
+      {
+        "type": "checklist",
+        "items": [
+          "Floor plans with tenant or unit boundaries and HVAC zone assignments",
+          "Mechanical drawings or as-built HVAC layout, if available",
+          "Equipment list by unit: type (PTAC, mini-split, RTU, split), age, nameplate data",
+          "Maintenance and repair history for recent years",
+          "Complaint log sorted by unit, floor, and time of day",
+          "Utility billing history by meter, if separately metered",
+          "Square footage and use type for each tenant space",
+          "Photos of equipment, thermostats, and any visible modifications"
+        ]
+      },
+      {
+        "type": "h2",
+        "content": "From Diagnosis to a Service Plan"
+      },
+      {
+        "type": "paragraph",
+        "content": "Once zoning observations and equipment records are compared, the handoff to a property manager should be specific: which units need a repair now, which are candidates for a preventive maintenance agreement, and which have reached a point where replacement planning makes more sense than continued repair. A repair response addresses the immediate complaint. A maintenance agreement — such as a Comfort Membership with scheduled visits and priority scheduling — keeps records current so the next diagnostic doesn't start from zero. Replacement planning looks at equipment age, repair frequency, and system fit together, rather than waiting for a failure during a heat wave or cold snap. The goal of the handoff is a document a property manager can act on immediately: which units, which budget line, and which timeframe."
+      },
+      {
+        "type": "h2",
+        "content": "Planning Maintenance and Replacement Across Your Portfolio"
+      },
+      {
+        "type": "paragraph",
+        "content": "Multi-building portfolios across Essex, Union, Middlesex, and neighboring counties benefit from consistent, unit-level tracking rather than one-off service calls. Portfolio pricing for PTAC, mini-split, RTU, and split systems is quoted per unit per year, with quarterly reporting so property managers can see patterns across a building, or across multiple properties, before small issues become large ones. That reporting cadence is also where zoning and equipment-record findings get documented over time, making the next diagnostic faster and the next capital planning conversation more informed. For mixed-use buildings in particular, where retail, office, and residential loads sit on the same risers and rooftop, that ongoing record is often the difference between a one-time repair and a plan that actually resolves recurring temperature complaints."
+      },
+      {
+        "type": "cta_box",
+        "content": "Request a diagnostic assessment for your mixed-use property. We'll review zoning, pull equipment records, and hand you a clear plan for repair, maintenance, or replacement.",
+        "buttonText": "Request a Service Visit",
+        "buttonUrl": "https://mechanicalenterprise.com/commercial"
+      }
+    ],
+    "faqSchema": [
+      {
+        "question": "What causes some units in a mixed-use building to run hot while others run cold?",
+        "answer": "Usually a mix of zoning mismatches (one thermostat controlling spaces with different sun exposure or occupancy), equipment sized for a prior use, or dampers and controls that have drifted from their original commissioning. Comparing zoning observations with equipment records usually identifies which factor is dominant."
+      },
+      {
+        "question": "Can the 10-year coverage be added to equipment that's already installed?",
+        "answer": "Existing systems may qualify for the optional, separately purchased 10-year parts and labor coverage after passing an eligibility inspection. Coverage is not automatic and depends on the system's condition and installation history."
+      },
+      {
+        "question": "How is service priced across a multi-building portfolio?",
+        "answer": "Portfolio service is quoted per unit per year across PTAC, mini-split, RTU, and split systems, with quarterly reporting so property managers can track patterns across buildings rather than evaluating each service call in isolation."
+      }
+    ]
+  },
+
+  {
     "title": "HVAC Planning for NJHMFA/DCA Affordable Housing Projects",
     "slug": "hvac-njhmfa-dca-affordable-housing-renovation",
     "date": "December 2, 2026",
