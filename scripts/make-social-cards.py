@@ -53,6 +53,22 @@ CARDS = [
     {"slug": "furnace-noises", "kicker": "BE HONEST", "title": "Rate your furnace's noises from *1 (silent)* to *10 (haunted)*", "bullets": []},
     {"slug": "nj-january", "kicker": "THINGS NJ HOMEOWNERS SAY IN JANUARY", "title": "Sound *familiar?*",
      "bullets": ["\"Close the door, we're not heating the whole street!\"", "\"Put on a sweater.\"", "\"WHO touched the thermostat?\""]},
+    # Week of Dec 15 (weekly batch, Dec 3 run).
+    {"slug": "ductless-rooms", "kicker": "DUCTLESS", "title": "Where ductless *makes sense*",
+     "bullets": ["Additions and sunrooms", "Finished attics and basements", "Homes with no ductwork", "That one room that's always cold"]},
+    {"slug": "replace-before", "kicker": "PLAN AHEAD", "title": "Replace it *before* it quits",
+     "bullets": ["You choose the equipment", "You pick the install date", "No scrambling in a cold snap"]},
+    {"slug": "heat-pump-winter", "kicker": "NJ WINTERS", "title": "Do heat pumps work *in the cold?*",
+     "bullets": ["Cold-climate models heat well below freezing", "Sizing and install quality matter most", "We check your home before recommending"]},
+    {"slug": "estimate-steps", "kicker": "YOUR FREE ESTIMATE", "title": "What happens *at the visit*",
+     "bullets": ["We look at your home and current system", "We check sizing room by room", "You get options in writing"]},
+    {"slug": "sweater-or-thermostat", "kicker": "PICK A SIDE", "title": "Cold house. Do you grab a *sweater* or the *thermostat?*",
+     "bullets": ["A) Sweater, always", "B) Thermostat, no shame", "C) Both, and a blanket"]},
+    {"slug": "furnace-name", "kicker": "SERIOUS QUESTION", "title": "Does your furnace *have a name?*", "bullets": []},
+    {"slug": "nj-winter-pack", "kicker": "NJ WINTER STARTER PACK", "title": "Check off *what you own*",
+     "bullets": ["Wool socks for indoor use", "A blanket on every couch", "A family thermostat rule nobody follows"]},
+    {"slug": "ran-hot-and-cold", "kicker": "HVAC JOKE OF THE WEEK", "title": "Why did the furnace and the AC *break up?*",
+     "bullets": ["They kept running hot and cold."]},
 ]
 
 
