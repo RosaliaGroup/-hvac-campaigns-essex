@@ -42,3 +42,12 @@ describe("evaluateGrowthCircuitBreakerSignals", () => {
     expect(r.emailPaused).toBe(false);
   });
 });
+
+describe("small samples (Dec 3 2026)", () => {
+  it("one STOP out of 2 texts does not pause lead texts", () => {
+    expect(evaluateGrowthCircuitBreakerSignals({ smsSentLast7d: 2, smsStopLast7d: 1, emailSentLast7d: 0, emailFailedLast7d: 0 }).smsPaused).toBe(false);
+  });
+  it("a burst of 5 STOPs still pauses", () => {
+    expect(evaluateGrowthCircuitBreakerSignals({ smsSentLast7d: 20, smsStopLast7d: 5, emailSentLast7d: 0, emailFailedLast7d: 0 }).smsPaused).toBe(true);
+  });
+});
