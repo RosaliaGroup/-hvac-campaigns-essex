@@ -24,6 +24,8 @@ type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 const COMPLAINT_RATE_THRESHOLD = 0.003; // 0.3%
+const MIN_SMS_SAMPLE = 200;
+const SMALL_SAMPLE_STOP_LIMIT = 5;
 const BOUNCE_RATE_THRESHOLD = 0.05; // 5%
 
 export type GrowthChannelName = "sms" | "call" | "email" | "reviews";
@@ -46,7 +48,14 @@ export interface GrowthCircuitBreakerResult {
 export function evaluateGrowthCircuitBreakerSignals(signals: GrowthCircuitBreakerSignals): GrowthCircuitBreakerResult {
   let smsPaused = false;
   let smsReason: string | null = null;
-  if (signals.smsSentLast7d > 0) {
+  // A rate needs a real sample (Dec 3 2026: one STOP out of 2 lead texts = "50%" paused
+  // every lead text). Below MIN_SMS_SAMPLE sends, only a burst of STOPs pauses texting.
+  if (signals.smsSentLast7d > 0 && signals.smsSentLast7d < MIN_SMS_SAMPLE) {
+    if (signals.smsStopLast7d >= SMALL_SAMPLE_STOP_LIMIT) {
+      smsPaused = true;
+      smsReason = `${signals.smsStopLast7d} STOP replies in the last 7 days (fewer than ${MIN_SMS_SAMPLE} texts sent).`;
+    }
+  } else if (signals.smsSentLast7d > 0) {
     const complaintRate = signals.smsStopLast7d / signals.smsSentLast7d;
     if (complaintRate > COMPLAINT_RATE_THRESHOLD) {
       smsPaused = true;

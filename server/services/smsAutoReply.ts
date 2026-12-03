@@ -102,7 +102,12 @@ async function autoReply(db: AnyDb, e164: string): Promise<void> {
 
   const transcript = rows.map((r) => `${r.direction === "inbound" ? "Customer" : "Us"}: ${r.message}`).join("\n");
   const d = await decideConversationReply("text message (SMS) to (551) 600-7027 — the customer's phone number is already known, don't ask for it", "unknown", transcript);
-  if (!d) return;
+  if (!d) {
+    console.warn(`[SmsAutoReply] no decision for …${last10.slice(-4)} (model unavailable?)`);
+    handled.delete(last10);
+    return;
+  }
+  console.log(`[SmsAutoReply] …${last10.slice(-4)}: ${d.action}${d.escalate ? " (escalated)" : ""}`);
 
   if (d.action === "reply") {
     const bad = unsafeReply(d.reply);

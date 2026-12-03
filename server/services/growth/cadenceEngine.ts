@@ -303,6 +303,9 @@ export async function processDueCadenceTasks(db: Db, now: Date = new Date()): Pr
     ))
     .limit(200);
 
+  if (breaker.smsPaused && due.some((r) => r.task.channel === "sms")) {
+    console.warn(`[growth] lead texts paused by circuit breaker: ${breaker.smsReason}`);
+  }
   let dispatched = 0;
   for (const row of due) {
     if (row.task.channel === "sms" && breaker.smsPaused) continue;
