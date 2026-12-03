@@ -21,3 +21,14 @@ describe("text auto-replies", () => {
     expect(isOwnNumber("+19735550100")).toBe(false);
   });
 });
+
+describe("automated texts don't pause the auto-reply (bug Dec 2 2026)", () => {
+  it("answers a lead who replied to the speed-to-lead text", async () => {
+    const { smsNeedsReply } = await import("./smsAutoReply");
+    const now = Date.now();
+    expect(smsNeedsReply([
+      { direction: "outbound", message: "Hi Skip, this is Jessica…", sentByName: "Jessica (Growth)", isOptOut: false, createdAt: new Date(now - 40 * 60_000) },
+      { direction: "inbound", message: "What does it cost?", sentByName: null, isOptOut: false, createdAt: new Date(now - 60_000) },
+    ], now)).toBe(true);
+  });
+});

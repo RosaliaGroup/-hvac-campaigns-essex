@@ -7,6 +7,8 @@ import { startScheduledSocialPostWorker } from "../services/social/scheduledPost
 import { startCommentReplier } from "../services/social/commentReplier";
 import { startMessageReplier } from "../services/social/messageReplier";
 import { startGbpReviewReplier } from "../services/gbp/reviewReplier";
+import { startSmsAutoReplySweep } from "../services/smsAutoReply";
+import { getDb as getDbForSweep } from "../db";
 import { startLushaConnectionProbe } from "../services/lushaCredentialProbe";
 import { startAutomaticContactEnrichment } from "../services/automaticContactEnrichment";
 import "dotenv/config";
@@ -185,6 +187,7 @@ async function startServer() {
     startCommentReplier();
     startMessageReplier();
     startGbpReviewReplier();
+    void getDbForSweep().then((db) => { if (db) startSmsAutoReplySweep(db); });
     startLushaConnectionProbe();
     startAutomaticContactEnrichment();
     startContactNameBackfill();
