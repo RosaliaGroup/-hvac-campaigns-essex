@@ -11,7 +11,7 @@
 import type { Express, Request, Response } from "express";
 import { timingSafeEqual } from "node:crypto";
 import { and, eq, gte } from "drizzle-orm";
-import { socialPosts, growthCadences, growthCadenceTasks } from "../../drizzle/schema";
+import { socialPosts, growthCadences, growthCadenceTasks, smsInboxMessages } from "../../drizzle/schema";
 import { desc, inArray } from "drizzle-orm";
 import { isVapiOutboundConfigured } from "./growth/outboundCall";
 import { startEpisodeJob, getEpisodeJob } from "./podcast/episodeScript";
@@ -117,6 +117,18 @@ export function registerTeamHubSocialRoutes(app: Express) {
     } catch {
       res.status(502).json([]);
     }
+  });
+
+  /** Last texts with one number (monitoring the auto-reply). ?last4=8409 */
+  app.get("/api/team-hub/sms/thread", async (req: Request, res: Response) => {
+    if (!secretOk(req)) return res.status(401).json({ error: "unauthorized" });
+    const db = await getDb();
+    if (!db) return res.status(503).json({ error: "Database unavailable" });
+    const last4 = String(req.query.last4 ?? "").replace(/\D/g, "").slice(-4);
+    if (last4.length !== 4) return res.status(400).json({ error: "last4 required" });
+    const rows = await db.select({ phone: smsInboxMessages.phone, direction: smsInboxMessages.direction, message: smsInboxMessages.message, sentByName: smsInboxMessages.sentByName, isOptOut: smsInboxMessages.isOptOut, createdAt: smsInboxMessages.createdAt })
+      .from(smsInboxMessages).orderBy(desc(smsInboxMessages.createdAt)).limit(400);
+    return res.json(rows.filter((r) => (r.phone ?? "").replace(/\D/g, "").endsWith(last4)).slice(0, 12).map((r) => ({ ...r, phone: `…${last4}` })));
   });
 
   /** Speed-to-lead health: switches + the latest cadences with their steps (phones masked). */
