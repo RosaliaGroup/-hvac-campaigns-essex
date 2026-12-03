@@ -57,10 +57,11 @@ export const HELPDESK = `# Help desk (how to fix common problems)
 - My contacts shows 50 contacts at a time; more open when fewer than 10 are left. Start at the top.
 - Notes save only when you press a button (Start/Done/Blocked/Save). Write the reason in the note when you press Blocked.
 - End-of-day report: Daily tab → End-of-day report, before clocking out.
-## Social accounts (Moses)
-- Facebook: log in as salesabrevo@gmail.com (not your personal profile). Business Suite (business.facebook.com): top-left menu switches between Mechanical Enterprise and Rosalia Group. To follow or like other pages: on facebook.com click the profile picture → See all profiles → choose Mechanical Enterprise (or Rosalia Group Real Estate), then open the page and click Follow.
-- Instagram: on instagram.com log in with the USERNAME (mechanical_enterprise or rosalia_group), not the Gmail, with the password Ana sent. Switch accounts with the profile icon → Switch accounts. If Instagram asks for a security code, ask Ana in Messages (she receives it).
-- Never change passwords or security settings. No ads or payments.
+## Social accounts (Adedoyin: Mechanical Enterprise only)
+- Work only on Mechanical Enterprise. Never use Rosalia Group or Abrevo accounts, and never use salesabrevo@gmail.com.
+- Facebook: Ana invites you by email to the Mechanical Enterprise business. Accept the invite while logged in to your own Facebook. Then on facebook.com click your profile picture → See all profiles → Mechanical Enterprise, and follow + like from there (you are acting as the company, not yourself). No invite email? Check Spam, then tell Ana in Messages.
+- Instagram: only with the login Ana gives you for @mechanical_enterprise. If the password is refused, a security code is asked for, or it keeps opening your personal account, stop after 2 tries and tell Ana in Messages (repeated tries can lock the account). Keep working on Facebook meanwhile.
+- Never change passwords or security settings, add a phone number or turn on two-step verification. No posts, comments, messages, ads or payments.
 ## CRM login
 - Forgot password: on the CRM login page press "Forgot password?" and follow the email.
 `;
