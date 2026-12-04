@@ -25,6 +25,103 @@ export type BlogPostData = {
 
 export const blogPosts: BlogPostData[] = [
   {
+    "title": "AC Repair in Linden, NJ: A Commercial Property Guide",
+    "slug": "ac-repair-linden-nj-commercial-guide",
+    "date": "December 4, 2026",
+    "readTime": "7 min read",
+    "category": "Commercial HVAC",
+    "metaDescription": "Commercial AC repair in Linden, NJ: service response, maintenance plans & replacement guidance for property managers.",
+    "excerpt": "A practical guide for Linden, NJ property managers and contractors on commercial AC repair response, preventive maintenance agreements and replacement planning.",
+    "sections": [
+      {
+        "type": "intro",
+        "content": "Linden, NJ sits in Union County, home to a mix of warehouses, light-industrial buildings, multifamily properties, and retail strip centers that depend on rooftop units, split systems, and PTACs to keep tenants comfortable and operations running. When a unit goes down during a lease renewal week or a summer heat event, the cost isn't just the repair invoice — it's tenant complaints, vacancy risk, and staff time. Mechanical Enterprise LLC is an NJ Master HVACR Contractor (License #19HC00400700) serving Union County and surrounding counties, with 20 years in the trade. This guide focuses on the decisions that matter most for commercial AC repair: installation quality, repair-versus-replace timing, and how a maintenance agreement changes your risk profile."
+      },
+      {
+        "type": "h2",
+        "content": "Why Installation Quality and System Fit Matter in Linden Buildings"
+      },
+      {
+        "type": "paragraph",
+        "content": "Many commercial AC repair calls trace back to the original installation, not just equipment age. A rooftop unit sized for the wrong load, ductwork that was never balanced, or a split system installed without accounting for a building's actual occupancy pattern will keep generating service calls no matter how many parts get replaced. For Linden properties — whether a converted industrial building, a garden-style apartment complex, or a strip retail center — a repair technician should diagnose the system in context: is the unit actually matched to the space, is airflow correct, and is the control strategy appropriate for how the building is used. Getting this right during repair, not just during replacement, reduces the number of repeat visits your portfolio generates over a season."
+      },
+      {
+        "type": "h2",
+        "content": "Repair vs. Replace: What Property Managers Should Weigh"
+      },
+      {
+        "type": "paragraph",
+        "content": "Not every failure calls for a new system, but repeated repairs on an aging unit add up in both dollars and downtime. Factors worth weighing before approving another repair: the unit's age relative to typical commercial equipment life, how often it has failed in the past 12-24 months, whether replacement parts are still readily available, and the tenant or operational impact of another outage. For multifamily buildings in particular, a failed AC unit in a tenant-occupied space during summer carries a different urgency than a vacant unit. A straightforward way to approach this: track repair frequency and cost per unit across your portfolio, and set a threshold where replacement planning starts rather than waiting for a full failure."
+      },
+      {
+        "type": "h2",
+        "content": "Preventive Maintenance Agreements for Commercial Properties"
+      },
+      {
+        "type": "paragraph",
+        "content": "A structured maintenance agreement is one of the more effective ways to reduce unplanned commercial AC repair calls. Mechanical Enterprise's Comfort Membership is a paid service agreement that includes two maintenance visits per year, priority scheduling when something does go wrong, and a replacement credit that applies toward your next system with Mechanical Enterprise. Billing is monthly, and the agreement itself does not include the equipment — you continue to own your system. For portfolios with multiple buildings or unit types (PTAC, mini-split, RTU, or split systems), we quote maintenance and service pricing per unit per year, scaled to the portfolio, with quarterly reporting so you can track status across properties rather than chasing individual work orders."
+      },
+      {
+        "type": "h2",
+        "content": "Optional 10-Year Parts & Labor Coverage"
+      },
+      {
+        "type": "paragraph",
+        "content": "For new HVAC installations completed by Mechanical Enterprise, an optional 10-year parts and labor coverage plan is available as a separately purchased add-on — it is not included with installation and is not a standard warranty. Coverage is administered through a third-party extended service agreement backed by A-rated insurers and applies across all major brands. Existing systems may also qualify for this coverage, but only after passing an eligibility inspection; not every existing unit will meet program criteria. If you're comparing repair quotes against the cost of a new installation, ask whether coverage is available for the specific equipment being proposed, and get the eligibility terms in writing rather than assuming blanket coverage."
+      },
+      {
+        "type": "checklist",
+        "items": [
+          "Building address, Linden/Union County location, and access details (roof hatch, mechanical room, PTAC sleeves, etc.)",
+          "Unit nameplate photos showing model and serial number, tonnage, and refrigerant type",
+          "Approximate age of the unit and any available maintenance or repair history",
+          "Square footage served by the unit and current occupancy type (office, retail, multifamily, industrial)",
+          "Description of the symptom — no cooling, short cycling, high utility use, tenant complaints — and when it started",
+          "Whether the unit has had repeated repairs in the past 12-24 months",
+          "Your timeline: emergency repair, planned replacement, or portfolio-wide assessment",
+          "Whether you want a one-time repair quote or want maintenance agreement pricing included"
+        ]
+      },
+      {
+        "type": "h2",
+        "content": "Replacement Planning Across a Union County Portfolio"
+      },
+      {
+        "type": "paragraph",
+        "content": "If you manage several buildings in or around Linden, replacement planning works better as a portfolio exercise than a building-by-building scramble. Mapping unit age, type, and repair frequency across properties lets you budget replacements in phases instead of reacting to failures. Mechanical Enterprise works with PTAC, mini-split, RTU, and split systems and prices maintenance and service on a per-unit, per-year basis quoted to the portfolio, with quarterly reporting so ownership and facilities staff can see where units stand. For VRV/VRF systems or full system replacements, the same principle applies: plan the next 2-3 years of capital spend around actual equipment condition, not just calendar age."
+      },
+      {
+        "type": "cta_box",
+        "content": "Need commercial AC repair in Linden or elsewhere in Union County? Request a service visit or a maintenance agreement consultation.",
+        "buttonText": "Request a Commercial Service Visit",
+        "buttonUrl": "https://mechanicalenterprise.com/commercial"
+      },
+      {
+        "type": "h2",
+        "content": "Frequently Asked Questions"
+      },
+      {
+        "type": "paragraph",
+        "content": "Below are common questions from Linden-area property managers and contractors about commercial AC repair, maintenance agreements, and coverage options."
+      }
+    ],
+    "faqSchema": [
+      {
+        "question": "Does Mechanical Enterprise handle commercial AC repair in Linden, NJ?",
+        "answer": "Yes. Mechanical Enterprise LLC is an NJ Master HVACR Contractor serving Union County, where Linden is located, along with Essex, Hudson, Bergen, Passaic, Middlesex, Morris, Sussex, and Somerset counties."
+      },
+      {
+        "question": "Is the 10-year parts and labor coverage included with every installation?",
+        "answer": "No. It's an optional, separately purchased add-on available for new installations by Mechanical Enterprise. Existing systems may qualify for coverage, but only after an eligibility inspection confirms they meet program criteria."
+      },
+      {
+        "question": "How is commercial maintenance pricing structured for a multi-building portfolio?",
+        "answer": "Maintenance and service agreements for PTAC, mini-split, RTU, and split systems are priced per unit per year and quoted based on your full portfolio, with quarterly status reporting."
+      }
+    ]
+  },
+
+  {
     "title": "Diagnosing Uneven Temps in Mixed-Use Buildings",
     "slug": "diagnosing-uneven-temperatures-mixed-use-buildings",
     "date": "December 3, 2026",
