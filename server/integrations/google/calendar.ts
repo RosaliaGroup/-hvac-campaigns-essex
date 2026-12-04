@@ -57,6 +57,11 @@ export const GOOGLE_OAUTH_SCOPES: readonly string[] = [
   // only ever performs GET reads. Connections authorized before this was added
   // must re-consent once (disconnect + reconnect Google) to pick it up.
   "https://www.googleapis.com/auth/business.manage",
+  // AI email assistant: label + archive junk in sales@ (never deletes) and file
+  // bid drawings into the team's Projects folders in Drive. Connections made
+  // before these were added must re-consent once (reconnect Google).
+  "https://www.googleapis.com/auth/gmail.modify",
+  "https://www.googleapis.com/auth/drive",
 ];
 
 /** Space-delimited scope string for the OAuth `scope` parameter. */

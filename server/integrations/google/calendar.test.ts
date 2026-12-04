@@ -170,6 +170,8 @@ describe("buildAuthorizeUrl", () => {
       "https://www.googleapis.com/auth/webmasters.readonly",
       "https://www.googleapis.com/auth/analytics.readonly",
       "https://www.googleapis.com/auth/business.manage",
+      "https://www.googleapis.com/auth/gmail.modify",
+      "https://www.googleapis.com/auth/drive",
     ]);
   });
 });
