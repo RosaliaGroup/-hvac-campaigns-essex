@@ -21,6 +21,7 @@ import {
   crmExternalContacts,
   customers,
   opportunities,
+  properties,
   teamMembers,
 } from "../../drizzle/schema";
 import { getDb } from "../db";
@@ -31,6 +32,8 @@ import { cleanSignatureHtml, htmlToText } from "./gmailCompose";
 import { isOutreachSuppressed } from "./outreachSuppression";
 import { notify } from "../routers/notifications";
 import { startJob } from "./asyncLaneJob";
+import { fileBidDocuments, hasDriveAccess, type FilingResult } from "./emailAssistantDrive";
+import { hasInboxAccess, tidyMessage } from "./emailAssistantInbox";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -98,6 +101,12 @@ export async function assistantDb(): Promise<Db> {
         KEY emailAssistantTasks_status_due_idx (status, dueAt),
         KEY emailAssistantTasks_assignee_idx (assigneeId, status)
       )`);
+    // Columns added after the first release (ignore "duplicate column").
+    for (const ddl of [
+      sql`ALTER TABLE emailAssistantItems ADD COLUMN driveFolderUrl varchar(512) NULL`,
+      sql`ALTER TABLE emailAssistantItems ADD COLUMN filedCount int NOT NULL DEFAULT 0`,
+      sql`ALTER TABLE emailAssistantItems ADD COLUMN archived boolean NOT NULL DEFAULT false`,
+    ]) await db.execute(ddl).catch(() => undefined);
   })().catch(error => {
     ready = undefined;
     throw error;
@@ -171,6 +180,7 @@ export const triageSchema = z.object({
     .max(5)
     .catch([]),
   related_opportunity_number: nullableText(40),
+  job_address: nullableText(200),
   new_bid: z
     .object({
       record_type: z.enum(["commercial", "residential"]).catch("commercial"),
@@ -226,14 +236,15 @@ Reply drafts (a person reviews and sends them; you never send):
 - Write the reply in the sender's language, short, warm, professional, plain text, no subject line, no signature or sign-off name (the Gmail signature is added automatically). Start with a greeting using their first name if known.
 - Never promise prices, amounts, dates, schedules or that work is approved. Acknowledge, say who will follow up or what happens next in general terms, and ask only for missing information we clearly need (for a bid: drawings, scope, bid due date, site access; for service: address, equipment, best phone and time).
 
-Tasks (0-3, only real work, none for spam/automated): each with a short action title starting with a verb that names the client or address, details with the key facts, assignee, due_in_days (0 = today; bid prep due a few days before the bid due date), priority.
+Tasks (0-3, only real work, none for spam/automated; do NOT add a "reply to this email" task — a review-and-send task is added automatically whenever you write a reply): each with a short action title starting with a verb that names the client or address, details with the key facts, assignee, due_in_days (0 = today; bid prep due a few days before the bid due date), priority.
 
 New bid: when category is new_bid, fill new_bid with record_type, job_address (street, city, state as written), end_client (store/tenant/owner name), client_company (the company asking us to bid, e.g. the GC), contact_name, contact_phone (from the signature), bid_due_date (YYYY-MM-DD or null), project_categories (from: ${PROJECT_CATEGORY_KEYS.join(", ")}; include "commercial" or "residential"), description (what is being built, which sheets are mechanical, site notes, attachments/links mentioned). Otherwise new_bid = null.
 
 related_opportunity_number: a CRM bid/opportunity number from the context list that this email is clearly about, else null.
+job_address: the street address of the specific job/project this email is about (for bids, COIs/insurance for a job, contracts, invoices, submittals, site photos), as written, else null.
 
 Answer with ONE JSON object and nothing else:
-{"category":"...","summary":"1-2 sentences","needs_reply":true,"reply":"..." or null,"tasks":[{"title":"...","details":"...","assignee":"...","due_in_days":1,"priority":"normal"}],"related_opportunity_number":null,"new_bid":null}`;
+{"category":"...","summary":"1-2 sentences","needs_reply":true,"reply":"..." or null,"tasks":[{"title":"...","details":"...","assignee":"...","due_in_days":1,"priority":"normal"}],"related_opportunity_number":null,"job_address":null,"new_bid":null}`;
 }
 
 // ─── Gmail helpers ──────────────────────────────────────────────────────────────
@@ -511,6 +522,70 @@ async function recordItem(db: Db, comm: CommRow, values: Record<string, unknown>
   return Number(header?.insertId ?? 0);
 }
 
+/**
+ * File the email's attachments in Drive (needs the Drive permission):
+ * under the bid's job folder when the email is about a job, otherwise in the
+ * client's folder (e.g. a general COI). Links job files on the bid.
+ */
+async function fileDocuments(
+  db: Db,
+  team: TeamRow[],
+  comm: CommRow,
+  thread: CommRow[],
+  opts: { opportunityId: number | null; customerId: number | null; newlyCreated: boolean; jobAddressHint: string | null; category: string },
+): Promise<FilingResult | null> {
+  // Until Google is reconnected with Drive permission the page shows a notice; skip quietly.
+  if (!(await hasDriveAccess().catch(() => false))) return null;
+  let recordType: "commercial" | "residential" = "commercial";
+  let clientName: string | null = null;
+  let jobAddress: string | null = opts.jobAddressHint;
+  if (opts.opportunityId) {
+    const [opp] = await db
+      .select({ title: opportunities.title, recordType: opportunities.recordType, customerName: customers.displayName,
+        address: properties.addressLine1, city: properties.city, state: properties.state })
+      .from(opportunities)
+      .leftJoin(customers, eq(customers.id, opportunities.customerId))
+      .leftJoin(properties, eq(properties.id, opportunities.propertyId))
+      .where(eq(opportunities.id, opts.opportunityId))
+      .limit(1);
+    if (!opp) return null;
+    recordType = opp.recordType === "residential" ? "residential" : "commercial";
+    clientName = opp.customerName;
+    // Title is "<n> - <client> - <job address> - <end client>": take the part with the house number.
+    const fromTitle = opp.title.split(" - ").slice(1).find(part => /\b\d+[a-z]?\b/i.test(part) && /[a-z]/i.test(part)) ?? null;
+    jobAddress = jobAddress ?? fromTitle ?? (opp.address ? [opp.address, opp.city, opp.state].filter(Boolean).join(", ") : null);
+  } else if (opts.customerId) {
+    const [c] = await db.select({ name: customers.displayName, type: customers.type }).from(customers).where(eq(customers.id, opts.customerId)).limit(1);
+    if (!c) return null;
+    clientName = c.name;
+    recordType = c.type === "residential" ? "residential" : "commercial";
+    jobAddress = null; // no bid → client-level folder
+  } else return null;
+  // A new bid gets every inbound message in the thread (drawings often come first); otherwise only this one.
+  const messages = opts.newlyCreated ? thread.filter(m => m.direction === "inbound" && m.providerMessageId) : [comm];
+  const caller = opts.opportunityId ? await systemCaller(team) : null;
+  return fileBidDocuments({
+    db,
+    opportunityId: opts.opportunityId,
+    recordType,
+    clientName: clientName ?? "Client",
+    jobAddress,
+    emailCategory: opts.category,
+    messageIds: messages.map(m => m.providerMessageId!).filter(Boolean),
+    bodies: messages.map(m => m.body ?? ""),
+    linkDocument: doc => caller!.opportunities.commercial.documents.create({
+      opportunityId: opts.opportunityId!,
+      category: doc.category as never,
+      kind: "link",
+      url: doc.url,
+      fileName: doc.fileName.slice(0, 255),
+      mimeType: doc.mimeType ?? null,
+      sizeBytes: doc.sizeBytes ?? null,
+      notes: doc.notes ?? "Filed by the AI email assistant.",
+    }),
+  });
+}
+
 export async function processEmail(db: Db, comm: CommRow, settings: AssistantSettings) {
   const team = await activeTeam(db);
   const sender = addresses(comm.fromAddress ?? "")[0] ?? "";
@@ -592,6 +667,9 @@ export async function processEmail(db: Db, comm: CommRow, settings: AssistantSet
     const hit = openOpps.find(o => o.number === triage.related_opportunity_number || String(o.id) === triage.related_opportunity_number);
     opportunityId = hit?.id ?? null;
   }
+  if (!opportunityId && triage.job_address && triage.category !== "new_bid") {
+    opportunityId = (await findExistingBid(db, triage.job_address))?.id ?? null;
+  }
   if (triage.category === "new_bid" && triage.new_bid) {
     if (settings.autoCreateBids) {
       try {
@@ -620,6 +698,55 @@ export async function processEmail(db: Db, comm: CommRow, settings: AssistantSet
     error,
     model: ai.model,
   });
+
+  // Drawings → Drive → bid documents.
+  const fileable = !["marketing_spam", "automated", "internal"].includes(triage.category);
+  const clientLevel = !opportunityId && customerId && ["insurance_compliance", "invoice_payment"].includes(triage.category);
+  if (fileable && (opportunityId || clientLevel)) {
+    try {
+      const filing = await fileDocuments(db, team, comm, thread, {
+        opportunityId,
+        customerId,
+        newlyCreated: bidCreated,
+        jobAddressHint: triage.new_bid?.job_address ?? triage.job_address,
+        category: triage.category,
+      });
+      if (filing) {
+        await db.execute(sql`UPDATE emailAssistantItems SET driveFolderUrl = ${filing.folderUrl}, filedCount = ${filing.uploaded.length + filing.linked} WHERE id = ${itemId}`);
+        const bits = [
+          filing.createdFolders.length ? `created Drive folder(s): ${filing.createdFolders.join(" › ")}` : null,
+          filing.uploaded.length ? `saved to Drive: ${filing.uploaded.join(", ")}` : null,
+          filing.alreadyThere.length ? `already in Drive: ${filing.alreadyThere.join(", ")}` : null,
+          filing.linked ? `${filing.linked} document link(s) added to the bid` : null,
+        ].filter(Boolean);
+        if (bits.length) await db.execute(sql`UPDATE emailAssistantItems SET summary = ${`${triage.summary} Drive: ${bits.join("; ")}.`.slice(0, 2000)} WHERE id = ${itemId}`);
+      }
+    } catch (e) {
+      const msg = `Drive filing failed: ${e instanceof Error ? e.message : String(e)}`;
+      await db.execute(sql`UPDATE emailAssistantItems SET status = 'partial', error = ${[error, msg].filter(Boolean).join(" | ").slice(0, 1000)} WHERE id = ${itemId}`);
+    }
+  }
+
+  // Inbox cleanup: label by category, archive promotions/notifications.
+  if (comm.providerMessageId && (await hasInboxAccess().catch(() => false))) {
+    try {
+      const archived = await tidyMessage(comm.providerMessageId, triage.category);
+      if (archived) await db.execute(sql`UPDATE emailAssistantItems SET archived = true WHERE id = ${itemId}`);
+    } catch (e) {
+      console.warn("[Email Assistant] inbox tidy failed:", e instanceof Error ? e.message : e);
+    }
+  }
+
+  // A draft always comes with a "review and send" task for Ana.
+  if (draftId) {
+    triage.tasks.unshift({
+      title: `Review and send reply: ${comm.subject ?? "(no subject)"}`.slice(0, 250),
+      details: `Draft is in Gmail Drafts (sales@). From ${comm.fromAddress ?? ""}. ${triage.summary}`.slice(0, 2000),
+      assignee: owner(team)?.name ?? "Ana Haynes",
+      due_in_days: 0,
+      priority: triage.category === "new_bid" || triage.category === "service_request" ? "high" : "normal",
+    });
+  }
 
   // Tasks + alerts.
   const fallback = owner(team);
@@ -741,7 +868,7 @@ export type AssistantItemRow = {
   subject: string | null; receivedAt: string | null; category: string | null; summary: string | null;
   needsReply: number | boolean; draftId: string | null; opportunityId: number | null;
   bidCreated: number | boolean; status: string; error: string | null; opportunityNumber: string | null;
-  taskCount: number | string;
+  taskCount: number | string; driveFolderUrl: string | null; filedCount: number | null; archived: number | boolean | null;
 };
 export async function listAssistantTasks(input: { status: "open" | "done" | "cancelled" | "all"; mine?: number | null }) {
   const db = await assistantDb();
