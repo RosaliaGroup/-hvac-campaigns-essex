@@ -503,7 +503,10 @@ async function recordItem(db: Db, comm: CommRow, values: Record<string, unknown>
     VALUES (${comm.id}, ${comm.providerMessageId}, ${comm.providerThreadId}, ${comm.fromAddress}, ${comm.subject},
        ${comm.occurredAt}, ${v.category}, ${v.summary}, ${v.needsReply}, ${v.draftId}, ${v.draftText},
        ${v.opportunityId}, ${v.bidCreated}, ${v.status}, ${v.error}, ${v.model})
-    ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id)`);
+    ON DUPLICATE KEY UPDATE id = LAST_INSERT_ID(id), category = VALUES(category), summary = VALUES(summary),
+      needsReply = VALUES(needsReply), draftId = VALUES(draftId), draftText = VALUES(draftText),
+      opportunityId = VALUES(opportunityId), bidCreated = VALUES(bidCreated), status = VALUES(status),
+      error = VALUES(error), model = VALUES(model)`);
   const header = (Array.isArray(result) ? result[0] : result) as { insertId?: number };
   return Number(header?.insertId ?? 0);
 }
@@ -552,16 +555,23 @@ export async function processEmail(db: Db, comm: CommRow, settings: AssistantSet
 
   const apiKey = process.env.ANTHROPIC_API_KEY;
   if (!apiKey) throw new Error("ANTHROPIC_API_KEY is not set");
-  const ai = await callAnthropicModelChain({
-    apiKey,
-    models: ASSISTANT_MODELS,
-    system: systemPrompt(team.map(t => ({ name: t.name, role: t.role }))),
-    messages: [{ role: "user", content: userMessage }],
-    maxTokens: 2500,
-  });
-  if (!ai.ok) throw new Error(`AI: ${ai.error}`);
-  const triage = parseTriage(ai.text ?? "");
-  if (!triage) throw new Error("AI answer was not valid JSON");
+  // Long threads sometimes come back cut off or with stray text: ask once more for clean JSON.
+  const system = systemPrompt(team.map(t => ({ name: t.name, role: t.role })));
+  const messages: { role: "user" | "assistant"; content: string }[] = [{ role: "user", content: userMessage }];
+  let triage: Triage | null = null;
+  let ai: Awaited<ReturnType<typeof callAnthropicModelChain>> | undefined;
+  for (let attempt = 0; attempt < 2 && !triage; attempt++) {
+    ai = await callAnthropicModelChain({ apiKey, models: ASSISTANT_MODELS, system, messages, maxTokens: 4000 });
+    if (!ai.ok) throw new Error(`AI: ${ai.error}`);
+    triage = parseTriage(ai.text ?? "");
+    if (!triage) {
+      messages.push(
+        { role: "assistant", content: (ai.text ?? "").slice(0, 6000) || "(empty)" },
+        { role: "user", content: "That was not one complete, valid JSON object. Answer again with ONLY the JSON object, keep the reply short, and escape quotes inside strings." },
+      );
+    }
+  }
+  if (!triage || !ai?.ok) throw new Error("AI answer was not valid JSON");
 
   // Our team already answered after this message → no draft.
   const answeredAfter = thread.some(m => m.direction === "outbound" && m.occurredAt > comm.occurredAt);
@@ -646,7 +656,11 @@ export async function runEmailAssistant(opts: { force?: boolean } = {}) {
   }
 
   const done = rowsOf<{ communicationId: number }>(
-    await db.execute(sql`SELECT communicationId FROM emailAssistantItems WHERE createdAt >= DATE_SUB(NOW(), INTERVAL 10 DAY)`),
+    // Unreadable AI answers are retried for a day; everything else is final.
+    await db.execute(sql`
+      SELECT communicationId FROM emailAssistantItems
+      WHERE createdAt >= DATE_SUB(NOW(), INTERVAL 10 DAY)
+        AND NOT (status = 'failed' AND error LIKE 'AI answer%' AND createdAt >= DATE_SUB(NOW(), INTERVAL 1 DAY))`),
   ).map(r => Number(r.communicationId));
   const candidates = await db.select().from(crmCommunications)
     .where(and(
