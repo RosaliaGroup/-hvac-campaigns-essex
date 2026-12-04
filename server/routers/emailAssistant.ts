@@ -13,12 +13,23 @@ import {
   setAssistantTaskStatus,
 } from "../services/emailAssistant";
 import { startJob } from "../services/asyncLaneJob";
+import { cleanInboxBacklog, hasInboxAccess } from "../services/emailAssistantInbox";
+import { hasDriveAccess } from "../services/emailAssistantDrive";
 
 const teamId = (openId: unknown) =>
   typeof openId === "string" && openId.startsWith("team:") ? Number(openId.slice(5)) || null : null;
 
 export const emailAssistantRouter = router({
-  settings: protectedProcedure.query(() => getAssistantSettings()),
+  settings: protectedProcedure.query(async () => ({
+    ...(await getAssistantSettings()),
+    canFileDrive: await hasDriveAccess().catch(() => false),
+    canCleanInbox: await hasInboxAccess().catch(() => false),
+  })),
+  /** Archive the Promotions / Social / Forums backlog (background job). */
+  cleanInbox: adminProcedure.mutation(async () => {
+    if (!(await hasInboxAccess())) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Reconnect Google in Integrations to let the assistant organize the inbox." });
+    return startJob({ kind: "email-assistant-clean", key: "email-assistant-clean", fn: () => cleanInboxBacklog() });
+  }),
   updateSettings: adminProcedure
     .input(z.object({ enabled: z.boolean().optional(), autoCreateBids: z.boolean().optional() }))
     .mutation(({ input }) => setAssistantSettings(input)),
