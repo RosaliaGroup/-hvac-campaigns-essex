@@ -1,0 +1,76 @@
+import { describe, expect, it } from "vitest";
+import { addressKey, matchTeamMember, parseTriage, replyDraftMime } from "./emailAssistant";
+
+const team = [
+  { id: 1, name: "Ana Haynes" },
+  { id: 2, name: "Daniel Perez" },
+  { id: 3, name: "Jhon Rendon" },
+];
+
+describe("parseTriage", () => {
+  it("reads a JSON answer wrapped in prose and normalizes it", () => {
+    const t = parseTriage(`Here you go:
+{"category":"new_bid","summary":"Salt & Straw bid","needs_reply":true,"reply":"Hi Gary, thanks.",
+ "tasks":[{"title":"Review drawings for 255 E 77th St","details":"Sheets 49-59","assignee":"Daniel","due_in_days":3,"priority":"high"}],
+ "related_opportunity_number":null,
+ "new_bid":{"record_type":"commercial","job_address":"255 East 77th St, New York, NY","end_client":"Salt & Straw","bid_due_date":"2026-12-16","project_categories":["restaurant","bogus"]}}`);
+    expect(t?.category).toBe("new_bid");
+    expect(t?.tasks[0].assignee).toBe("Daniel");
+    expect(t?.new_bid?.project_categories).toEqual(["restaurant"]);
+    expect(t?.new_bid?.bid_due_date).toBe("2026-12-16");
+  });
+  it("falls back safely on unknown values", () => {
+    const t = parseTriage(`{"category":"whatever","summary":"x","tasks":"nope","new_bid":{"job_address":""}}`);
+    expect(t?.category).toBe("other");
+    expect(t?.tasks).toEqual([]);
+    expect(t?.new_bid).toBeNull();
+    expect(t?.needs_reply).toBe(false);
+  });
+  it("returns null for non-JSON", () => {
+    expect(parseTriage("I cannot help with that")).toBeNull();
+  });
+  it("caps the number of tasks", () => {
+    const tasks = Array.from({ length: 9 }, (_, i) => ({ title: `T${i}` }));
+    expect(parseTriage(JSON.stringify({ category: "other", tasks }))?.tasks).toEqual([]);
+  });
+});
+
+describe("matchTeamMember", () => {
+  it("matches full names, first names and case", () => {
+    expect(matchTeamMember(team, "Daniel Perez")?.id).toBe(2);
+    expect(matchTeamMember(team, "daniel")?.id).toBe(2);
+    expect(matchTeamMember(team, "Jhon")?.id).toBe(3);
+    expect(matchTeamMember(team, "ANA HAYNES")?.id).toBe(1);
+  });
+  it("returns nothing for unknown people", () => {
+    expect(matchTeamMember(team, "Gary Cornyn")).toBeUndefined();
+    expect(matchTeamMember(team, null)).toBeUndefined();
+  });
+});
+
+describe("addressKey", () => {
+  it("keys on the house number and street, ignoring direction words", () => {
+    expect(addressKey("255 East 77th St, New York, NY")).toEqual({ number: "255", street: "77th" });
+    expect(addressKey("42 Crystal Ave, West Orange")).toEqual({ number: "42", street: "crystal" });
+  });
+  it("needs a house number", () => {
+    expect(addressKey("Main Street")).toBeNull();
+  });
+});
+
+describe("replyDraftMime", () => {
+  const decode = (raw: string) => Buffer.from(raw, "base64url").toString("utf8");
+  it("threads the reply and includes the signature", () => {
+    const mime = decode(replyDraftMime({
+      to: "gary@example.com", subject: "Re: Salt & Straw", body: "Hi Gary,\n\nThanks.",
+      messageId: "<abc@mail.gmail.com>", references: "<x@y>", signatureHtml: "<b>Ana</b>",
+    }));
+    expect(mime).toContain("In-Reply-To: <abc@mail.gmail.com>");
+    expect(mime).toContain("References: <x@y> <abc@mail.gmail.com>");
+    expect(mime).toContain("multipart/alternative");
+  });
+  it("rejects header injection", () => {
+    expect(() => replyDraftMime({ to: "a@b.com", subject: "x\r\nBcc: evil@x.com", body: "", messageId: "<a@b>", references: "", signatureHtml: "" })).toThrow();
+    expect(() => replyDraftMime({ to: "not an email", subject: "x", body: "", messageId: "<a@b>", references: "", signatureHtml: "" })).toThrow();
+  });
+});

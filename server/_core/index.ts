@@ -1,5 +1,6 @@
 import { startContactNameBackfill } from "../services/backfillContactNames";
 import { startGmailCrmScheduler } from "../services/gmailCrm";
+import { startEmailAssistantScheduler } from "../services/emailAssistant";
 import { start30DayCadenceScheduler } from "../services/crm30DaySync";
 import { startVerifiedProspectPhoneBackfill } from "../services/backfillVerifiedProspectPhones";
 import { startVerifiedSocialBackfill } from "../services/contactProfile/store";
@@ -180,6 +181,7 @@ async function startServer() {
     // Start daily Search Console → cache sync for SEO Intelligence
     startSeoSyncScheduler();
     startGmailCrmScheduler();
+    startEmailAssistantScheduler();
     start30DayCadenceScheduler();
     startVerifiedProspectPhoneBackfill();
     startVerifiedSocialBackfill();

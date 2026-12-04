@@ -69,6 +69,7 @@ import { crmCommunicationsRouter } from "./routers/crmCommunications";
 import { crmContactEnrichmentRouter } from "./routers/crmContactEnrichment";
 import { crmFollowupsRouter } from "./routers/crmFollowups";
 import { crmTasksRouter } from "./routers/crmTasks";
+import { emailAssistantRouter } from "./routers/emailAssistant";
 import { enrollSpeedToLead } from "./services/growth/speedToLead";
 import { stopCadenceOnBooking } from "./services/growth/cadenceEngine";
 import { ensureReviewRequestForAppointment } from "./services/growth/reviewEngine";
@@ -121,6 +122,7 @@ export const appRouter = router({
   crmContactEnrichment: crmContactEnrichmentRouter,
   crmFollowups: crmFollowupsRouter,
   crmTasks: crmTasksRouter,
+  emailAssistant: emailAssistantRouter,
   rebateCalculator: rebateCalculatorRouter,
   heygen: heygenRouter,
   takeoffs: takeoffsRouter,

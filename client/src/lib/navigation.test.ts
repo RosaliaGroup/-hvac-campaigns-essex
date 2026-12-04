@@ -20,6 +20,7 @@ import {
 // a dead link. Kept here so "no visible item points to a missing route" is
 // enforced by the test suite.
 const KNOWN_ROUTES = new Set<string>([
+  "/tasks/assistant",
   "/command-center",
   "/executive-dashboards",
   "/lead-dashboard",
