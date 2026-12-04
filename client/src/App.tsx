@@ -62,6 +62,7 @@ import LeadDetail from "./pages/LeadDetail";
 import Communications from "./pages/Communications";
 import TeamHub from "./pages/TeamHub";
 import CrmTasks from "./pages/CrmTasks";
+import EmailAssistant from "./pages/EmailAssistant";
 import CrmOutreachReview from "./pages/CrmOutreachReview";
 import Customers from "./pages/Customers";
 import SmsConsentAudit from "./pages/SmsConsentAudit";
@@ -363,6 +364,7 @@ function Router() {
       <Route path={"/growth"} component={protect(GrowthDashboard)} />
       <Route path={"/contacts/communications"} component={protect(Communications)} />
       <Route path={"/team-hub"} component={protect(TeamHub)} />
+      <Route path={"/tasks/assistant"} component={protect(EmailAssistant)} />
       <Route path={"/tasks"} component={protect(CrmTasks)} />
       <Route path={"/outreach-review"} component={protect(CrmOutreachReview)} />
       <Route path={"/customers"} component={protect(Customers)} />
