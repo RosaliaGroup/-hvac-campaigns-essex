@@ -12,6 +12,7 @@ import { and, asc, eq, or } from "drizzle-orm";
 import { getDb } from "../../db";
 import { seoContentQueue, type SeoContentQueueRow } from "../../../drizzle/schema";
 import { logAudit } from "./auditLog";
+import { isResidentialOrRebateTopic } from "../../../shared/contentLinter";
 
 /** Owner's authority-list topics (spec Part 2). #8 already has an approved package — drafting should reuse it verbatim, not regenerate. */
 /**
@@ -220,7 +221,11 @@ export async function nextTopicToProcess(): Promise<SeoContentQueueRow | null> {
     .orderBy(asc(seoContentQueue.createdAt)).limit(1000);
   const market = rows.find((r) => r.status === "queued" && r.source === "market-intel:unserved_query" && !isRefreshRow(r));
   if (market) return market;
-  const newTopics = rows.filter((r) => r.status === "queued" && !isRefreshRow(r));
+  const queuedNew = rows.filter((r) => r.status === "queued" && !isRefreshRow(r));
+  const publishedNew = rows.filter((r) => r.status === "published" && !isRefreshRow(r))
+    .sort((a, b) => +new Date(b.updatedAt) - +new Date(a.updatedAt));
+  const preferred = pickNewTopic(queuedNew, publishedNew);
+  const newTopics = preferred ? [preferred, ...queuedNew.filter((r) => r !== preferred)] : queuedNew;
   const refreshes = rows.filter((r) => (r.status === "refresh_due" || r.status === "queued") && isRefreshRow(r));
   const decaying = refreshes.find((r) => r.source === "market-intel:decaying_page") ?? refreshes[0];
   if (!decaying) return newTopics[0] ?? null;
@@ -230,10 +235,27 @@ export async function nextTopicToProcess(): Promise<SeoContentQueueRow | null> {
   return refreshedRecently ? newTopics[0] : decaying;
 }
 
-/** True when at least one brand-new (non-refresh) topic is waiting to be drafted. */
-export async function hasQueuedNewTopic(): Promise<boolean> {
+/**
+ * Homeowner posts bring in leads; the old B2B backlog was drained oldest-first, so the
+ * blog stayed commercial even after homeowner topics were allowed (Dec 2). Now about
+ * 2 of every 3 new posts are homeowner topics: a homeowner topic goes first unless the
+ * last two new posts were both homeowner posts.
+ */
+export function pickNewTopic<T extends { title: string; targetQuery?: string | null; audience?: string | null }>(
+  queuedNew: T[],
+  publishedNewestFirst: T[],
+): T | null {
+  const homeowner = queuedNew.filter((r) => isResidentialOrRebateTopic(r));
+  const business = queuedNew.filter((r) => !isResidentialOrRebateTopic(r));
+  const lastTwoHomeowner = publishedNewestFirst.length >= 2 && publishedNewestFirst.slice(0, 2).every((r) => isResidentialOrRebateTopic(r));
+  if (lastTwoHomeowner && business.length) return business[0];
+  return homeowner[0] ?? business[0] ?? null;
+}
+
+/** True when at least one brand-new (non-refresh) topic is waiting — with homeowner: true, a homeowner one. */
+export async function hasQueuedNewTopic(opts: { homeowner?: boolean } = {}): Promise<boolean> {
   const db = await getDb();
   if (!db) return false;
   const rows = await db.select().from(seoContentQueue).where(eq(seoContentQueue.status, "queued")).limit(1000);
-  return rows.some((r) => !isRefreshRow(r));
+  return rows.some((r) => !isRefreshRow(r) && (!opts.homeowner || isResidentialOrRebateTopic(r)));
 }

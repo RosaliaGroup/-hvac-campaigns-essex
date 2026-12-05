@@ -5,10 +5,13 @@
  * that the Gmail→CRM sync already stored in crmCommunications and, for each one:
  *   1. asks Claude to classify it, summarize it and propose tasks;
  *   2. saves a reply as a Gmail DRAFT in the same thread (never sends);
- *   3. creates assistant tasks assigned to a team member (bell + email alert);
+ *   3. creates assistant tasks assigned to a team member (bell/push only, no email);
+ *      client follow-up always goes to Ana — Jhon never gets tasks (Ana, Dec 4–5);
  *   4. for a new bid request, creates the bid on the Bid Board
- *      (commercial → Daniel Perez, residential → Jhon Rendon) unless one already
+ *      (commercial → Daniel Perez, residential → Ana) unless one already
  *      exists for that address.
+ * Our own system alerts are skipped, a thread gets no new tasks while one is open or
+ * once we have answered, and an email that keeps failing is parked after a few tries.
  *
  * Email text is third-party data. The model is told to treat it as data only,
  * and the code limits what its answer can do: it can only write a draft,
@@ -37,6 +40,8 @@ type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 export const ASSISTANT_MODELS = ["claude-sonnet-5", "claude-haiku-4-5"];
 const BATCH_SIZE = 10;
 const BODY_LIMIT = 4000;
+/** AI/API outages get ~2 hours of retries; a bad email (e.g. unreadable answer) gets 3 tries. */
+export const maxAttempts = (error: string) => (/^AI:|ANTHROPIC_API_KEY/.test(error) ? 12 : 3);
 
 // ─── Storage (runtime-created, like the other CRM lanes) ───────────────────────
 let ready: Promise<unknown> | undefined;
@@ -97,6 +102,14 @@ export async function assistantDb(): Promise<Db> {
         completedAt timestamp NULL,
         KEY emailAssistantTasks_status_due_idx (status, dueAt),
         KEY emailAssistantTasks_assignee_idx (assigneeId, status)
+      )`);
+    // Failure counter per email, so one bad email is parked instead of retried forever.
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS emailAssistantAttempts (
+        communicationId int NOT NULL PRIMARY KEY,
+        attempts int NOT NULL DEFAULT 0,
+        lastError text NULL,
+        updatedAt timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
       )`);
   })().catch(error => {
     ready = undefined;
@@ -215,9 +228,11 @@ ${team.map(t => `- ${t.name} (${t.role})`).join("\n")}
 
 Assignment rules:
 - New commercial bid requests, drawings, GC/plan reviews, commercial estimating questions → Daniel Perez.
-- New residential requests (homeowners, houses, apartments) and residential follow-ups → Jhon Rendon.
+- ALL client follow-up and first contact (homeowners, residential requests, Thumbtack, Facebook and website leads, anyone waiting to hear from us) → Ana Haynes. Ana always contacts the client first.
+- Never assign tasks to Jhon Rendon. He only does residential assessments, and Ana tags him in the CRM herself after she has spoken with the client.
 - Invoices, payments, insurance/COIs, contracts, vendors, permits, anything else → Ana Haynes.
 - If a named person above does not exist in the team list, use Ana Haynes.
+- No task when our team already answered the latest message in the thread.
 
 Categories: new_bid (someone asks us to price a NEW job/address: drawings, plans, scope, site to quote), bid_followup (a job we already bid or are bidding), customer_request, service_request (repair/maintenance/no heat/no AC), scheduling, invoice_payment, insurance_compliance (COI, W-9, certificates), vendor (suppliers, sales pitches to us), internal (from our own team), marketing_spam (newsletters, promotions, cold sales), automated (notifications, receipts, no-reply systems), other.
 
@@ -350,6 +365,26 @@ export function matchTeamMember<T extends { name: string }>(team: T[], wanted: s
     team.find(t => norm(t.name.split(" ")[0] ?? "") === norm(wanted.split(" ")[0] ?? ""))
   );
 }
+/**
+ * Our own alerts (task/bid/lead/missed-call/crawl/Daily Hub mails from noreply@ and any
+ * other mechanicalenterprise.com sender) must never become tasks — reading them made a
+ * new task every 10 minutes (Dec 3–5 loop).
+ */
+const OWN_ALERT_SUBJECT =
+  /^(\s*(fwd?|re):\s*)*(new task:|task assigned to you:|new (bid|project) created:|new facebook lead|new thumbtack lead|new comment lead|📵|📞|🔥|🚨|⚠️|\[?daily hub\]?|crawl check)/i;
+export function isOwnSystemEmail(sender: string, subject: string | null | undefined) {
+  const domain = sender.split("@")[1] ?? "";
+  if (domain === "mechanicalenterprise.com" || domain.endsWith(".mechanicalenterprise.com")) return true;
+  return OWN_ALERT_SUBJECT.test(subject ?? "");
+}
+
+/** Residential first contact is Ana's; Jhon never gets assistant tasks (Ana, Dec 4–5). */
+export function taskAssignee<T extends { name: string }>(team: T[], wanted: string | null | undefined, fallback: T | undefined) {
+  const hit = matchTeamMember(team, wanted);
+  if (!hit || norm(hit.name).startsWith("jhon")) return fallback;
+  return hit;
+}
+
 function owner(team: TeamRow[]) {
   return (
     team.find(t => t.email.toLowerCase() === CRM_MAILBOX) ??
@@ -460,7 +495,8 @@ async function createBidFromEmail(
     console.warn("[Email Assistant] property not added:", e instanceof Error ? e.message : e);
   }
 
-  const assignee = matchTeamMember(team, bid.record_type === "commercial" ? "Daniel Perez" : "Jhon Rendon") ?? owner(team);
+  // Residential: Ana makes first contact and tags Jhon herself afterwards (Ana, Dec 4–5).
+  const assignee = (bid.record_type === "commercial" ? matchTeamMember(team, "Daniel Perez") : undefined) ?? owner(team);
   const dueAt = bid.bid_due_date && /^\d{4}-\d{2}-\d{2}$/.test(bid.bid_due_date)
     ? new Date(`${bid.bid_due_date}T17:00:00-05:00`)
     : null;
@@ -516,6 +552,9 @@ export async function processEmail(db: Db, comm: CommRow, settings: AssistantSet
   const sender = addresses(comm.fromAddress ?? "")[0] ?? "";
   if (!sender || sender === CRM_MAILBOX || team.some(t => t.email.toLowerCase() === sender)) {
     return recordItem(db, comm, { status: "skipped", category: "internal", summary: "From our own team." });
+  }
+  if (isOwnSystemEmail(sender, comm.subject)) {
+    return recordItem(db, comm, { status: "skipped", category: "automated", summary: "Our own CRM/system alert." });
   }
   if (await isOutreachSuppressed(db, sender).catch(() => false)) {
     return recordItem(db, comm, { status: "skipped", summary: "Sender is on the do-not-contact list." });
@@ -621,10 +660,16 @@ export async function processEmail(db: Db, comm: CommRow, settings: AssistantSet
     model: ai.model,
   });
 
-  // Tasks + alerts.
+  // Tasks + alerts. One open task set per Gmail thread, none once our team has answered.
   const fallback = owner(team);
-  for (const task of triage.tasks) {
-    const assignee = matchTeamMember(team, task.assignee) ?? fallback;
+  const threadHasOpenTask = comm.providerThreadId
+    ? rowsOf<{ n: number }>(await db.execute(sql`
+        SELECT COUNT(*) AS n FROM emailAssistantTasks
+        WHERE threadId = ${comm.providerThreadId} AND status = 'open'`))[0]
+    : undefined;
+  const tasks = answeredAfter || Number(threadHasOpenTask?.n ?? 0) > 0 ? [] : triage.tasks;
+  for (const task of tasks) {
+    const assignee = taskAssignee(team, task.assignee, fallback);
     const dueAt = new Date(Date.now() + task.due_in_days * 86400_000);
     await db.execute(sql`
       INSERT INTO emailAssistantTasks (itemId, title, details, assigneeId, assigneeName, priority, dueAt, opportunityId, threadId)
@@ -633,7 +678,8 @@ export async function processEmail(db: Db, comm: CommRow, settings: AssistantSet
     if (assignee) {
       await notify(db, {
         teamMemberIds: [assignee.id],
-        type: "task_assigned",
+        // Bell + push only. "task_assigned" is emailed, and Ana asked for no task emails.
+        type: "assistant_task",
         title: `New task: ${task.title}`.slice(0, 255),
         body: [task.details, draftId ? "A reply draft is waiting in Gmail Drafts." : null].filter(Boolean).join("\n"),
         entityType: opportunityId ? "opportunity" : null,
@@ -656,11 +702,10 @@ export async function runEmailAssistant(opts: { force?: boolean } = {}) {
   }
 
   const done = rowsOf<{ communicationId: number }>(
-    // Unreadable AI answers are retried for a day; everything else is final.
+    // Only 'retry' rows come back; 'failed' is final (parked after MAX_ATTEMPTS).
     await db.execute(sql`
       SELECT communicationId FROM emailAssistantItems
-      WHERE createdAt >= DATE_SUB(NOW(), INTERVAL 10 DAY)
-        AND NOT (status = 'failed' AND error LIKE 'AI answer%' AND createdAt >= DATE_SUB(NOW(), INTERVAL 1 DAY))`),
+      WHERE createdAt >= DATE_SUB(NOW(), INTERVAL 10 DAY) AND status <> 'retry'`),
   ).map(r => Number(r.communicationId));
   const candidates = await db.select().from(crmCommunications)
     .where(and(
@@ -692,8 +737,19 @@ export async function runEmailAssistant(opts: { force?: boolean } = {}) {
       failed++;
       const message = e instanceof Error ? e.message : String(e);
       console.error("[Email Assistant] failed on communication", comm.id, message);
-      // AI outages retry next run; anything else is recorded so it is not retried forever.
-      if (!/^AI:|ANTHROPIC_API_KEY/.test(message)) await recordItem(db, comm, { status: "failed", error: message.slice(0, 1000) });
+      // Retry on later runs, then park it so one bad email can't block the queue.
+      await db.execute(sql`
+        INSERT INTO emailAssistantAttempts (communicationId, attempts, lastError)
+        VALUES (${comm.id}, 1, ${message.slice(0, 1000)})
+        ON DUPLICATE KEY UPDATE attempts = attempts + 1, lastError = VALUES(lastError)`);
+      const [row] = rowsOf<{ attempts: number }>(
+        await db.execute(sql`SELECT attempts FROM emailAssistantAttempts WHERE communicationId = ${comm.id}`),
+      );
+      const parked = Number(row?.attempts ?? 1) >= maxAttempts(message);
+      await recordItem(db, comm, {
+        status: parked ? "failed" : "retry",
+        error: (parked ? `Parked after ${row?.attempts} tries: ` : "").concat(message).slice(0, 1000),
+      });
     }
   }
   await db.execute(sql`UPDATE emailAssistantSettings SET lastRunAt = NOW(), lastError = ${failed ? `${failed} email(s) failed — see the log` : null} WHERE id = 1`);
