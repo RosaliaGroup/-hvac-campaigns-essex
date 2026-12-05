@@ -27,3 +27,17 @@ describe("(551) 600-7027 calls", () => {
     expect(missedTexml("k")).toContain("<Record");
   });
 });
+
+describe("voicemail delivery", () => {
+  it("asks Telnyx for the recording callback and a transcript", () => {
+    const x = missedTexml("k");
+    expect(x).toContain('recordingStatusCallback="');
+    expect(x).toContain('transcription="true"');
+    expect(x).toContain("voicemail-text?k=k");
+  });
+  it("emails each recording once", async () => {
+    const { firstVoicemailReport } = await import("./telnyxVoiceRoute");
+    expect(firstVoicemailReport("rec-1")).toBe(true);
+    expect(firstVoicemailReport("rec-1")).toBe(false);
+  });
+});
