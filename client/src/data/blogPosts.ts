@@ -25,6 +25,117 @@ export type BlogPostData = {
 
 export const blogPosts: BlogPostData[] = [
   {
+    "title": "HVAC Controls Handoff After a NJ Renovation",
+    "slug": "hvac-controls-handoff-nj-renovation",
+    "date": "December 5, 2026",
+    "readTime": "6 min read",
+    "category": "Commercial HVAC",
+    "metaDescription": "What NJ property managers should require in HVAC controls documentation, schedules, and commissioning after a renovation closes out.",
+    "excerpt": "A renovation isn't finished until the controls handoff is complete. Here's what documentation, training, and commissioning sign-off should cover for NJ commercial and multifamily buildings.",
+    "sections": [
+      {
+        "type": "intro",
+        "content": "When a renovation project closes out, the HVAC controls handoff is often the last thing addressed — and the first thing property managers regret skipping. A system installed correctly, sized for the space, and commissioned properly will only perform well if the building team actually understands how to run it. For commercial and multifamily owners across Essex, Hudson, Bergen, and the rest of northern New Jersey, a thorough controls handoff protects the renovation investment and sets up every future repair call, maintenance visit, and replacement decision for success."
+      },
+      {
+        "type": "h2",
+        "content": "Why Controls Handoff Gets Rushed"
+      },
+      {
+        "type": "paragraph",
+        "content": "General contractors and HVAC subcontractors are usually racing toward a closeout date, and controls documentation is frequently the last line item on the punch list. Operating manuals get handed over as a flash drive with no explanation, sequences of operation go undocumented, and the facilities team inherits a system nobody walked them through. In multifamily buildings running PTAC units or VRF systems split across floors, that gap shows up fast — tenants call about temperature complaints, staff adjust setpoints without understanding zoning, and small configuration issues turn into service calls that a proper handoff would have prevented."
+      },
+      {
+        "type": "h2",
+        "content": "Installation Quality and System Fit Come First"
+      },
+      {
+        "type": "paragraph",
+        "content": "Before controls documentation matters, the underlying installation has to be right. A controls package can't fix a system that was undersized for a renovated space or installed without accounting for duct static pressure, refrigerant line length, or load changes from new windows and insulation. When Mechanical Enterprise handles renovation-related work — heat pump, central AC, ductless mini-split, or VRV/VRF installations — system fit is confirmed before controls are programmed, so the documentation you receive reflects equipment that's actually sized for the building. That sequencing matters more than any binder of paperwork handed over at closeout."
+      },
+      {
+        "type": "h2",
+        "content": "What a Complete Controls Documentation Package Should Include"
+      },
+      {
+        "type": "paragraph",
+        "content": "A usable handoff package gives your facilities staff — not just the engineer who designed the system — everything needed to operate and troubleshoot day to day. At minimum, ask for:"
+      },
+      {
+        "type": "checklist",
+        "items": [
+          "As-built sequences of operation for every zone and air handler",
+          "Setpoint schedules by season, occupancy, and time of day",
+          "Thermostat or BAS programming screenshots or exported configuration files",
+          "Equipment nameplate data and model/serial numbers for every unit",
+          "Wiring diagrams showing control wiring separate from power",
+          "Manufacturer manuals for each piece of installed equipment",
+          "Contact information for the controls contractor and a defined warranty period"
+        ]
+      },
+      {
+        "type": "h2",
+        "content": "Operating Schedules, Setpoints, and Staff Training"
+      },
+      {
+        "type": "paragraph",
+        "content": "Documentation alone doesn't transfer knowledge. Building staff need a walkthrough that covers how occupied and unoccupied schedules are set, how to override a zone without disabling scheduling building-wide, and how seasonal changeover between heating and cooling is handled on the specific equipment installed. For multifamily properties in Union or Middlesex County running mixed PTAC and central systems, training should address both the unit-level controls tenants see and the building-level scheduling staff manage. Without this step, even well-documented systems get run inefficiently — overridden setpoints left in place for weeks, or schedules that don't match actual occupancy patterns in common areas and leasing offices."
+      },
+      {
+        "type": "h2",
+        "content": "Commissioning Questions Before You Sign Off"
+      },
+      {
+        "type": "paragraph",
+        "content": "Before signing off on a renovation's mechanical scope, ask whether the system was commissioned — not just started up. Commissioning confirms that airflow, refrigerant charge, and control sequences match design intent, not just that the equipment powers on. Worthwhile questions include: Was each zone tested under both heating and cooling modes? Were setpoints and schedules verified against the building's actual occupancy, not a generic default? Is there a written commissioning report, separate from the installation invoice? If a general contractor or subcontractor can't answer these, the handoff isn't complete, regardless of what's in the closeout binder."
+      },
+      {
+        "type": "h2",
+        "content": "Requesting a Service Visit or Bid: What to Send Us"
+      },
+      {
+        "type": "paragraph",
+        "content": "Whether you're bringing Mechanical Enterprise in to review a renovation handoff, set up preventive maintenance, or bid on repair response for a portfolio, the right documentation speeds up the first visit and the quote. Before a site walk, send along:"
+      },
+      {
+        "type": "checklist",
+        "items": [
+          "Most recent controls documentation or as-builts, if available",
+          "Equipment list with model and serial numbers by unit",
+          "Unit type breakdown — PTAC, mini-split, RTU, or split — and quantity",
+          "Any known temperature complaints or recurring trouble zones",
+          "Current maintenance history or service agreement status",
+          "Preferred reporting cadence for portfolio-wide service"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": "For renovation projects where the installation itself was completed by Mechanical Enterprise, optional parts and labor coverage is available for a term you choose, and existing equipment from other installers may qualify for the same coverage after passing an eligibility inspection. This is a separately purchased addition — not a standard part of renovation pricing — and it works alongside a maintenance agreement rather than replacing one. For portfolios spanning multiple counties, preventive visits and quarterly reporting give property managers a consistent record of how controls and equipment are performing after handoff."
+      },
+      {
+        "type": "cta_box",
+        "content": "Closing out a renovation or inheriting a system with incomplete documentation? Request a service visit and get a clear read on what's missing before small issues become tenant complaints.",
+        "buttonText": "Request a Commercial Service Visit",
+        "buttonUrl": "https://mechanicalenterprise.com/commercial"
+      }
+    ],
+    "faqSchema": [
+      {
+        "question": "What should be included in an HVAC controls handoff after a commercial renovation?",
+        "answer": "At minimum, as-built sequences of operation, setpoint schedules, BAS or thermostat configuration exports, equipment nameplate data, wiring diagrams, manufacturer manuals, and a defined contact for warranty follow-up questions."
+      },
+      {
+        "question": "Who should attend the controls training walkthrough?",
+        "answer": "Facilities staff and the building engineer who will manage day-to-day operation — not just the general contractor or the person who signs off on project closeout."
+      },
+      {
+        "question": "Can existing equipment from a renovation qualify for parts and labor coverage?",
+        "answer": "Eligible existing systems may qualify for optional parts and labor coverage after passing an inspection; coverage is a separately purchased add-on, not automatic or standard."
+      }
+    ]
+  },
+
+  {
     "title": "AC Repair in Linden, NJ: A Commercial Property Guide",
     "slug": "ac-repair-linden-nj-commercial-guide",
     "date": "December 4, 2026",
