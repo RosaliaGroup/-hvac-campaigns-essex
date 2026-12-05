@@ -24,7 +24,7 @@ export const SMS_BOT_NAME = "Auto-reply (Claude)";
 /** Texts our automations send (not a person): they must not pause the auto-reply.
  *  Bug Dec 2 2026: the speed-to-lead text ("Jessica (Growth)") counted as a human,
  *  so a lead who answered it got no reply. */
-const AUTOMATED_SENDERS = new Set([SMS_BOT_NAME, "Jessica (Growth)", "AI Assistant"]);
+export const AUTOMATED_SENDERS = new Set([SMS_BOT_NAME, "Jessica (Growth)", "AI Assistant"]);
 const HUMAN_PAUSE_MS = 12 * 3600_000;
 const OWN_NUMBERS = new Set(["8624239396", "2014496850", "6462269189", "8624191763", "5516007027", "8627819108"]);
 
