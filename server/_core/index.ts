@@ -2,6 +2,7 @@ import { startContactNameBackfill } from "../services/backfillContactNames";
 import { startGmailCrmScheduler } from "../services/gmailCrm";
 import { startEmailAssistantScheduler } from "../services/emailAssistant";
 import { startThumbtackLeadScheduler } from "../services/thumbtackLeads";
+import { startQuietLeadFollowupScheduler } from "../services/growth/quietLeadFollowup";
 import { start30DayCadenceScheduler } from "../services/crm30DaySync";
 import { startVerifiedProspectPhoneBackfill } from "../services/backfillVerifiedProspectPhones";
 import { startVerifiedSocialBackfill } from "../services/contactProfile/store";
@@ -187,6 +188,8 @@ async function startServer() {
     startGmailCrmScheduler();
     startEmailAssistantScheduler();
     startThumbtackLeadScheduler();
+    // Leads who replied and then went quiet: text at 24 h, Jessica call at 72 h.
+    startQuietLeadFollowupScheduler();
     start30DayCadenceScheduler();
     startVerifiedProspectPhoneBackfill();
     startVerifiedSocialBackfill();
