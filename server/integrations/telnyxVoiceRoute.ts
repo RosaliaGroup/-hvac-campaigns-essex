@@ -20,7 +20,24 @@
 import type { Express, Request, Response } from "express";
 import { timingSafeEqual } from "node:crypto";
 import { sendEmail } from "../services/emailService";
+import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { recordMissedCall } from "./vapiForwardRoute";
+import { isOwnNumber } from "../services/smsAutoReply";
+import { getDb } from "../db";
+import { leadCaptures } from "../../drizzle/schema";
+
+/** Adds the voicemail text to today's missed-call lead for that number, so it shows in the CRM. */
+async function appendVoicemailToLead(from: string, text: string) {
+  const last10 = from.replace(/\D/g, "").slice(-10);
+  if (last10.length !== 10) return;
+  const db = await getDb();
+  if (!db) return;
+  const [lead] = await db.select({ id: leadCaptures.id, message: leadCaptures.message }).from(leadCaptures)
+    .where(and(eq(leadCaptures.utmMedium, "missed_call"), sql`RIGHT(${leadCaptures.phone}, 10) = ${last10}`, gte(leadCaptures.createdAt, new Date(Date.now() - 24 * 3600_000))))
+    .orderBy(desc(leadCaptures.createdAt)).limit(1);
+  if (!lead) return;
+  await db.update(leadCaptures).set({ message: `${lead.message ?? ""}\n\nVoicemail: ${text}`.slice(0, 4000) }).where(eq(leadCaptures.id, lead.id));
+}
 
 const LINE = "(551) 600-7027";
 const LINE_TEL = "+15516007027";
@@ -67,12 +84,40 @@ export function isMissedDial(status: string, durationRaw: string): boolean {
 }
 
 export function missedTexml(secret: string) {
-  const action = `${baseUrl()}/api/telnyx/voice/voicemail?k=${encodeURIComponent(secret)}`;
+  const k = encodeURIComponent(secret);
+  const vm = xmlEsc(`${baseUrl()}/api/telnyx/voice/voicemail?k=${k}`);
+  const text = xmlEsc(`${baseUrl()}/api/telnyx/voice/voicemail-text?k=${k}`);
+  // recordingStatusCallback fires even when the caller hangs up at the end of the message
+  // (the Record action does not), so the voicemail always reaches us.
   return `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
   <Say voice="alice">Thanks for calling Mechanical Enterprise. Sorry we missed you. We'll text you right away and call you back shortly. You can also leave a message after the tone.</Say>
-  <Record maxLength="120" playBeep="true" action="${xmlEsc(action)}" method="POST" />
+  <Record maxLength="120" playBeep="true" action="${vm}" method="POST" recordingStatusCallback="${vm}" recordingStatusCallbackMethod="POST" recordingStatusCallbackEvent="completed" transcription="true" transcriptionCallback="${text}" transcriptionCallbackMethod="POST" />
 </Response>`;
+}
+
+const vmSeen = new Set<string>();
+/** True the first time we see this recording (the action and the status callback both report it). */
+export function firstVoicemailReport(id: string): boolean {
+  if (!id) return true;
+  if (vmSeen.has(id)) return false;
+  vmSeen.add(id);
+  if (vmSeen.size > 500) vmSeen.delete(vmSeen.values().next().value as string);
+  return true;
+}
+
+/** The recording link from Telnyx expires, so fetch the audio now and attach it to the email. */
+async function fetchRecording(url: string): Promise<{ content: Buffer; filename: string; contentType: string } | null> {
+  try {
+    const r = await fetch(url, { signal: AbortSignal.timeout(20000) });
+    if (!r.ok) return null;
+    const buf = Buffer.from(await r.arrayBuffer());
+    if (buf.length > 15 * 1024 * 1024) return null;
+    const type = r.headers.get("content-type") || (/\.wav(\?|$)/i.test(url) ? "audio/wav" : "audio/mpeg");
+    return { content: buf, filename: `voicemail.${/wav/i.test(type) ? "wav" : "mp3"}`, contentType: type };
+  } catch {
+    return null;
+  }
 }
 
 const xml = (res: Response, body: string) => res.status(200).type("text/xml").send(body);
@@ -101,6 +146,7 @@ export function registerTelnyxVoiceRoutes(app: Express): void {
     const duration = param(req, "DialCallDuration", "CallDuration");
     console.log(`[TelnyxVoice] dial ended from ${from || "unknown"}: status=${status || "?"} duration=${duration || "?"}`);
     if (!isMissedDial(status, duration)) return xml(res, hangup);
+    if (isOwnNumber(from)) console.log(`[TelnyxVoice] ${from} is one of our own numbers: voicemail offered, no lead/text`);
     xml(res, missedTexml(k));
     void recordMissedCall({ from, line: LINE, lineTel: LINE_TEL, secs: duration ? Math.round(Number(duration)) : 0 })
       .catch((e) => console.error("[TelnyxVoice] missed-call handling failed", e));
@@ -111,13 +157,37 @@ export function registerTelnyxVoiceRoutes(app: Express): void {
     if (!voiceSecretOk(k)) return res.status(403).send("Forbidden");
     xml(res, hangup);
     const from = param(req, "From", "from");
-    const url = param(req, "RecordingUrl", "recording_url");
+    const url = param(req, "RecordingUrl", "recording_url", "PublicRecordingUrl");
     const secs = param(req, "RecordingDuration", "recording_duration");
-    if (!url || Number(secs) < 2) return;
+    const id = param(req, "RecordingSid", "recording_sid", "CallSid", "call_sid");
+    console.log(`[TelnyxVoice] voicemail from ${from || "unknown"}: ${secs || "?"}s, url=${url ? "yes" : "no"}, fields=${Object.keys(req.body ?? {}).join(",")}`);
+    if (!url || (secs !== "" && Number(secs) < 2) || !firstVoicemailReport(id || url)) return;
+    void (async () => {
+      const audio = await fetchRecording(url);
+      await sendEmail({
+        to: INBOX,
+        subject: `🎙️ Voicemail — ${from || "unknown"} (${LINE})`,
+        html: `<p>Voicemail from <b>${xmlEsc(from || "unknown")}</b> on ${LINE} (${xmlEsc(secs || "?")} s).</p>` +
+          (audio ? `<p>The recording is attached. Tap it to listen.</p>` : `<p><a href="${xmlEsc(url)}">Listen to the voicemail</a> (link from Telnyx; it may expire).</p>`) +
+          `<p>A written version follows in a separate email when Telnyx finishes transcribing it.</p>`,
+        attachments: audio ? [audio] : undefined,
+      });
+    })().catch((e) => console.error("[TelnyxVoice] voicemail email failed", e));
+  });
+
+  app.post("/api/telnyx/voice/voicemail-text", (req: Request, res: Response) => {
+    const k = String(req.query.k ?? "");
+    if (!voiceSecretOk(k)) return res.status(403).send("Forbidden");
+    res.status(200).json({ ok: true });
+    const from = param(req, "From", "from");
+    const text = param(req, "TranscriptionText", "transcription_text", "Transcription");
+    console.log(`[TelnyxVoice] voicemail text from ${from || "unknown"}: ${text ? `${text.length} chars` : "empty"}, fields=${Object.keys(req.body ?? {}).join(",")}`);
+    if (!text.trim()) return;
     void sendEmail({
       to: INBOX,
-      subject: `🎙️ Voicemail — ${from || "unknown"} (${LINE})`,
-      html: `<p>Voicemail from <b>${xmlEsc(from || "unknown")}</b> on ${LINE} (${xmlEsc(secs || "?")} s).</p><p><a href="${xmlEsc(url)}">Listen to the voicemail</a></p>`,
+      subject: `📝 Voicemail text — ${from || "unknown"} (${LINE})`,
+      html: `<p>Voicemail from <b>${xmlEsc(from || "unknown")}</b> on ${LINE}:</p><blockquote>${xmlEsc(text)}</blockquote><p>(Automatic transcription, may contain mistakes.)</p>`,
     }).catch(() => {});
+    void appendVoicemailToLead(from, text).catch(() => {});
   });
 }
