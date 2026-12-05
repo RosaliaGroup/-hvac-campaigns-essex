@@ -15,7 +15,7 @@
 import { and, desc, eq, gte } from "drizzle-orm";
 import { isWithinTextingHours } from "../../shared/callingHours";
 import { smsInboxMessages } from "../../drizzle/schema";
-import { phoneLast10Of, mechanicalSmsFrom } from "./smsOutbound";
+import { phoneLast10Of, mechanicalSmsFrom, recordOutboundSms } from "./smsOutbound";
 import { sendTelnyxSms } from "./telnyxSms";
 import { decideConversationReply, recordLeadAndEscalation } from "./social/messageReplier";
 import { unsafeReply } from "./social/commentReplier";
@@ -115,22 +115,16 @@ async function autoReply(db: AnyDb, e164: string): Promise<void> {
       d.escalate = true;
     } else {
       const sent = await sendTelnyxSms(e164, d.reply);
-      await db.insert(smsInboxMessages).values({
+      // recordOutboundSms writes the SMS inbox row AND mirrors it to the CRM Communications
+      // timeline (the plain insert here left our replies invisible on the contact page).
+      await recordOutboundSms(db, {
         phone: e164,
-        phoneLast10: last10,
-        direction: "outbound",
         message: d.reply,
-        isOptOut: false,
-        isRead: true,
-        sentByName: SMS_BOT_NAME,
-        textBeltId: sent.messageId ?? null,
-        providerMessageId: sent.messageId ?? null,
+        telnyxMessageId: sent.messageId ?? null,
         fromNumber: mechanicalSmsFrom(),
-        toNumber: e164,
-        provider: "telnyx",
         source: "inbox_reply",
         deliveryStatus: sent.success ? "accepted" : "failed",
-        sentAt: sent.success ? new Date() : null,
+        sentByName: SMS_BOT_NAME,
       });
       console.log(`[SmsAutoReply] ${sent.success ? "replied" : "send failed"} to …${last10.slice(-4)}`);
     }
