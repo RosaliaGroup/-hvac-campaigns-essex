@@ -74,3 +74,25 @@ describe("replyDraftMime", () => {
     expect(() => replyDraftMime({ to: "not an email", subject: "x", body: "", messageId: "<a@b>", references: "", signatureHtml: "" })).toThrow();
   });
 });
+
+describe("loop + routing guards (Ana, Dec 4–5)", () => {
+  it("skips our own alerts", async () => {
+    const { isOwnSystemEmail } = await import("./emailAssistant");
+    expect(isOwnSystemEmail("noreply@mechanicalenterprise.com", "New task: Call PSEG")).toBe(true);
+    expect(isOwnSystemEmail("ana@gmail.com", "Fwd: 📵 Missed call — +12015551234")).toBe(true);
+    expect(isOwnSystemEmail("gary@atlanticconstruction.com", "Bid invite: 255 E 77th St")).toBe(false);
+    expect(isOwnSystemEmail("no-reply@buildingconnected.com", "You're invited to bid")).toBe(false);
+  });
+  it("never assigns Jhon; falls back to Ana", async () => {
+    const { taskAssignee } = await import("./emailAssistant");
+    const ana = team[0];
+    expect(taskAssignee(team, "Jhon Rendon", ana)).toBe(ana);
+    expect(taskAssignee(team, "Daniel", ana)?.name).toBe("Daniel Perez");
+    expect(taskAssignee(team, null, ana)).toBe(ana);
+  });
+  it("parks bad emails fast, outages slowly", async () => {
+    const { maxAttempts } = await import("./emailAssistant");
+    expect(maxAttempts("AI answer was not valid JSON")).toBe(3);
+    expect(maxAttempts("AI: overloaded")).toBe(12);
+  });
+});

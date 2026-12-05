@@ -1,0 +1,123 @@
+/**
+ * Calls to the Telnyx text line (551) 600-7027 (Dec 5, 2026).
+ *
+ * Until now the number used Telnyx "Call Forwarding → Ana's cell" (Nov 30), which
+ * never tells us about the call, so missed calls on this line got no text and no
+ * Jessica callback. With the number's voice connection set to a TeXML Application
+ * pointing at /api/telnyx/voice, we answer the call ourselves:
+ *
+ *   1. <Dial> Ana's cell for 20 seconds (caller ID = the caller, so Ana sees who it is).
+ *   2. Answered → nothing else happens.
+ *   3. Not answered / busy / failed / caller hung up → missed-call lead (same as
+ *      (862) 419-1763: text right away + Jessica callback in calling hours + "📵" email),
+ *      then the caller can leave a voicemail, which is emailed to sales@ as a link.
+ *
+ * Status "completed" with no duration is treated as answered.
+ *
+ * Every URL carries ?k=TELNYX_VOICE_SECRET; without it the route refuses (403) so no
+ * one can create fake leads that trigger texts.
+ */
+import type { Express, Request, Response } from "express";
+import { timingSafeEqual } from "node:crypto";
+import { sendEmail } from "../services/emailService";
+import { recordMissedCall } from "./vapiForwardRoute";
+
+const LINE = "(551) 600-7027";
+const LINE_TEL = "+15516007027";
+const INBOX = "sales@mechanicalenterprise.com";
+const RING_SECONDS = 20;
+
+const ownerCell = () => process.env.CALL_FORWARD_NUMBER || "+18624239396";
+const baseUrl = () => (process.env.PUBLIC_BASE_URL || "https://mechanicalenterprise.com").replace(/\/$/, "");
+
+export function voiceSecretOk(provided: unknown, secret = process.env.TELNYX_VOICE_SECRET): boolean {
+  if (!secret || typeof provided !== "string" || provided.length !== secret.length) return false;
+  return timingSafeEqual(Buffer.from(provided), Buffer.from(secret));
+}
+
+const xmlEsc = (v: string) => v.replace(/[<>&"']/g, (c) => ({ "<": "&lt;", ">": "&gt;", "&": "&amp;", '"': "&quot;", "'": "&apos;" })[c]!);
+const param = (req: Request, ...names: string[]) => {
+  for (const n of names) {
+    const v = (req.body ?? {})[n] ?? (req.query ?? {})[n];
+    if (v != null && v !== "") return String(v);
+  }
+  return "";
+};
+
+export function inboundTexml(callerId: string, secret: string) {
+  const action = `${baseUrl()}/api/telnyx/voice/dial-status?k=${encodeURIComponent(secret)}`;
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+  <Dial timeout="${RING_SECONDS}" action="${xmlEsc(action)}" method="POST"${/^\+\d{10,15}$/.test(callerId) ? ` callerId="${xmlEsc(callerId)}"` : ""}>
+    <Number>${xmlEsc(ownerCell())}</Number>
+  </Dial>
+</Response>`;
+}
+
+/**
+ * Missed = the cell didn't pick up (no-answer / busy / failed / caller hung up first),
+ * or it "answered" and dropped within 5 s. Ana's carrier voicemail normally picks up
+ * after ~25 s, past the 20 s ring, so it doesn't count as an answer.
+ */
+export function isMissedDial(status: string, durationRaw: string): boolean {
+  const s = status.toLowerCase();
+  if (/no-answer|busy|failed|cancel/.test(s)) return true;
+  const secs = Number(durationRaw);
+  return s === "completed" && durationRaw !== "" && Number.isFinite(secs) && secs < 5;
+}
+
+export function missedTexml(secret: string) {
+  const action = `${baseUrl()}/api/telnyx/voice/voicemail?k=${encodeURIComponent(secret)}`;
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+  <Say voice="alice">Thanks for calling Mechanical Enterprise. Sorry we missed you. We'll text you right away and call you back shortly. You can also leave a message after the tone.</Say>
+  <Record maxLength="120" playBeep="true" action="${xmlEsc(action)}" method="POST" />
+</Response>`;
+}
+
+const xml = (res: Response, body: string) => res.status(200).type("text/xml").send(body);
+const hangup = `<?xml version="1.0" encoding="UTF-8"?><Response><Hangup/></Response>`;
+
+export function registerTelnyxVoiceRoutes(app: Express): void {
+  app.post("/api/telnyx/voice", (req: Request, res: Response) => {
+    const k = String(req.query.k ?? "");
+    if (!voiceSecretOk(k)) return res.status(403).send("Forbidden");
+    const from = param(req, "From", "from");
+    console.log(`[TelnyxVoice] ${from || "unknown"} → ${LINE}: ringing owner cell`);
+    xml(res, inboundTexml(from, k));
+    const when = new Date().toLocaleString("en-US", { timeZone: "America/New_York" });
+    void sendEmail({
+      to: INBOX,
+      subject: `📞 Incoming call — ${from || "unknown"} (forwarded to Ana)`,
+      html: `<p>Incoming call from <b>${xmlEsc(from || "unknown")}</b> to ${LINE} at ${when} ET is ringing Ana's cell.</p><p>If nobody answers, they get a text and a Jessica callback automatically.</p>`,
+    }).catch(() => {});
+  });
+
+  app.post("/api/telnyx/voice/dial-status", (req: Request, res: Response) => {
+    const k = String(req.query.k ?? "");
+    if (!voiceSecretOk(k)) return res.status(403).send("Forbidden");
+    const from = param(req, "From", "from");
+    const status = param(req, "DialCallStatus", "DialStatus", "CallStatus");
+    const duration = param(req, "DialCallDuration", "CallDuration");
+    console.log(`[TelnyxVoice] dial ended from ${from || "unknown"}: status=${status || "?"} duration=${duration || "?"}`);
+    if (!isMissedDial(status, duration)) return xml(res, hangup);
+    xml(res, missedTexml(k));
+    void recordMissedCall({ from, line: LINE, lineTel: LINE_TEL, secs: duration ? Math.round(Number(duration)) : 0 })
+      .catch((e) => console.error("[TelnyxVoice] missed-call handling failed", e));
+  });
+
+  app.post("/api/telnyx/voice/voicemail", (req: Request, res: Response) => {
+    const k = String(req.query.k ?? "");
+    if (!voiceSecretOk(k)) return res.status(403).send("Forbidden");
+    xml(res, hangup);
+    const from = param(req, "From", "from");
+    const url = param(req, "RecordingUrl", "recording_url");
+    const secs = param(req, "RecordingDuration", "recording_duration");
+    if (!url || Number(secs) < 2) return;
+    void sendEmail({
+      to: INBOX,
+      subject: `🎙️ Voicemail — ${from || "unknown"} (${LINE})`,
+      html: `<p>Voicemail from <b>${xmlEsc(from || "unknown")}</b> on ${LINE} (${xmlEsc(secs || "?")} s).</p><p><a href="${xmlEsc(url)}">Listen to the voicemail</a></p>`,
+    }).catch(() => {});
+  });
+}

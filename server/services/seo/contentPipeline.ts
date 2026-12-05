@@ -242,8 +242,9 @@ async function draftNextContent(facts: VerifiedFacts): Promise<ContentDraftOutco
   let lastBlocked: ContentDraftOutcome | null = null;
   let replenished = false;
 
-  // Keep new posts coming: top up the new-topic backlog whenever it is empty, even if a refresh is pending.
-  if (!(await hasQueuedNewTopic())) {
+  // Keep new posts coming: top up the backlog whenever it is empty, even if a refresh is pending,
+  // and whenever no homeowner topic is waiting (homeowner posts are the lead-getters).
+  if (!(await hasQueuedNewTopic()) || !(await hasQueuedNewTopic({ homeowner: true }))) {
     replenished = true;
     await replenishContentTopics(facts, readLocalExistingTitles());
   }

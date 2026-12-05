@@ -224,3 +224,21 @@ describe("refreshes can't crowd out new posts (2026-11-11)", () => {
     expect(await hasQueuedNewTopic()).toBe(false);
   });
 });
+
+describe("pickNewTopic (homeowner-first, Dec 5 2026)", () => {
+  const h = (t: string) => ({ title: t, audience: "NJ homeowners" });
+  const b = (t: string) => ({ title: t, audience: "property managers" });
+  it("puts a homeowner topic ahead of an older B2B backlog", async () => {
+    const { pickNewTopic } = await import("./contentQueue");
+    expect(pickNewTopic([b("PTAC"), h("Heat pump vs furnace")], [b("Controls handoff")])?.title).toBe("Heat pump vs furnace");
+  });
+  it("lets a B2B topic through after two homeowner posts in a row", async () => {
+    const { pickNewTopic } = await import("./contentQueue");
+    expect(pickNewTopic([b("PTAC"), h("Sizing")], [h("A"), h("B")])?.title).toBe("PTAC");
+  });
+  it("falls back to whatever is queued", async () => {
+    const { pickNewTopic } = await import("./contentQueue");
+    expect(pickNewTopic([b("PTAC")], [])?.title).toBe("PTAC");
+    expect(pickNewTopic([], [])).toBeNull();
+  });
+});

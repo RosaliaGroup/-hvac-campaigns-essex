@@ -76,20 +76,31 @@ async function handleForwardedCallEnded(msg: any): Promise<void> {
   if (!/^\+1\d{10}$/.test(from) || isOwnNumber(from)) return;
   if (!isMissedForwardedCall(msg)) return;
 
+  await recordMissedCall({ from, line: "(862) 419-1763", lineTel: "+18624191763", secs });
+}
+
+/**
+ * Shared by both public lines: (862) 419-1763 (Vapi) and (551) 600-7027 (Telnyx TeXML).
+ * Saves the lead once per number per day, texts them + schedules Jessica's callback,
+ * and emails sales@ "📵 Missed call".
+ */
+export async function recordMissedCall(args: { from: string; line: string; lineTel: string; secs: number | null }): Promise<number> {
+  const { from, line, secs } = args;
+  if (!/^\+1\d{10}$/.test(from) || isOwnNumber(from)) return 0;
   const db = await getDb();
-  if (!db) return;
+  if (!db) return 0;
   const last10 = from.slice(-10);
   const [recent] = await db.select({ id: leadCaptures.id }).from(leadCaptures)
     .where(and(eq(leadCaptures.utmMedium, "missed_call"), sql`RIGHT(${leadCaptures.phone}, 10) = ${last10}`, gte(leadCaptures.createdAt, new Date(Date.now() - 24 * 3600_000))))
     .limit(1);
-  if (recent) return; // already followed up on a missed call from this number today
+  if (recent) return 0; // already followed up on a missed call from this number today
 
   const when = new Date().toLocaleString("en-US", { timeZone: "America/New_York" });
   const inserted = await db.insert(leadCaptures).values({
     phone: from,
     captureType: "quick_quote",
-    pageUrl: "tel:+18624191763",
-    message: `Missed call: called (862) 419-1763 at ${when} ET and hung up before anyone answered (${secs ?? "?"}s).`,
+    pageUrl: `tel:${args.lineTel}`,
+    message: `Missed call: called ${line} at ${when} ET and hung up before anyone answered (${secs ?? "?"}s).`,
     utmSource: "phone",
     utmMedium: "missed_call",
     channel: "direct",
@@ -99,11 +110,12 @@ async function handleForwardedCallEnded(msg: any): Promise<void> {
   });
   const newId = Number((inserted as unknown as [{ insertId: number }])[0]?.insertId ?? 0);
   if (newId > 0) await enrollSpeedToLead({ table: "leadCaptures", id: newId, kind: "missed_call" });
-  console.log(`[VapiForward] missed call from …${last10.slice(-4)} → lead #${newId}, text + AI callback scheduled`);
+  console.log(`[MissedCall] ${line}: missed call from …${last10.slice(-4)} → lead #${newId}, text + AI callback scheduled`);
 
   void sendEmail({
     to: INBOX,
     subject: `📵 Missed call — ${from}`,
-    html: `<p>Missed call from <b>${from}</b> at ${when} ET (${secs ?? "?"} seconds, nobody picked up).</p><p>They were texted right away (8 AM–9 PM) and Jessica will call them back during calling hours (Mon–Sat 9–7). If you reach them first, text them from the CRM inbox — that stops the automatic follow-up for that number.</p>`,
+    html: `<p>Missed call from <b>${from}</b> to ${line} at ${when} ET (${secs ?? "?"} seconds, nobody picked up).</p><p>They were texted right away (8 AM–9 PM) and Jessica will call them back during calling hours (Mon–Sat 9–7). If you reach them first, text them from the CRM inbox — that stops the automatic follow-up for that number.</p>`,
   }).catch(() => {});
+  return newId;
 }

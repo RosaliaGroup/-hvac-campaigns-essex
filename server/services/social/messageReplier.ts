@@ -18,6 +18,7 @@
  */
 import * as dbModule from "../../db";
 import { callAnthropicModelChain } from "../../_core/anthropic";
+import { saveInboundLead } from "../growth/inboundLead";
 import { sendEmail } from "../emailService";
 import { unsafeReply } from "./commentReplier";
 
@@ -158,19 +159,19 @@ export async function recordLeadAndEscalation(a: {
     const name = d.lead.name || a.customerName || "";
     const [firstName, ...rest] = name.split(/\s+/);
     try {
-      await dbModule.createLeadCapture({
-        captureType: "quick_quote",
+      // Saved as opt_in (they gave their number to book) and, for Messenger/Instagram,
+      // enrolled in speed-to-lead (text + Jessica call). Text conversations are already
+      // being answered by the SMS auto-reply, so those are saved only.
+      await saveInboundLead({
         name: name || null,
-        firstName: firstName || null,
-        lastName: rest.join(" ") || null,
         phone,
         pageUrl: a.pageUrl,
         message: [`${a.label} lead${d.urgent ? " (URGENT: no heat)" : ""}`, d.lead.need && `Needs: ${d.lead.need}`, d.lead.town && `Town: ${d.lead.town}`, d.lead.time && `Estimate time they picked: ${d.lead.time}`, "", a.transcript].filter(Boolean).join("\n").slice(0, 4000),
         utmSource: a.utmSource,
         utmMedium: "social_message",
         channel: a.utmSource === "sms" ? "direct" : "social",
-        status: "new",
-      } as any);
+        enroll: a.utmSource !== "sms",
+      });
     } catch (e) {
       console.error("[MessageReplies] CRM save failed:", e instanceof Error ? e.message : e);
     }

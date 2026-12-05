@@ -1,6 +1,7 @@
 import { startContactNameBackfill } from "../services/backfillContactNames";
 import { startGmailCrmScheduler } from "../services/gmailCrm";
 import { startEmailAssistantScheduler } from "../services/emailAssistant";
+import { startThumbtackLeadScheduler } from "../services/thumbtackLeads";
 import { start30DayCadenceScheduler } from "../services/crm30DaySync";
 import { startVerifiedProspectPhoneBackfill } from "../services/backfillVerifiedProspectPhones";
 import { startVerifiedSocialBackfill } from "../services/contactProfile/store";
@@ -53,6 +54,7 @@ import { registerGa4SyncRoutes, startGa4SyncScheduler } from "../services/ga4/ro
 import { registerGbpSyncRoutes, startGbpSyncScheduler } from "../services/gbp/routes";
 import { registerVapiRecapRoute } from "../integrations/vapiRecapRoute";
 import { registerVapiForwardRoute } from "../integrations/vapiForwardRoute";
+import { registerTelnyxVoiceRoutes } from "../integrations/telnyxVoiceRoute";
 import { registerServiceBookingRoute } from "../integrations/serviceBookingRoute";
 import { registerVapiToolsRoute } from "../integrations/vapiToolsRoute";
 import { startProspectWorkflow } from "../services/prospectWorkflow";
@@ -128,6 +130,8 @@ async function startServer() {
   registerVapiRecapRoute(app);
   // Owner decision Nov 29: public call lines ring the owner's cell directly (POST /api/vapi/forward-owner)
   registerVapiForwardRoute(app);
+  // (551) 600-7027 calls via a Telnyx TeXML app: ring Ana, missed → text + Jessica callback.
+  registerTelnyxVoiceRoutes(app);
   // Website chat service-call payments — Stripe card checkout or Zelle/Venmo instructions (POST /api/service-booking)
   registerServiceBookingRoute(app);
   // Vapi function tools (getCallerInfo/bookHVAC/rescheduleHVAC/sendReferralLink) — Vapi-shaped REST adapter over the vapiTools dispatcher (POST /api/vapi/tools)
@@ -182,6 +186,7 @@ async function startServer() {
     startSeoSyncScheduler();
     startGmailCrmScheduler();
     startEmailAssistantScheduler();
+    startThumbtackLeadScheduler();
     start30DayCadenceScheduler();
     startVerifiedProspectPhoneBackfill();
     startVerifiedSocialBackfill();

@@ -71,6 +71,7 @@ import { crmFollowupsRouter } from "./routers/crmFollowups";
 import { crmTasksRouter } from "./routers/crmTasks";
 import { emailAssistantRouter } from "./routers/emailAssistant";
 import { enrollSpeedToLead } from "./services/growth/speedToLead";
+import { enrollOnContactAdded } from "./services/growth/inboundLead";
 import { stopCadenceOnBooking } from "./services/growth/cadenceEngine";
 import { ensureReviewRequestForAppointment } from "./services/growth/reviewEngine";
 import { parsePreferredDateTime } from "./services/appointmentTime";
@@ -927,6 +928,8 @@ export const appRouter = router({
       .mutation(async ({ input }) => {
         const { id, ...edit } = input;
         await db.updateLeadCapture(id, buildLeadCapturePatch(edit));
+        // A comment/Thumbtack lead that just got a phone or email joins speed-to-lead.
+        if (edit.phone || edit.email) void enrollOnContactAdded(id).catch(() => false);
         return { success: true };
       }),
 

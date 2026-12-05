@@ -20,6 +20,7 @@ import * as dbModule from "../../db";
 import { callAnthropicModelChain } from "../../_core/anthropic";
 import { sendEmail } from "../emailService";
 import { socialRuleViolation } from "./instagram";
+import { saveInboundLead } from "../growth/inboundLead";
 
 const GRAPH = "https://graph.facebook.com/v18.0";
 const INBOX = "sales@mechanicalenterprise.com";
@@ -105,7 +106,7 @@ async function graphPost(path: string, token: string, body: Record<string, strin
 }
 
 /** Comments on our posts that nobody from our side has answered yet. */
-export async function findUnansweredComments(): Promise<{ comments: CommentToAnswer[]; token: string } | null> {
+export async function findUnansweredComments(): Promise<{ comments: CommentToAnswer[]; token: string; pageId: string; igId?: string } | null> {
   const cred = (await dbModule.getAiVaCredentials("facebook")) as Record<string, string> | undefined;
   if (!cred?.accessToken || !cred.pageId) return null;
   const token = cred.accessToken;
@@ -199,7 +200,7 @@ export async function findUnansweredComments(): Promise<{ comments: CommentToAns
     console.error("[CommentReplies] ads read failed:", e instanceof Error ? e.message : e);
   }
 
-  return { comments: out, token };
+  return { comments: out, token, pageId: cred.pageId, igId: cred.instagramAccountId || undefined };
 }
 
 async function decide(c: CommentToAnswer): Promise<ReplyDecision | null> {
@@ -227,6 +228,65 @@ async function notify(c: CommentToAnswer, subject: string, note: string, reply?:
       (reply ? `<p>We replied: <i>${esc(reply)}</i></p>` : "") +
       `<p>${esc(note)}</p>${c.permalink ? `<p><a href="${esc(c.permalink)}">Open the post</a></p>` : ""}`,
   }).catch((e) => console.error("[CommentReplies] email failed:", e));
+}
+
+/** First line of the private message that opens a DM from a lead comment. */
+export function privateReplyText(author: string) {
+  const first = author.trim().split(/\s+/)[0]?.replace(/[^A-Za-zÀ-ÿ'-]/g, "") ?? "";
+  return `Hi${first ? ` ${first}` : ""}! Thanks for your comment on our post. Happy to set up a free in-home estimate. Just reply here with your name, phone number and town, and a good day and time, or book online at mechanicalenterprise.com/qualify.`;
+}
+
+async function graphPostJson(path: string, token: string, body: unknown): Promise<any> {
+  const r = await fetch(`${GRAPH}/${path}?access_token=${encodeURIComponent(token)}`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(`Graph POST ${path}: ${JSON.stringify(j?.error ?? j).slice(0, 300)}`);
+  return j;
+}
+
+/**
+ * A comment that looks like a real lead: save it in CRM Leads and send ONE private
+ * reply (Messenger / Instagram DM) so the DM bot can collect their phone. Once they
+ * answer with a phone number, the DM lead goes into speed-to-lead (text + Jessica call).
+ */
+async function handleCommentLead(c: CommentToAnswer, found: { token: string; pageId: string; igId?: string }, publicReply: string) {
+  let dmSent = false;
+  try {
+    const sender = c.platform === "facebook" ? found.pageId : found.igId;
+    if (sender) {
+      await graphPostJson(`${sender}/messages`, found.token, {
+        recipient: { comment_id: c.id },
+        message: { text: privateReplyText(c.author) },
+      });
+      dmSent = true;
+    }
+  } catch (e) {
+    console.error(`[CommentReplies] private reply failed on ${c.id}:`, e instanceof Error ? e.message : e);
+  }
+  try {
+    await saveInboundLead({
+      name: c.author || null,
+      message: [`${c.platform === "facebook" ? "Facebook" : "Instagram"} comment lead`, `Comment: ${c.text}`, `On: ${c.postCaption}`, `We replied publicly: ${publicReply}`, dmSent ? "Private message sent asking for phone + town (the DM bot takes over when they answer)." : "Private message could not be sent: message them on the platform."].join("\n"),
+      pageUrl: c.permalink || null,
+      utmSource: c.platform,
+      utmMedium: "social_comment",
+      channel: "social",
+      dedupeKey: `comment:${c.id}`,
+    });
+  } catch (e) {
+    console.error("[CommentReplies] CRM save failed:", e instanceof Error ? e.message : e);
+  }
+  await notify(
+    c,
+    `🔥 New comment lead — ${c.platform} — ${c.author}`,
+    dmSent
+      ? "Saved in CRM Leads. We sent them a private message asking for their phone and town; when they answer, the DM bot books them and they get the text + Jessica call. Add a phone in the Lead Inbox if you get it another way: that starts the follow-up too."
+      : "Saved in CRM Leads. The private message could not be sent, so message them on the platform today. Adding their phone in the Lead Inbox starts the text + Jessica call.",
+    publicReply,
+  );
 }
 
 export async function replyToNewComments(): Promise<{ replied: number; escalated: number; skipped: number }> {
@@ -259,7 +319,7 @@ export async function replyToNewComments(): Promise<{ replied: number; escalated
       else await graphPost(`${c.id}/replies`, found.token, { message: d.reply });
       console.log(`[CommentReplies] replied on ${c.platform} comment ${c.id}${d.lead ? " (lead)" : ""}`);
       stats.replied++;
-      if (d.lead) await notify(c, `🔥 Possible lead from a ${c.platform} comment — ${c.author}`, "This looks like real interest. Follow up today (send them a private message on the platform).", d.reply);
+      if (d.lead) await handleCommentLead(c, found, d.reply);
     } catch (e) {
       console.error(`[CommentReplies] reply failed on ${c.id}:`, e instanceof Error ? e.message : e);
     }
