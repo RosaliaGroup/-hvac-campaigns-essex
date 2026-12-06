@@ -1,6 +1,7 @@
 import { Lock } from "lucide-react";
 import { Link } from "wouter";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { VERIFIED_FACTS } from "@shared/verifiedFacts";
 
 export default function Footer() {
   const { isAuthenticated } = useAuth();
@@ -20,6 +21,9 @@ export default function Footer() {
               Specialized HVAC solutions for residential, commercial, and industrial properties across New Jersey.
             </p>
             <div className="mt-4">
+              {VERIFIED_FACTS.business.license && (
+                <p className="text-xs text-white/60">{VERIFIED_FACTS.business.license.text}</p>
+              )}
               <p className="text-xs text-white/60">WMBE/SBE Certified</p>
               <p className="text-xs text-white/60">NAICS 238220</p>
             </div>
