@@ -25,6 +25,121 @@ export type BlogPostData = {
 
 export const blogPosts: BlogPostData[] = [
   {
+    "title": "Condo HVAC Equipment Inventory for Budget Season",
+    "slug": "condo-hvac-equipment-inventory-budget-season",
+    "date": "December 6, 2026",
+    "readTime": "8 min read",
+    "category": "Commercial & Multifamily HVAC",
+    "metaDescription": "Build a condo HVAC equipment inventory for budget season with NJ guidance on documentation, condition checks, and what to ask service bidders.",
+    "excerpt": "Before condo boards vote on reserves, property managers need a documented HVAC equipment inventory — not guesswork. Here's how to build one correctly.",
+    "sections": [
+      {
+        "type": "intro",
+        "content": "Budget season is when condo boards decide how much to set aside for mechanical systems — but most inventories are built from memory, old invoices, or whatever the last vendor left behind. Before your board votes on reserve contributions, a documented HVAC equipment inventory gives property managers and treasurers something more useful: real condition data from every rooftop unit, PTAC, mini-split, and split system on the property. Mechanical Enterprise LLC has spent 20 years servicing commercial and multifamily buildings across Essex, Hudson, Bergen, Union, and the surrounding New Jersey counties, and we build these inventories as a standalone service — not a setup for a replacement pitch. Call (862) 419-1763 to schedule a walkthrough before your board meets."
+      },
+      {
+        "type": "h2",
+        "content": "Why Equipment Inventories Matter Before Budget Season"
+      },
+      {
+        "type": "paragraph",
+        "content": "Condo boards in Hudson and Bergen County high-rises often manage dozens of PTAC units alongside a handful of rooftop units and split systems serving common areas. Without a current inventory, reserve planning becomes a guessing exercise, and boards either over-fund based on fear or under-fund because no one flagged a failing compressor. A proper inventory separates units that are performing fine from units that need monitoring, and units that need a repair quote this quarter. It also gives your management company a documented baseline to compare against next year, so condition changes — not assumptions — drive the conversation at budget meetings."
+      },
+      {
+        "type": "h2",
+        "content": "What to Document for Every System"
+      },
+      {
+        "type": "paragraph",
+        "content": "A usable inventory records facts, not predictions. For each piece of equipment — PTAC, mini-split, rooftop unit, or split system — the record should include enough detail that any contractor can bid on it without a second site visit. Skip anything you can't verify in the field; a blank field is more honest than a guessed one."
+      },
+      {
+        "type": "checklist",
+        "items": [
+          "Equipment type, manufacturer, and model/serial number",
+          "Install date if available, or earliest known service record",
+          "Location (unit number, floor, mechanical room, or rooftop zone)",
+          "Refrigerant type and any known leak history",
+          "Date of last service or maintenance visit",
+          "Visible condition notes: corrosion, rust on coils, unusual noise",
+          "Any open repair tickets or recurring complaints from residents"
+        ]
+      },
+      {
+        "type": "h2",
+        "content": "Reading Condition Signs Without Guessing Lifespan"
+      },
+      {
+        "type": "paragraph",
+        "content": "Age alone doesn't tell you when a unit will fail — installation quality, maintenance history, and load conditions matter more than a birth year on a nameplate. Instead of assigning a lifespan estimate to every system, document what you can actually observe: refrigerant leaks, corroded coils, failing capacitors, short-cycling, uneven heating or cooling complaints from residents, and vibration or noise that wasn't there last season. These are the signals that justify a technician visit now, rather than waiting for a mid-summer or mid-winter failure. A condition-based inventory holds up better in board discussions than one built around assumed replacement timelines, because it reflects what's actually happening to the equipment in your building."
+      },
+      {
+        "type": "h2",
+        "content": "Installation Quality, System Fit, and Optional Coverage"
+      },
+      {
+        "type": "paragraph",
+        "content": "When a unit does need replacing, the installation itself — correct sizing for the space, proper refrigerant charge, and ductwork or line-set work done to spec — has more influence on long-term performance than the brand name on the box. A system sized for the wrong load will run inefficiently and wear out components faster, regardless of how well it was built. For new installations completed by Mechanical Enterprise, we offer optional 10-year parts and labor coverage as a separately purchased add-on; it is not included or standard with every job. Eligible existing systems may also qualify for this coverage after passing an inspection, but eligibility isn't guaranteed and depends on the equipment's condition at the time of review."
+      },
+      {
+        "type": "h2",
+        "content": "What to Send Us and What to Ask Bidders"
+      },
+      {
+        "type": "paragraph",
+        "content": "Whether you're requesting a site visit from us or collecting bids from multiple contractors, the quality of your inventory determines the quality of the quotes you get back. Send over what you have, even if it's incomplete, and we'll fill gaps during the walkthrough. When comparing bidders for ongoing service, ask questions that reveal how they'll actually support a multifamily portfolio — not just how they price a single repair."
+      },
+      {
+        "type": "checklist",
+        "items": [
+          "Send: current unit list, photos of nameplates and condition, any maintenance logs on file",
+          "Send: building square footage, unit count, and common-area equipment locations",
+          "Ask: how they report findings back to the board (frequency and format)",
+          "Ask: experience servicing PTAC, mini-split, RTU, and split systems specifically",
+          "Ask: how maintenance agreements are structured and what's covered in each visit",
+          "Ask: whether pricing is quoted per unit, per portfolio, or per individual job"
+        ]
+      },
+      {
+        "type": "cta_box",
+        "content": "Need a documented HVAC inventory before your board meets? Request a service visit and we'll walk the property with you.",
+        "buttonText": "Request a Commercial Service Visit",
+        "buttonUrl": "https://mechanicalenterprise.com/commercial"
+      },
+      {
+        "type": "h2",
+        "content": "Frequently Asked Questions"
+      },
+      {
+        "type": "paragraph",
+        "content": "Does an equipment inventory require a full shutdown of building systems? No. A walkthrough inspection typically checks accessible components, nameplate data, and visible condition without taking units offline, though some PTAC or mini-split checks may require brief access to individual units."
+      },
+      {
+        "type": "paragraph",
+        "content": "Can you provide quarterly updates after the initial inventory? Yes — for portfolios under an ongoing service arrangement, reporting is typically structured on a quarterly cadence so boards have current data at each budget cycle, not just once a year."
+      },
+      {
+        "type": "paragraph",
+        "content": "Do you service buildings outside Essex and Hudson County? Yes. Mechanical Enterprise LLC covers Essex, Hudson, Bergen, Passaic, Union, Middlesex, Morris, Sussex, and Somerset counties for commercial and multifamily HVAC work."
+      }
+    ],
+    "faqSchema": [
+      {
+        "question": "Does an equipment inventory require a full shutdown of building systems?",
+        "answer": "No. A walkthrough inspection typically checks accessible components, nameplate data, and visible condition without taking units offline, though some PTAC or mini-split checks may require brief access to individual units."
+      },
+      {
+        "question": "Can you provide quarterly updates after the initial inventory?",
+        "answer": "Yes — for portfolios under an ongoing service arrangement, reporting is typically structured on a quarterly cadence so boards have current data at each budget cycle."
+      },
+      {
+        "question": "Do you service buildings outside Essex and Hudson County?",
+        "answer": "Yes. Mechanical Enterprise LLC covers Essex, Hudson, Bergen, Passaic, Union, Middlesex, Morris, Sussex, and Somerset counties for commercial and multifamily HVAC work."
+      }
+    ]
+  },
+
+  {
     "title": "HVAC Controls Handoff After a NJ Renovation",
     "slug": "hvac-controls-handoff-nj-renovation",
     "date": "December 5, 2026",
