@@ -12,6 +12,7 @@ import { CheckCircle, Phone, Star, Clock, Home, ArrowRight, DollarSign, Leaf, Sh
 import { trpc } from "@/lib/trpc";
 import { useToast } from "@/hooks/use-toast";
 import { useSEO } from "@/hooks/useSEO";
+import ExitIntentPopup from "@/components/ExitIntentPopup";
 
 /** Optional 10-year coverage copy (VERIFIED_FACTS.warranty). Exported so the claims linter test can check it. */
 export const COVERAGE_HEADING = "Optional 10-Year Parts & Labor Coverage";
@@ -256,6 +257,9 @@ export default function LPFBResidential() {
           </div>
         </div>
       </section>
+
+      {/* Last-chance email capture for paid visitors leaving without submitting. */}
+      {!submitted && <ExitIntentPopup />}
     </div>
   );
 }

@@ -1,2 +1,3 @@
 /api/*  https://hvac-campaigns-essex-production.up.railway.app/api/:splat  200!
-/*      /200.html   200
+# The SPA catch-all lives at the END of netlify.toml, not here: rules in this
+# file run before netlify.toml's, so a /* here would shadow every toml redirect.

@@ -652,9 +652,12 @@ export default async function handler(request: Request, context: any) {
   };
   const redirectTarget = REDIRECTS[url.pathname.length > 1 ? url.pathname.replace(/\/+$/, "") : url.pathname];
   if (redirectTarget) {
+    // Keep the query string (utm_*, gclid, fbclid, …) so paid clicks on a
+    // retired ad URL like /lp/heat-pump-rebates keep their attribution — the
+    // lead form reads it back from window.location.href.
     return new Response(null, {
       status: 301,
-      headers: { "Location": `${url.origin}${redirectTarget}` },
+      headers: { "Location": `${url.origin}${redirectTarget}${url.search}` },
     });
   }
 
