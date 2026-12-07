@@ -23,13 +23,14 @@ export default function ExitIntentPopup() {
     onSuccess: () => {
       toast.success("Checklist sent! Check your email.");
 
-      // Track Google Ads conversion
+      // GA4 event only (no PII). The former Google Ads send used a placeholder
+      // label ("popup_checklist_capture") that is not a real conversion action,
+      // and an informational download must not count as a quote conversion.
       if (typeof window !== "undefined" && (window as any).gtag) {
-        (window as any).gtag("event", "conversion", {
-          send_to: "AW-17768263516/popup_checklist_capture",
-          value: 1.0,
-          currency: "USD",
-          transaction_id: Date.now().toString(),
+        (window as any).gtag("event", "checklist_download", {
+          event_category: "Checklist Popup",
+          event_label: "exit_intent_checklist",
+          page_path: window.location.pathname,
         });
       }
 
@@ -56,27 +57,48 @@ export default function ExitIntentPopup() {
       ready = true;
     }, 30000);
 
-    // Show popup on exit intent after 30s on page
-    const handleMouseOut = (e: MouseEvent) => {
-      if (!e.relatedTarget && e.clientY <= 10 && ready && !hasShown && !isVisible) {
-        setIsVisible(true);
-        setHasShown(true);
+    const show = () => {
+      if (!ready || hasShown || isVisible) return;
+      setIsVisible(true);
+      setHasShown(true);
 
-        if (typeof window !== "undefined" && (window as any).gtag) {
-          (window as any).gtag("event", "popup_impression", {
-            event_category: "Checklist Popup",
-            event_label: "exit_intent_checklist",
-            value: 1,
-          });
-        }
+      if (typeof window !== "undefined" && (window as any).gtag) {
+        (window as any).gtag("event", "popup_impression", {
+          event_category: "Checklist Popup",
+          event_label: "exit_intent_checklist",
+          value: 1,
+        });
       }
     };
 
+    // Desktop: cursor leaves through the top of the window, after 30s on page
+    const handleMouseOut = (e: MouseEvent) => {
+      if (!e.relatedTarget && e.clientY <= 10) show();
+    };
+
+    // Touch devices have no mouseout. Treat a fast scroll back up toward the
+    // top (after reading at least a screen down) as the exit signal instead.
+    let maxScroll = 0;
+    let lastY = window.scrollY;
+    let lastT = Date.now();
+    const handleScroll = () => {
+      const y = window.scrollY;
+      const t = Date.now();
+      maxScroll = Math.max(maxScroll, y);
+      const upSpeed = (lastY - y) / Math.max(t - lastT, 1); // px per ms, upward
+      if (maxScroll > window.innerHeight && upSpeed > 1.5 && y < maxScroll * 0.6) show();
+      lastY = y;
+      lastT = t;
+    };
+    const isTouch = typeof window.matchMedia === "function" && window.matchMedia("(pointer: coarse)").matches;
+
     document.documentElement.addEventListener("mouseout", handleMouseOut);
+    if (isTouch) window.addEventListener("scroll", handleScroll, { passive: true });
 
     return () => {
       clearTimeout(readyTimer);
       document.documentElement.removeEventListener("mouseout", handleMouseOut);
+      window.removeEventListener("scroll", handleScroll);
     };
   }, [hasShown, isVisible]);
 

@@ -540,6 +540,13 @@
       "when": 1790400400000,
       "tag": "0080_seo_intel_ai_visibility",
       "breakpoints": true
+    },
+    {
+      "idx": 81,
+      "version": "5",
+      "when": 1796671562168,
+      "tag": "0081_parallel_starbolt",
+      "breakpoints": true
     }
   ]
 }
