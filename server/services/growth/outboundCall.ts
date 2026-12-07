@@ -20,7 +20,9 @@
 import { getDb } from "../../db";
 import { createCallLog } from "../../db";
 import { makeOutboundCall, type VapiCredentials } from "../../integrations/vapi";
+import { isAutoDialEnabled, shouldUseLeadAutoDial } from "../../../shared/leadAutoDial";
 import { gateGrowthSend, isTerminalGrowthBlock, type GrowthBlockReason } from "./compliance";
+import { hasRecentSentCall, placeWebLeadAutoDial } from "./leadAutoDial";
 import { recordGrowthTouch, type GrowthChannel } from "./touchLedger";
 import type { ConsentStatus } from "../../../shared/growthConsent";
 
@@ -86,6 +88,18 @@ export type MakeGrowthCallResult =
   | { outcome: "not_configured" };
 
 export async function makeGrowthOutboundCall(args: MakeGrowthCallArgs): Promise<MakeGrowthCallResult> {
+  // Web leads (forms, popups, quotes, Facebook) already reach this function
+  // from the cadence day-0 call. The flag switches THAT call onto the
+  // Mechanical Outbound create-call request. It does not place a second call.
+  if (shouldUseLeadAutoDial({
+    enabled: isAutoDialEnabled(),
+    campaignType: args.campaignType,
+    leadTable: args.leadTable,
+    leadId: args.leadId,
+  })) {
+    return placeWebLeadAutoDial(args);
+  }
+
   const gate = await gateGrowthSend({
     db: args.db,
     channel: CHANNEL,
@@ -114,6 +128,15 @@ export async function makeGrowthOutboundCall(args: MakeGrowthCallArgs): Promise<
       status: "blocked", blockedReason: "calls_not_configured", body: args.purpose,
     });
     return { outcome: "not_configured" };
+  }
+
+  if (await hasRecentSentCall(args.db, args.phone, args.now ?? new Date())) {
+    await recordGrowthTouch(args.db, {
+      channel: CHANNEL, contactPhone: args.phone, leadTable: args.leadTable, leadId: args.leadId,
+      campaignType: args.campaignType, cadenceId: args.cadenceId, step: args.step,
+      status: "blocked", blockedReason: "duplicate_24h", body: args.purpose,
+    });
+    return { outcome: "blocked", reason: "duplicate_24h", terminal: true };
   }
 
   try {
