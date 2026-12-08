@@ -895,6 +895,28 @@ export async function createCulverAveBid(db: Db) {
   return finish({ opportunityId, note, dates });
 }
 
+/** One-time (Ana, Dec 8): reserve ME-BID-2219 (Culver Ave) in QuickBooks. */
+export async function reserveCulverAveNumber(db: Db) {
+  const NAME = "reserve-bid-2219-2026-12-08";
+  const [done] = rowsOf<{ name: string }>(await db.execute(sql`SELECT name FROM emailAssistantMaintenance WHERE name = ${NAME}`));
+  if (done) return;
+  let result: string;
+  try {
+    const [opp] = await db.select({ id: opportunities.id }).from(opportunities)
+      .where(eq(opportunities.opportunityNumber, "ME-BID-2219")).limit(1);
+    if (!opp) result = "ME-BID-2219 not found";
+    else {
+      const caller = await systemCaller(await activeTeam(db));
+      const r = await caller.opportunities.commercial.reserveInQbo({ id: opp.id });
+      result = `Reserved ${r.docNumber} in QuickBooks (estimate ${r.qbId})`;
+    }
+  } catch (e) {
+    result = `Not reserved: ${e instanceof Error ? e.message : String(e)}`;
+  }
+  await db.execute(sql`INSERT IGNORE INTO emailAssistantMaintenance (name, result) VALUES (${NAME}, ${result})`);
+  console.info("[Email Assistant] ME-BID-2219 QuickBooks:", result);
+}
+
 // ─── One email ──────────────────────────────────────────────────────────────────
 type CommRow = typeof crmCommunications.$inferSelect;
 
@@ -1109,6 +1131,8 @@ export async function runEmailAssistant(opts: { force?: boolean } = {}) {
     console.error("[Email Assistant] orphan bid repair failed:", e instanceof Error ? e.message : e));
   await createCulverAveBid(db).catch(e =>
     console.error("[Email Assistant] Culver Ave bid failed:", e instanceof Error ? e.message : e));
+  await reserveCulverAveNumber(db).catch(e =>
+    console.error("[Email Assistant] ME-BID-2219 reserve failed:", e instanceof Error ? e.message : e));
 
   const done = rowsOf<{ communicationId: number }>(
     // Only 'retry' rows come back; 'failed' is final (parked after MAX_ATTEMPTS).

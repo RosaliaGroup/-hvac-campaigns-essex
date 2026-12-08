@@ -1114,6 +1114,23 @@ const membersRouter = router({
 // Root commercial router
 // ─────────────────────────────────────────────────────────────────────────────
 
+
+/**
+ * Make sure the bid's customer exists in QuickBooks so its number can be reserved
+ * automatically (Ana, Dec 8: "adding bids should be in auto"). Links to an existing
+ * QuickBooks customer on an email/phone/name match instead of creating a duplicate.
+ * Returns the QuickBooks customer id, or null when it could not be synced.
+ */
+async function ensureQbCustomer(customerId: number): Promise<string | null> {
+  try {
+    const { pushOne } = await import("./quickbooks");
+    const r = await pushOne(customerId, "link");
+    return r.outcome === "conflict" ? null : r.qbId || null;
+  } catch {
+    return null;
+  }
+}
+
 export const commercialOpportunitiesRouter = router({
   stages: stagesRouter,
   checklist: checklistRouter,
@@ -1133,11 +1150,12 @@ export const commercialOpportunitiesRouter = router({
     const cust = opp.customerId
       ? (await db.select().from(customers).where(eq(customers.id, opp.customerId)).limit(1))[0]
       : null;
-    if (!cust?.quickbooksCustomerId) {
-      throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Customer is not synced to QuickBooks yet — sync the customer first." });
+    const qbCustomerId = cust?.quickbooksCustomerId ?? (cust ? await ensureQbCustomer(cust.id) : null);
+    if (!qbCustomerId) {
+      throw new TRPCError({ code: "PRECONDITION_FAILED", message: "Customer could not be synced to QuickBooks — sync the customer first." });
     }
     const result = await quickbooksProvider.pushEstimate({
-      customerRef: String(cust.quickbooksCustomerId),
+      customerRef: String(qbCustomerId),
       docNumber: num,
       privateNote: "Reserved from CRM bid " + (opp.opportunityNumber ?? "") + " — replace the placeholder line with the real scope.",
       lines: [{ name: "Reserved", description: "RESERVED — CRM bid " + (opp.opportunityNumber ?? "") + ". Replace with actual line items.", quantity: 1, unitPrice: 0, amount: 0 }],
@@ -1194,7 +1212,7 @@ export const commercialOpportunitiesRouter = router({
     if (input.isBid) {
       qbBidNo = await allocateBidNumberFromQb(db);
       const cust = (await db.select({ displayName: customers.displayName, quickbooksCustomerId: customers.quickbooksCustomerId }).from(customers).where(eq(customers.id, input.customerId)).limit(1))[0];
-      bidQbCustomerId = cust?.quickbooksCustomerId ?? null;
+      bidQbCustomerId = cust?.quickbooksCustomerId ?? (await ensureQbCustomer(input.customerId));
       const clientName = (cust?.displayName ?? "").trim();
       bidTitle = qbBidNo + " - " + (clientName ? clientName + " - " : "") + input.title;
     }
