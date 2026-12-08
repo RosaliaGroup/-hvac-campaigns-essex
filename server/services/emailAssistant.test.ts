@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addressKey, matchTeamMember, parseTriage, replyDraftMime } from "./emailAssistant";
+import { addressKey, bidDatesRequestBody, isGenericBidInvite, matchTeamMember, missingBidDates, parseTriage, replyDraftMime } from "./emailAssistant";
 
 const team = [
   { id: 1, name: "Ana Haynes" },
@@ -94,5 +94,47 @@ describe("loop + routing guards (Ana, Dec 4–5)", () => {
     const { maxAttempts } = await import("./emailAssistant");
     expect(maxAttempts("AI answer was not valid JSON")).toBe(3);
     expect(maxAttempts("AI: overloaded")).toBe(12);
+  });
+});
+
+describe("isGenericBidInvite (Ana, Dec 8)", () => {
+  it("flags a SmartBidNet bid date reminder", () => {
+    expect(isGenericBidInvite({
+      sender: "ppac@mdsbuilders.com",
+      subject: "BID DATE REMINDER - Dyson - Paramus, NJ",
+      body: "View Project | View On Digital Bid Board. If this link does not work, please go to https://securecc.smartbidnet.com/LAXC and enter the access key: e6108c47. Yes, I'll Bid All Codes | No, I Won't Bid this Job. Trade Codes: 15500 15700. We have noticed that you have yet to update your intentions to bid this project. Unsubscribe",
+    })).toBe(true);
+  });
+  it("flags platform senders", () => {
+    expect(isGenericBidInvite({ sender: "noreply@buildingconnected.com", subject: "Bid invite", body: "" })).toBe(true);
+  });
+  it("keeps a personal email from a GC with a Dropbox link", () => {
+    expect(isGenericBidInvite({
+      sender: "asaf@tayinvestments.com",
+      subject: "HVAC for 212-230 Culver Ave – Jersey City",
+      body: "Click the link below for your use in constructing your proposal: https://www.dropbox.com/scl/fo/abc Please send us your proposal Best, Asaf",
+    })).toBe(false);
+  });
+});
+
+describe("bid dates request", () => {
+  it("lists only the missing dates", () => {
+    expect(missingBidDates({ bid_due_date: "2026-12-16", bid_award_date: null }).map(m => m.key))
+      .toEqual(["bid_award_date", "project_start_date"]);
+    expect(missingBidDates({ bid_due_date: "12/16", bid_award_date: "2027-01-05", project_start_date: "2027-02-01" }).map(m => m.key))
+      .toEqual(["bid_due_date"]);
+  });
+  it("writes a short request naming the job", () => {
+    const body = bidDatesRequestBody({ firstName: "Asaf", jobAddress: "212-230 Culver Ave, Jersey City, NJ", missing: missingBidDates({}) });
+    expect(body).toContain("Hi Asaf,");
+    expect(body).toContain("212-230 Culver Ave");
+    expect(body).toContain("- Bid due date\n- Expected bid award date\n- Anticipated project start date");
+  });
+  it("reads the personal flag and new date fields", () => {
+    const t = parseTriage(`{"category":"new_bid","personal":false,"new_bid":{"job_address":"66 Route 17, Paramus, NJ","bid_award_date":"2027-01-10","project_start_date":"bad"}}`);
+    expect(t?.personal).toBe(false);
+    expect(t?.new_bid?.bid_award_date).toBe("2027-01-10");
+    expect(t?.new_bid?.project_start_date).toBe("bad");
+    expect(parseTriage(`{"category":"other"}`)?.personal).toBe(true);
   });
 });
