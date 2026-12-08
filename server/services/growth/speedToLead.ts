@@ -20,6 +20,7 @@ import { enrollLeadCadence, dispatchDay0SmsNow } from "./cadenceEngine";
 import { normalizeLeadNeed, isB2bNeed, type CadenceKind } from "../../../shared/growthCadencePlan";
 import type { LeadSourceTable } from "../../../shared/growthLead";
 import { notify } from "../../routers/notifications";
+import { isLikelyFakePhone } from "../../../shared/fakePhone";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -33,8 +34,13 @@ export async function enrollSpeedToLead(args: { table: LeadSourceTable; id: numb
     const db = await getDb();
     if (!db) return;
 
-    const lead = await fetchUnifiedLead(db, args.table, args.id);
-    if (!lead) return;
+    const fetched = await fetchUnifiedLead(db, args.table, args.id);
+    if (!fetched) return;
+    // Fake numbers (212-555-1212 etc.) get no texts/calls — they are carrier-filtered
+    // and use up the cadence caps. The lead still gets the emails if it has one.
+    const fakePhone = isLikelyFakePhone(fetched.phone);
+    if (fakePhone) console.log(`[growth] speed-to-lead ${args.table}#${args.id}: fake phone "${fetched.phone}" — email only`);
+    const lead = fakePhone ? { ...fetched, phone: null } : fetched;
     if (lead.source && NOT_A_CUSTOMER_LEAD.has(lead.source)) return;
 
     const need = normalizeLeadNeed(lead.needRaw);

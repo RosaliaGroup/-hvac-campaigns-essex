@@ -73,7 +73,7 @@ export async function gateGrowthSend(args: GateGrowthSendArgs): Promise<GrowthGa
     }
 
     // 2. Calling hours (§0/§1.1) — hold, don't drop.
-    // Texts use the 8 AM–9 PM daily window; calls the Mon–Sat 9–7 window.
+    // Texts and calls both use the 8 AM–9 PM ET daily window.
     if (args.channel === "sms") {
       if (!isWithinTextingHours(now)) {
         return { ok: false, reason: "outside_calling_hours", holdUntil: nextTextingWindowStart(now) };

@@ -115,7 +115,7 @@ export async function recordMissedCall(args: { from: string; line: string; lineT
   void sendEmail({
     to: INBOX,
     subject: `📵 Missed call — ${from}`,
-    html: `<p>Missed call from <b>${from}</b> to ${line} at ${when} ET (${secs ?? "?"} seconds, nobody picked up).</p><p>They were texted right away (8 AM–9 PM) and Jessica will call them back during calling hours (Mon–Sat 9–7). If you reach them first, text them from the CRM inbox — that stops the automatic follow-up for that number.</p>`,
+    html: `<p>Missed call from <b>${from}</b> to ${line} at ${when} ET (${secs ?? "?"} seconds, nobody picked up).</p><p>They were texted right away (8 AM–9 PM) and Jessica will call them back right away (8 AM–9 PM; later calls are held until 8 AM). If you reach them first, text them from the CRM inbox — that stops the automatic follow-up for that number.</p>`,
   }).catch(() => {});
   return newId;
 }

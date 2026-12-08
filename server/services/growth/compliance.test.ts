@@ -29,7 +29,7 @@ function fakeDbThatThrows() {
 }
 
 const INSIDE_HOURS = new Date("2026-01-14T15:00:00Z"); // Wed 10:00 AM ET
-const OUTSIDE_HOURS = new Date("2026-01-18T17:00:00Z"); // Sunday noon ET
+const OUTSIDE_HOURS = new Date("2026-01-18T08:00:00Z"); // Sunday 3:00 AM ET
 
 beforeEach(() => {
   delete process.env.DNC_SCRUB_PROVIDER; // NullDncProvider (always unknown) — the default
@@ -87,15 +87,28 @@ describe("gateGrowthSend — calling hours (§0/§1.1: hold, don't drop)", () =>
     }
   });
 
-  it("lets a text go out at 8:30 PM ET (calls would be held)", async () => {
+  it("lets a text AND a call go out at 8:30 PM ET (owner Dec 8: call as soon as the lead comes in)", async () => {
     const evening = new Date("2026-12-02T01:30:00Z"); // Tue 8:30 PM ET
     const sms = await gateGrowthSend({ db: fakeDbWithAttemptCount(0), channel: "sms", phone: "8624239396", consentStatus: "opt_in", now: evening });
     expect(sms.ok).toBe(true);
     const call = await gateGrowthSend({ db: fakeDbWithAttemptCount(0), channel: "call", phone: "8624239396", consentStatus: "opt_in", now: evening });
-    expect(call.ok).toBe(false);
+    expect(call.ok).toBe(true);
   });
 
-  it("holds (does not block terminally) outside the 9-19 ET Mon-Sat window", async () => {
+  it("lets a call go out on Sunday afternoon", async () => {
+    const sunday = new Date("2026-12-06T19:30:00Z"); // Sun 2:30 PM ET
+    const call = await gateGrowthSend({ db: fakeDbWithAttemptCount(0), channel: "call", phone: "8624239396", consentStatus: "opt_in", now: sunday });
+    expect(call.ok).toBe(true);
+  });
+
+  it("holds a 10:34 PM Saturday call to 8:00 AM Sunday, not Tuesday (Dec 7 UTC-date bug)", async () => {
+    const lateSat = new Date("2026-12-06T03:34:00Z"); // Sat Dec 5 10:34 PM ET
+    const call = await gateGrowthSend({ db: fakeDbWithAttemptCount(0), channel: "call", phone: "8624239396", consentStatus: "opt_in", now: lateSat });
+    expect(call.ok).toBe(false);
+    if (!call.ok) expect(call.holdUntil!.toISOString()).toBe("2026-12-06T13:00:00.000Z"); // Sun 8:00 AM ET
+  });
+
+  it("holds (does not block terminally) outside the 8-21 ET daily window", async () => {
     const result = await gateGrowthSend({
       db: fakeDbWithAttemptCount(0), channel: "call", phone: "8624239396",
       consentStatus: "opt_in", now: OUTSIDE_HOURS,

@@ -93,7 +93,7 @@ export async function enrollLeadCadence(
   const smsOn = growthSmsEnabled();
   const callsOn = growthCallsEnabled();
   // Web leads use the narrower Mon–Fri 9–6 / Sat 9–2 window only after the
-  // auto-dial flag is on. Missed-call callbacks keep the existing 9–7 window.
+  // auto-dial flag is on. Otherwise calls use the 8 AM–9 PM daily window.
   const webLeadWindow = (args.kind ?? "form") !== "missed_call" && isAutoDialEnabled();
   const inCallWindow = webLeadWindow ? isWithinAutoDialHours(now) : isWithinCallingHours(now);
   const steps = buildCadenceSteps({
@@ -167,6 +167,15 @@ async function applyDispatchResult(
   cadence: typeof growthCadences.$inferSelect,
   result: DispatchOutcome,
 ): Promise<void> {
+  // Owner, Dec 7: blocked/held calls weren't logged, so nobody could see why a lead
+  // wasn't called. Log every non-sent outcome with the reason.
+  if (result.outcome !== "sent") {
+    const why = result.outcome === "held" ? `until ${result.holdUntil.toISOString()}`
+      : result.outcome === "blocked" ? result.reason
+      : result.outcome === "failed" ? result.error.slice(0, 200)
+      : "not configured";
+    console.log(`[growth] cadence ${cadence.id} (${cadence.leadTable}#${cadence.leadId}) day${task.step} ${task.channel} ${result.outcome}: ${why}`);
+  }
   if (result.outcome === "sent") {
     await db.update(growthCadenceTasks).set({ status: "done", dispatchedAt: new Date() }).where(eq(growthCadenceTasks.id, task.id));
     return;
