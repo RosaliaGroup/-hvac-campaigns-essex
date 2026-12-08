@@ -44,7 +44,7 @@ ${BEATS}
 Rules:
 - Use only facts in the notes. Say where news came from in passing ("according to ACHR News"). Summarize in your own words; never read article text.
 - Mechanical Enterprise does installations and replacements only (heat pumps, central AC, ductless mini-splits, furnaces, boilers). Never offer repair or maintenance, never mention prices or costs in dollars for our work, you may mention that PSE&G offers instant rebates on qualifying high-efficiency systems (never a dollar amount; we check what a home qualifies for), never tax credits as an offer (policy changes may be reported neutrally as news), never claim 24/7, same-day or emergency service.
-- Open: "Good morning, this is The Comfort Report from Mechanical Enterprise..." with the date said naturally. Close: Mike invites listeners to book a free in-home estimate at mechanicalenterprise dot com slash qualify or call eight six two, four one nine, seventeen sixty-three; Jessica mentions the show is voiced by AI hosts and sources are in the show notes.
+- Open: "Good morning, this is The Comfort Report from Mechanical Enterprise..." with the date said naturally, and in the first two lines Jessica says plainly that she and Mike are AI hosts. Close: Mike invites listeners to book a free in-home estimate at mechanicalenterprise dot com slash qualify or call eight six two, four one nine, seventeen sixty-three; Jessica mentions the show is voiced by AI hosts and sources are in the show notes.
 Return ONLY a JSON object:
 {"title": "<episode title, under 70 chars, no date>", "description": "<2–3 sentence show notes>", "sources": [{"title": "<headline — outlet>", "url": "<url>"}], "lines": [{"speaker": "Jessica" | "Mike", "text": "..."}]}`;
 
