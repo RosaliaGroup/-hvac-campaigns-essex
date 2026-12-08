@@ -14,7 +14,7 @@ const CATEGORY_LABEL: Record<string, string> = {
   new_bid: "New bid", bid_followup: "Bid follow-up", customer_request: "Customer request",
   service_request: "Service request", scheduling: "Scheduling", invoice_payment: "Invoice / payment",
   insurance_compliance: "Insurance / COI", vendor: "Vendor", internal: "Internal",
-  marketing_spam: "Marketing / spam", automated: "Automated", other: "Other",
+  bid_invitation: "Generic bid invite", marketing_spam: "Marketing / spam", automated: "Automated", other: "Other",
 };
 const CATEGORY_TONE: Record<string, string> = {
   new_bid: "bg-orange-100 text-orange-900", bid_followup: "bg-amber-100 text-amber-900",

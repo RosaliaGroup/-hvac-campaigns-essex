@@ -32,6 +32,7 @@ import { googleCalendarProvider } from "../integrations/google/calendar";
 import { addresses, CRM_MAILBOX, gmailCrmStatus } from "./gmailCrm";
 import { cleanSignatureHtml, htmlToText } from "./gmailCompose";
 import { isOutreachSuppressed } from "./outreachSuppression";
+import { logCommunication } from "./crmCommunications";
 import { notify } from "../routers/notifications";
 import { startJob } from "./asyncLaneJob";
 
@@ -111,6 +112,25 @@ export async function assistantDb(): Promise<Db> {
         lastError text NULL,
         updatedAt timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
       )`);
+    // One "please confirm bid dates" email per bid, never repeated (Ana, Dec 8).
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS emailAssistantDateRequests (
+        opportunityId int NOT NULL PRIMARY KEY,
+        threadId varchar(255) NULL,
+        toAddress varchar(320) NULL,
+        missing varchar(255) NULL,
+        gmailMessageId varchar(255) NULL,
+        status varchar(20) NOT NULL,
+        error text NULL,
+        createdAt timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP
+      )`);
+    // One-time maintenance jobs (e.g. removing bids made from generic invitations).
+    await db.execute(sql`
+      CREATE TABLE IF NOT EXISTS emailAssistantMaintenance (
+        name varchar(64) NOT NULL PRIMARY KEY,
+        doneAt timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        result text NULL
+      )`);
   })().catch(error => {
     ready = undefined;
     throw error;
@@ -153,7 +173,7 @@ export async function setAssistantSettings(input: { enabled?: boolean; autoCreat
 
 // ─── Model contract ─────────────────────────────────────────────────────────────
 export const CATEGORIES = [
-  "new_bid", "bid_followup", "customer_request", "service_request", "scheduling",
+  "new_bid", "bid_invitation", "bid_followup", "customer_request", "service_request", "scheduling",
   "invoice_payment", "insurance_compliance", "vendor", "internal", "marketing_spam",
   "automated", "other",
 ] as const;
@@ -184,6 +204,8 @@ export const triageSchema = z.object({
     .max(5)
     .catch([]),
   related_opportunity_number: nullableText(40),
+  /** Written by a person specifically to us (not a mass / bid-platform invitation). */
+  personal: z.boolean().default(true).catch(true),
   new_bid: z
     .object({
       record_type: z.enum(["commercial", "residential"]).catch("commercial"),
@@ -193,6 +215,8 @@ export const triageSchema = z.object({
       contact_name: nullableText(120),
       contact_phone: nullableText(40),
       bid_due_date: nullableText(10),
+      bid_award_date: nullableText(10),
+      project_start_date: nullableText(10),
       project_categories: z.array(z.string()).catch([]).transform(list =>
         list.filter((k): k is (typeof PROJECT_CATEGORY_KEYS)[number] =>
           (PROJECT_CATEGORY_KEYS as readonly string[]).includes(k)).slice(0, 4)),
@@ -234,21 +258,66 @@ Assignment rules:
 - If a named person above does not exist in the team list, use Ana Haynes.
 - No task when our team already answered the latest message in the thread.
 
-Categories: new_bid (someone asks us to price a NEW job/address: drawings, plans, scope, site to quote), bid_followup (a job we already bid or are bidding), customer_request, service_request (repair/maintenance/no heat/no AC), scheduling, invoice_payment, insurance_compliance (COI, W-9, certificates), vendor (suppliers, sales pitches to us), internal (from our own team), marketing_spam (newsletters, promotions, cold sales), automated (notifications, receipts, no-reply systems), other.
+Categories: new_bid (a PERSON writing specifically to us — or someone we are already in conversation with — asks us to price a NEW job/address: drawings, plans, scope, site to quote), bid_invitation (generic or mass bid invitations and reminders: bid-board platforms such as SmartBidNet, BuildingConnected, PlanHub, ConstructConnect, iSqFt, Procore bid invites; "Bid Date Reminder", "update your intentions to bid", "Yes, I'll bid / No, I won't bid" links, trade-code lists, unsubscribe footers — these are NOT new_bid), bid_followup (a job we already bid or are bidding), customer_request, service_request (repair/maintenance/no heat/no AC), scheduling, invoice_payment, insurance_compliance (COI, W-9, certificates), vendor (suppliers, sales pitches to us), internal (from our own team), marketing_spam (newsletters, promotions, cold sales), automated (notifications, receipts, no-reply systems), other.
 
 Reply drafts (a person reviews and sends them; you never send):
-- needs_reply = true only when a real person is waiting for an answer from us. False for marketing_spam, automated, vendor pitches, internal, and threads where our team already answered the latest message.
+- needs_reply = true only when a real person is waiting for an answer from us. False for bid_invitation, marketing_spam, automated, vendor pitches, internal, and threads where our team already answered the latest message.
 - Write the reply in the sender's language, short, warm, professional, plain text, no subject line, no signature or sign-off name (the Gmail signature is added automatically). Start with a greeting using their first name if known.
 - Never promise prices, amounts, dates, schedules or that work is approved. Acknowledge, say who will follow up or what happens next in general terms, and ask only for missing information we clearly need (for a bid: drawings, scope, bid due date, site access; for service: address, equipment, best phone and time).
 
-Tasks (0-3, only real work, none for spam/automated): each with a short action title starting with a verb that names the client or address, details with the key facts, assignee, due_in_days (0 = today; bid prep due a few days before the bid due date), priority.
+personal: true when a real person wrote this email specifically to Mechanical Enterprise or someone on our team (or replies in a conversation we are part of); false for mass mailings, bid-board/platform invitations and reminders, newsletters and automated mail.
 
-New bid: when category is new_bid, fill new_bid with record_type, job_address (street, city, state as written), end_client (store/tenant/owner name), client_company (the company asking us to bid, e.g. the GC), contact_name, contact_phone (from the signature), bid_due_date (YYYY-MM-DD or null), project_categories (from: ${PROJECT_CATEGORY_KEYS.join(", ")}; include "commercial" or "residential"), description (what is being built, which sheets are mechanical, site notes, attachments/links mentioned). Otherwise new_bid = null.
+Tasks (0-3, only real work, none for spam/automated/bid_invitation): each with a short action title starting with a verb that names the client or address, details with the key facts, assignee, due_in_days (0 = today; bid prep due a few days before the bid due date), priority.
+
+New bid: when category is new_bid, fill new_bid with record_type, job_address (street, city, state as written), end_client (store/tenant/owner name), client_company (the company asking us to bid, e.g. the GC), contact_name, contact_phone (from the signature), bid_due_date, bid_award_date (when the job will be awarded), project_start_date (when construction/our work starts) — each YYYY-MM-DD taken from the thread, or null if not stated (never guess), project_categories (from: ${PROJECT_CATEGORY_KEYS.join(", ")}; include "commercial" or "residential"), description (what is being built, which sheets are mechanical, site notes, attachments/links mentioned). Otherwise new_bid = null.
 
 related_opportunity_number: a CRM bid/opportunity number from the context list that this email is clearly about, else null.
 
 Answer with ONE JSON object and nothing else:
-{"category":"...","summary":"1-2 sentences","needs_reply":true,"reply":"..." or null,"tasks":[{"title":"...","details":"...","assignee":"...","due_in_days":1,"priority":"normal"}],"related_opportunity_number":null,"new_bid":null}`;
+{"category":"...","summary":"1-2 sentences","personal":true,"needs_reply":true,"reply":"..." or null,"tasks":[{"title":"...","details":"...","assignee":"...","due_in_days":1,"priority":"normal"}],"related_opportunity_number":null,"new_bid":null}`;
+}
+
+// ─── Generic bid invitations (Ana, Dec 8) ───────────────────────────────────────
+/**
+ * Bid-board platforms and mass invitations ("BID DATE REMINDER", "Yes, I'll Bid All
+ * Codes", trade-code lists) must never become CRM bids. Only emails personally sent
+ * to us, or from a lead we are already talking to, create opportunities.
+ */
+const BID_PLATFORM =
+  /\b(smartbidnet|buildingconnected|planhub|isqft|constructconnect|bidnetdirect|pipelinesuite|bidmail|bidclerk|planroom|e-builder|textura|bluebeamstudio|dodgeprojects|procore\.com\/.*bid|app\.procore\.com.*bid)/i;
+const MASS_INVITE_TEXT =
+  /(bid date reminder|invitation to bid|invited to bid|intentions? to bid|i'?ll bid|won'?t bid|bid all codes|digital bid board|respond to the bid invitation|trade codes?:|access key:)/i;
+const UNSUBSCRIBE = /(unsubscribe|opt[- ]out|manage (your )?(email )?preferences)/i;
+export function isGenericBidInvite(input: { sender: string; subject?: string | null; body?: string | null }) {
+  const domain = input.sender.split("@")[1] ?? "";
+  if (BID_PLATFORM.test(domain)) return true;
+  const text = `${input.subject ?? ""}\n${(input.body ?? "").slice(0, 20000)}`;
+  if (BID_PLATFORM.test(text) && MASS_INVITE_TEXT.test(text)) return true;
+  return MASS_INVITE_TEXT.test(text) && UNSUBSCRIBE.test(text);
+}
+
+// ─── Missing bid dates request (Ana, Dec 8) ─────────────────────────────────────
+export const BID_DATE_FIELDS = [
+  { key: "bid_due_date", label: "Bid due date" },
+  { key: "bid_award_date", label: "Expected bid award date" },
+  { key: "project_start_date", label: "Anticipated project start date" },
+] as const;
+type BidDateKey = (typeof BID_DATE_FIELDS)[number]["key"];
+
+const isoDate = (v: string | null | undefined) => (v && /^\d{4}-\d{2}-\d{2}$/.test(v) ? v : null);
+
+export function missingBidDates(known: Partial<Record<BidDateKey, string | null | undefined>>) {
+  return BID_DATE_FIELDS.filter(f => !isoDate(known[f.key] ?? null));
+}
+
+export function bidDatesRequestBody(input: { firstName?: string | null; jobAddress: string; missing: readonly { label: string }[] }) {
+  const hi = input.firstName ? `Hi ${input.firstName},` : "Hello,";
+  return [
+    hi,
+    `Thank you for sending over the information for ${input.jobAddress}. We are reviewing it and will prepare our HVAC proposal.`,
+    `So we can plan our estimate and schedule, could you please confirm the following:\n${input.missing.map(m => `- ${m.label}`).join("\n")}`,
+    "Thank you,",
+  ].join("\n\n");
 }
 
 // ─── Gmail helpers ──────────────────────────────────────────────────────────────
@@ -502,10 +571,12 @@ async function createBidFromEmail(
     : null;
   const categories = Array.from(new Set([bid.record_type, ...bid.project_categories]));
   const title = [bid.job_address, bid.end_client].filter(Boolean).join(" - ").slice(0, 200);
+  const awardDate = isoDate(bid.bid_award_date);
   const res = await caller.opportunities.commercial.create({
     title,
     description: [
       bid.description,
+      bidDatesBlock(bid),
       `Source email: "${comm.subject ?? ""}" from ${comm.fromAddress ?? "unknown"} (sales@ inbox).`,
       "Created automatically by the AI email assistant.",
     ].filter(Boolean).join("\n\n").slice(0, 5000),
@@ -519,9 +590,171 @@ async function createBidFromEmail(
     assignedToId: assignee?.id,
     estimatorId: bid.record_type === "commercial" ? assignee?.id : undefined,
     bidDueAt: dueAt && Number.isFinite(dueAt.getTime()) ? dueAt : null,
+    expectedCloseAt: awardDate ? new Date(`${awardDate}T12:00:00Z`) : null,
     communicationPlatform: "email",
   } as never);
   return { opportunityId: res.id, created: true, note: `Created ${res.opportunityNumber}` };
+}
+
+const PROJECT_START_LINE = /^Project start date: (\d{4}-\d{2}-\d{2})/m;
+const AWARD_LINE = /^Bid award date: (\d{4}-\d{2}-\d{2})/m;
+function bidDatesBlock(bid: { bid_due_date?: string | null; bid_award_date?: string | null; project_start_date?: string | null }) {
+  return [
+    `Bid due date: ${isoDate(bid.bid_due_date) ?? "not given yet"}`,
+    `Bid award date: ${isoDate(bid.bid_award_date) ?? "not given yet"}`,
+    `Project start date: ${isoDate(bid.project_start_date) ?? "not given yet"}`,
+  ].join("\n");
+}
+
+const ymd = (d: Date | string | null | undefined) => {
+  if (!d) return null;
+  const date = d instanceof Date ? d : new Date(d);
+  return Number.isFinite(date.getTime()) ? date.toISOString().slice(0, 10) : null;
+};
+
+/**
+ * Fill dates the email gives into the bid when the bid has none yet, and return
+ * what is still unknown after that (bid due, award, project start).
+ */
+async function syncBidDates(db: Db, opportunityId: number, bid: NonNullable<Triage["new_bid"]>) {
+  const [opp] = await db
+    .select({ bidDueAt: opportunities.bidDueAt, expectedCloseAt: opportunities.expectedCloseAt, description: opportunities.description })
+    .from(opportunities).where(eq(opportunities.id, opportunityId)).limit(1);
+  if (!opp) return missingBidDates(bid);
+  const description = opp.description ?? "";
+  const known = {
+    bid_due_date: ymd(opp.bidDueAt) ?? isoDate(bid.bid_due_date),
+    bid_award_date: ymd(opp.expectedCloseAt as never) ?? description.match(AWARD_LINE)?.[1] ?? isoDate(bid.bid_award_date),
+    project_start_date: description.match(PROJECT_START_LINE)?.[1] ?? isoDate(bid.project_start_date),
+  };
+  const patch: Record<string, unknown> = {};
+  if (!opp.bidDueAt && known.bid_due_date) patch.bidDueAt = new Date(`${known.bid_due_date}T17:00:00-05:00`);
+  if (!opp.expectedCloseAt && known.bid_award_date) patch.expectedCloseAt = new Date(`${known.bid_award_date}T12:00:00Z`);
+  let nextDescription = description
+    .replace(/^Bid due date: not given yet$/m, known.bid_due_date ? `Bid due date: ${known.bid_due_date}` : "Bid due date: not given yet")
+    .replace(/^Bid award date: not given yet$/m, known.bid_award_date ? `Bid award date: ${known.bid_award_date}` : "Bid award date: not given yet")
+    .replace(/^Project start date: not given yet$/m, known.project_start_date ? `Project start date: ${known.project_start_date}` : "Project start date: not given yet");
+  if (!PROJECT_START_LINE.test(nextDescription) && !/^Project start date:/m.test(nextDescription))
+    nextDescription = [nextDescription, bidDatesBlock(known)].filter(Boolean).join("\n\n");
+  if (nextDescription !== description) patch.description = nextDescription.slice(0, 5000);
+  if (Object.keys(patch).length) await db.update(opportunities).set(patch as never).where(eq(opportunities.id, opportunityId));
+  return missingBidDates(known);
+}
+
+/**
+ * Email the bid contact asking for the dates we are missing. Sent once per bid,
+ * only to the person who wrote to us, in the same Gmail thread.
+ */
+async function requestMissingBidDates(
+  db: Db,
+  comm: CommRow,
+  opportunityId: number,
+  bid: NonNullable<Triage["new_bid"]>,
+  missing: readonly { label: string }[],
+) {
+  if (!missing.length || !comm.providerMessageId) return { sent: false, note: null as string | null };
+  const [already] = rowsOf<{ status: string }>(
+    await db.execute(sql`SELECT status FROM emailAssistantDateRequests WHERE opportunityId = ${opportunityId}`),
+  );
+  if (already) return { sent: false, note: null };
+
+  const remote = await gmailRequest(`messages/${encodeURIComponent(comm.providerMessageId)}?format=metadata`);
+  const header = (name: string) =>
+    remote.payload?.headers?.find((h: { name: string; value: string }) => h.name.toLowerCase() === name.toLowerCase())
+      ?.value ?? "";
+  const to = addresses(header("Reply-To") || header("From")).find(v => v !== CRM_MAILBOX);
+  if (!to) throw new Error("No recipient for the bid dates request");
+  if (await isOutreachSuppressed(db, to).catch(() => false)) return { sent: false, note: "Contact is on the do-not-contact list" };
+
+  const displayName = header("From").replace(/<[^>]*>/, "").replace(/"/g, "").trim();
+  const firstName = (bid.contact_name ?? displayName).split(/\s+/).filter(w => /^[A-Za-z][A-Za-z'-]+$/.test(w))[0] ?? null;
+  const body = bidDatesRequestBody({ firstName, jobAddress: bid.job_address, missing });
+  const subject = /^re:/i.test(header("Subject")) ? header("Subject") : `Re: ${header("Subject")}`;
+  const raw = replyDraftMime({
+    to,
+    subject,
+    body,
+    messageId: header("Message-ID"),
+    references: header("References"),
+    signatureHtml: await mailboxSignature(),
+  });
+  // Claim the slot first so two runs can never both send.
+  await db.execute(sql`
+    INSERT INTO emailAssistantDateRequests (opportunityId, threadId, toAddress, missing, status)
+    VALUES (${opportunityId}, ${remote.threadId ?? comm.providerThreadId}, ${to}, ${missing.map(m => m.label).join(", ")}, 'sending')`);
+  try {
+    const sent = await gmailRequest("messages/send", {
+      method: "POST",
+      body: JSON.stringify({ raw, threadId: remote.threadId }),
+    });
+    await db.execute(sql`UPDATE emailAssistantDateRequests SET status = 'sent', gmailMessageId = ${String(sent.id ?? "")} WHERE opportunityId = ${opportunityId}`);
+    await logCommunication(db, {
+      customerId: comm.customerId,
+      externalContactId: comm.externalContactId,
+      channel: "email",
+      direction: "outbound",
+      provider: "gmail",
+      providerMessageId: sent.id ? String(sent.id) : null,
+      providerThreadId: remote.threadId ?? comm.providerThreadId,
+      fromAddress: CRM_MAILBOX,
+      toAddress: to,
+      subject,
+      body,
+      status: "sent",
+    }).catch(() => undefined);
+    return { sent: true, note: `Asked ${to} for: ${missing.map(m => m.label.toLowerCase()).join(", ")}` };
+  } catch (e) {
+    const message = e instanceof Error ? e.message : String(e);
+    // Gmail may or may not have sent it; never retry automatically (no duplicate emails).
+    await db.execute(sql`UPDATE emailAssistantDateRequests SET status = 'failed', error = ${message.slice(0, 1000)} WHERE opportunityId = ${opportunityId}`);
+    throw new Error(`Bid dates request not sent: ${message}`);
+  }
+}
+
+/** Did we ever write to this sender, or are we part of this thread? */
+async function weAreTalking(db: Db, sender: string, thread: CommRow[]) {
+  if (thread.some(m => m.direction === "outbound")) return true;
+  const [row] = await db.select({ id: crmCommunications.id }).from(crmCommunications)
+    .where(and(eq(crmCommunications.direction, "outbound"), like(crmCommunications.toAddress, `%${sender}%`)))
+    .limit(1);
+  return Boolean(row);
+}
+
+/**
+ * One-time cleanup (Ana, Dec 8): archive bids the assistant created from generic
+ * bid-board invitations. Archive keeps everything and can be undone from the board.
+ */
+export async function archiveGenericAssistantBids(db: Db) {
+  const NAME = "archive-generic-bids-2026-12-08";
+  const [done] = rowsOf<{ name: string }>(await db.execute(sql`SELECT name FROM emailAssistantMaintenance WHERE name = ${NAME}`));
+  if (done) return { archived: [] as string[], skipped: true };
+  const rows = rowsOf<{ opportunityId: number; fromAddress: string | null; subject: string | null; body: string | null; opportunityNumber: string | null; title: string }>(
+    await db.execute(sql`
+      SELECT i.opportunityId, c.fromAddress, c.subject, c.body, o.opportunityNumber, o.title
+      FROM emailAssistantItems i
+      JOIN crmCommunications c ON c.id = i.communicationId
+      JOIN opportunities o ON o.id = i.opportunityId
+      WHERE i.bidCreated = true AND o.archivedAt IS NULL`),
+  );
+  const generic = rows.filter(r =>
+    isGenericBidInvite({ sender: addresses(r.fromAddress ?? "")[0] ?? "", subject: r.subject, body: r.body }));
+  const archived: string[] = [];
+  const failed: string[] = [];
+  if (generic.length) {
+    const caller = await systemCaller(await activeTeam(db));
+    for (const r of generic) {
+      try {
+        await caller.opportunities.archive({ id: Number(r.opportunityId), reason: "Created from a generic bid-board invitation, not a personal email (AI email assistant cleanup)." });
+        archived.push(r.opportunityNumber ?? r.title);
+      } catch (e) {
+        failed.push(`${r.opportunityNumber ?? r.title}: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+  }
+  const result = JSON.stringify({ archived, failed });
+  await db.execute(sql`INSERT IGNORE INTO emailAssistantMaintenance (name, result) VALUES (${NAME}, ${result})`);
+  console.info("[Email Assistant] generic bid cleanup:", result);
+  return { archived, failed, skipped: false };
 }
 
 // ─── One email ──────────────────────────────────────────────────────────────────
@@ -558,6 +791,10 @@ export async function processEmail(db: Db, comm: CommRow, settings: AssistantSet
   }
   if (await isOutreachSuppressed(db, sender).catch(() => false)) {
     return recordItem(db, comm, { status: "skipped", summary: "Sender is on the do-not-contact list." });
+  }
+  // Bid-board / mass invitations never become bids, tasks or drafts (Ana, Dec 8).
+  if (isGenericBidInvite({ sender, subject: comm.subject, body: comm.body })) {
+    return recordItem(db, comm, { status: "skipped", category: "bid_invitation", summary: "Generic bid-board invitation or reminder — not a personal request, no bid created." });
   }
 
   // Thread context (oldest → newest), plus the sender's open CRM work.
@@ -616,17 +853,21 @@ export async function processEmail(db: Db, comm: CommRow, settings: AssistantSet
   const answeredAfter = thread.some(m => m.direction === "outbound" && m.occurredAt > comm.occurredAt);
   let draftId: string | null = null;
   let error: string | null = null;
-  if (triage.needs_reply && triage.reply && !answeredAfter && comm.providerMessageId) {
-    try {
-      draftId = await createReplyDraft(comm.providerMessageId, triage.reply);
-    } catch (e) {
-      error = `Draft not saved: ${e instanceof Error ? e.message : String(e)}`;
-    }
+
+  // A "new bid" is only real when the email was written to us personally or comes
+  // from someone we are already talking to; otherwise treat it as a generic invite.
+  if (triage.category === "new_bid" && !triage.personal && !(await weAreTalking(db, sender, thread))) {
+    triage.category = "bid_invitation";
+    triage.new_bid = null;
+    triage.needs_reply = false;
+    triage.tasks = [];
+    triage.summary = `${triage.summary} (Generic invitation — no bid created.)`.slice(0, 600);
   }
 
   // Link or create the bid.
   let opportunityId: number | null = null;
   let bidCreated = false;
+  let datesRequested = false;
   if (triage.related_opportunity_number) {
     const hit = openOpps.find(o => o.number === triage.related_opportunity_number || String(o.id) === triage.related_opportunity_number);
     opportunityId = hit?.id ?? null;
@@ -641,9 +882,33 @@ export async function processEmail(db: Db, comm: CommRow, settings: AssistantSet
       } catch (e) {
         error = [error, `Bid not created: ${e instanceof Error ? e.message : String(e)}`].filter(Boolean).join(" | ");
       }
+      // Missing bid due / award / project start date → ask the contact once (Ana, Dec 8).
+      if (opportunityId) {
+        try {
+          const missing = await syncBidDates(db, opportunityId, triage.new_bid);
+          if (missing.length && !answeredAfter) {
+            const r = await requestMissingBidDates(db, comm, opportunityId, triage.new_bid, missing);
+            if (r.sent) {
+              datesRequested = true;
+              triage.needs_reply = false; // the request already answered them
+            }
+            if (r.note) triage.summary = `${triage.summary} (${r.note})`.slice(0, 600);
+          }
+        } catch (e) {
+          error = [error, e instanceof Error ? e.message : String(e)].filter(Boolean).join(" | ");
+        }
+      }
     } else {
       const existing = await findExistingBid(db, triage.new_bid.job_address);
       opportunityId = existing?.id ?? opportunityId;
+    }
+  }
+
+  if (triage.needs_reply && triage.reply && !answeredAfter && !datesRequested && comm.providerMessageId) {
+    try {
+      draftId = await createReplyDraft(comm.providerMessageId, triage.reply);
+    } catch (e) {
+      error = [error, `Draft not saved: ${e instanceof Error ? e.message : String(e)}`].filter(Boolean).join(" | ");
     }
   }
 
@@ -651,7 +916,7 @@ export async function processEmail(db: Db, comm: CommRow, settings: AssistantSet
     status: error ? "partial" : "done",
     category: triage.category,
     summary: triage.summary,
-    needsReply: triage.needs_reply && !answeredAfter,
+    needsReply: triage.needs_reply && !answeredAfter && !datesRequested,
     draftId,
     draftText: triage.reply,
     opportunityId,
@@ -700,6 +965,8 @@ export async function runEmailAssistant(opts: { force?: boolean } = {}) {
   if (!status.connected || status.accountEmail?.toLowerCase() !== CRM_MAILBOX) {
     throw new Error(`Gmail for ${CRM_MAILBOX} is not connected — reconnect Google in Integrations.`);
   }
+  await archiveGenericAssistantBids(db).catch(e =>
+    console.error("[Email Assistant] generic bid cleanup failed:", e instanceof Error ? e.message : e));
 
   const done = rowsOf<{ communicationId: number }>(
     // Only 'retry' rows come back; 'failed' is final (parked after MAX_ATTEMPTS).
