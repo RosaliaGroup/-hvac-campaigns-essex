@@ -24,7 +24,6 @@ import { getDb } from "../db";
 import { callLogs } from "../../drizzle/schema";
 import { sendEmail } from "../services/emailService";
 import { normalizePhone } from "../routers/customers";
-import { noteAutoDialCallEnded } from "../services/growth/leadAutoDial";
 
 const RECAP_INBOX = "sales@mechanicalenterprise.com";
 export const TRANSCRIPT_MARKER = "── Full transcript ──";
@@ -213,9 +212,6 @@ export async function handleEndOfCallReport(r: EndOfCallReport): Promise<EndOfCa
 
   if (row?.transcript?.includes(TRANSCRIPT_MARKER)) {
     console.info(`[VapiEndOfCall] duplicate report for call-log #${row.id} — ignored`);
-    await noteAutoDialCallEnded({ callId: r.callId, endedReason: r.endedReason }).catch((err) => {
-      console.error("[LeadAutoDial] end-of-call follow-up failed:", err instanceof Error ? err.message : "unknown");
-    });
     return { success: true, deduped: true, callLogId: row.id, emailed: false };
   }
 
@@ -266,8 +262,5 @@ export async function handleEndOfCallReport(r: EndOfCallReport): Promise<EndOfCa
     }
   }
   console.info(`[VapiEndOfCall] call-log #${callLogId} updated (matchedRecap=${!!row}) emailed=${emailed}`);
-  await noteAutoDialCallEnded({ callId: r.callId, endedReason: r.endedReason }).catch((err) => {
-    console.error("[LeadAutoDial] end-of-call follow-up failed:", err instanceof Error ? err.message : "unknown");
-  });
   return { success: true, deduped: false, callLogId, emailed };
 }

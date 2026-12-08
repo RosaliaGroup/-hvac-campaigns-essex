@@ -119,23 +119,9 @@ export const leadCaptures = mysqlTable("leadCaptures", {
   consentStatus: mysqlEnum("consentStatus", ["customer", "opt_in", "unknown"]).default("unknown").notNull(),
   /** Which lead-capture form version submitted this row (see TCPA_FORM_VERSION). Null for non-form inserts (e.g. Meta Lead Ads webhook). */
   formVersion: varchar("formVersion", { length: 32 }),
-  // Web-lead Jessica dial (migration 0086). Null on every row until the auto-dial
-  // flag places or skips a call, so turning the flag on does not redial history.
-  /** Vapi call id once a call is created. Presence means this lead was already dialed. */
-  vapiCallId: varchar("vapiCallId", { length: 64 }),
-  /** When the call was claimed or placed. */
-  dialedAt: timestamp("dialedAt"),
-  /** queued | dialing | placed | answered | no_answer | voicemail | failed | skipped */
-  dialStatus: varchar("dialStatus", { length: 32 }),
-  /** Why a lead was not dialed, or why the follow-up text stopped. */
-  dialSkipReason: varchar("dialSkipReason", { length: 64 }),
-  /** Set once the no-connect follow-up text is claimed, sent, or given up. */
-  smsFollowUpAt: timestamp("smsFollowUpAt"),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),
-}, table => ({
-  dialIdx: index("leadCaptures_dial_idx").on(table.dialStatus, table.smsFollowUpAt),
-}));
+});
 
 export type LeadCapture = typeof leadCaptures.$inferSelect;
 export type InsertLeadCapture = typeof leadCaptures.$inferInsert;
