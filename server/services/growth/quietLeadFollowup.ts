@@ -7,7 +7,7 @@
  *
  *   24 h after their last text → one follow-up text offering estimate times, plus a
  *                                bell/push + email for Ana and the lead marked "follow up"
- *   72 h after their last text → Jessica calls (calling hours, Mon–Sat 9–7)
+ *   72 h after their last text → Jessica calls (calling hours, 8 AM–9 PM ET daily)
  *
  * Nothing is sent when: they opted out, a person on our team texted after their last
  * message (Ana is handling it), they picked an estimate time / the lead is past

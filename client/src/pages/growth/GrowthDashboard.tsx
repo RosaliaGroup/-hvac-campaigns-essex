@@ -214,7 +214,7 @@ export default function GrowthDashboard() {
           </p>
           <div className="flex flex-wrap gap-3 mt-2 text-xs text-muted-foreground">
             <span className="flex items-center gap-1"><MessageSquare className="h-3.5 w-3.5" /> SMS/call cadence runs automatically</span>
-            <span className="flex items-center gap-1"><Phone className="h-3.5 w-3.5" /> 9am-7pm ET, Mon-Sat only</span>
+            <span className="flex items-center gap-1"><Phone className="h-3.5 w-3.5" /> 8am-9pm ET, every day</span>
             <span className="flex items-center gap-1"><Star className="h-3.5 w-3.5" /> Reviews asked 2h after job completion</span>
           </div>
         </div>
