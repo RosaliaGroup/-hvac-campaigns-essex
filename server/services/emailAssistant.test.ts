@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { addressKey, bidDatesRequestBody, isGenericBidInvite, matchTeamMember, missingBidDates, parseTriage, replyDraftMime } from "./emailAssistant";
+import { addressKey, bidDatesRequestBody, isGenericBidInvite, matchTeamMember, missingBidDates, parseTriage, replyDraftMime, sourceEmailOf } from "./emailAssistant";
 
 const team = [
   { id: 1, name: "Ana Haynes" },
@@ -136,5 +136,13 @@ describe("bid dates request", () => {
     expect(t?.new_bid?.bid_award_date).toBe("2027-01-10");
     expect(t?.new_bid?.project_start_date).toBe("bad");
     expect(parseTriage(`{"category":"other"}`)?.personal).toBe(true);
+  });
+});
+
+describe("sourceEmailOf", () => {
+  it("reads the source email line the assistant writes", () => {
+    expect(sourceEmailOf('Scope...\n\nSource email: "BID DATE REMINDER - Dyson" from ppac@mdsbuilders.com (sales@ inbox).'))
+      .toEqual({ subject: "BID DATE REMINDER - Dyson", from: "ppac@mdsbuilders.com" });
+    expect(sourceEmailOf("manual bid")).toBeNull();
   });
 });
