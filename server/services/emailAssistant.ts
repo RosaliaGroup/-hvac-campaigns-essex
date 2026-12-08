@@ -831,6 +831,70 @@ export async function repairOrphanAssistantBids(db: Db) {
   return { archived, renumbered, failed, skipped: false };
 }
 
+/**
+ * One-time (Ana, Dec 8): Asaf Yogev's Dec 7 reply (TAY Investments, 212-230 Culver
+ * Ave, Dropbox drawings) was treated as a follow-up, so no bid was made. Create it
+ * from that email and ask Asaf once for the bid due / award / project start dates.
+ */
+export async function createCulverAveBid(db: Db) {
+  const NAME = "culver-ave-bid-2026-12-08";
+  const [done] = rowsOf<{ name: string }>(await db.execute(sql`SELECT name FROM emailAssistantMaintenance WHERE name = ${NAME}`));
+  if (done) return { skipped: true };
+  const finish = async (result: Record<string, unknown>) => {
+    const text = JSON.stringify(result);
+    await db.execute(sql`INSERT IGNORE INTO emailAssistantMaintenance (name, result) VALUES (${NAME}, ${text})`);
+    console.info("[Email Assistant] Culver Ave bid:", text);
+    return result;
+  };
+  const [comm] = await db.select().from(crmCommunications)
+    .where(and(
+      eq(crmCommunications.direction, "inbound"),
+      eq(crmCommunications.provider, "gmail"),
+      like(crmCommunications.fromAddress, "%asaf@tayinvestments.com%"),
+      like(crmCommunications.subject, "%Culver%"),
+    ))
+    .orderBy(desc(crmCommunications.occurredAt)).limit(1);
+  if (!comm) return finish({ error: "Asaf's Culver Ave email is not in the CRM" });
+  const [existing] = await db.select({ id: opportunities.id, number: opportunities.opportunityNumber })
+    .from(opportunities)
+    .where(and(like(opportunities.title, "%Culver%"), isNull(opportunities.archivedAt)))
+    .limit(1);
+  const dropbox = (comm.body ?? "").match(/https:\/\/www\.dropbox\.com\/\S+/)?.[0]?.replace(/[)>\].,]+$/, "") ?? null;
+  const bid: NonNullable<Triage["new_bid"]> = {
+    record_type: "commercial",
+    job_address: "212-230 Culver Ave, Jersey City, NJ",
+    end_client: "TAY Investments - West Side rental project",
+    client_company: "TAY Investments Inc",
+    contact_name: "Asaf Yogev",
+    contact_phone: "+1 201-561-1566",
+    bid_due_date: null,
+    bid_award_date: null,
+    project_start_date: null,
+    project_categories: ["multifamily"],
+    description: [
+      "West Side rental project (TAY Jersey City Planning Board filing). HVAC proposal requested by Asaf Yogev, Head of Construction, TAY Investments Inc (asaf@tayinvestments.com, +1 201-561-1566, 171 Main St, Suite 203, Hackensack, NJ 07601). Yuval Shram and Bert cc'd.",
+      dropbox ? `Drawings (Dropbox): ${dropbox}` : "Drawings: Dropbox link in Asaf's Dec 7 email.",
+    ].join("\n\n"),
+  };
+  const team = await activeTeam(db);
+  let opportunityId = existing?.id ?? null;
+  let note = existing ? `Already on the board as ${existing.number ?? existing.id}` : "";
+  if (!opportunityId) {
+    const r = await createBidFromEmail(db, team, comm, bid);
+    opportunityId = r.opportunityId;
+    note = r.note;
+  }
+  let dates: string | null = null;
+  try {
+    const missing = await syncBidDates(db, opportunityId, bid);
+    const r = await requestMissingBidDates(db, comm, opportunityId, bid, missing);
+    dates = r.note;
+  } catch (e) {
+    dates = e instanceof Error ? e.message : String(e);
+  }
+  return finish({ opportunityId, note, dates });
+}
+
 // ─── One email ──────────────────────────────────────────────────────────────────
 type CommRow = typeof crmCommunications.$inferSelect;
 
@@ -1043,6 +1107,8 @@ export async function runEmailAssistant(opts: { force?: boolean } = {}) {
     console.error("[Email Assistant] generic bid cleanup failed:", e instanceof Error ? e.message : e));
   await repairOrphanAssistantBids(db).catch(e =>
     console.error("[Email Assistant] orphan bid repair failed:", e instanceof Error ? e.message : e));
+  await createCulverAveBid(db).catch(e =>
+    console.error("[Email Assistant] Culver Ave bid failed:", e instanceof Error ? e.message : e));
 
   const done = rowsOf<{ communicationId: number }>(
     // Only 'retry' rows come back; 'failed' is final (parked after MAX_ATTEMPTS).
