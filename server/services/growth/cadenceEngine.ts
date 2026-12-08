@@ -19,15 +19,12 @@ import { getDb } from "../../db";
 import { growthCadences, growthCadenceTasks, type InsertGrowthCadenceTask } from "../../../drizzle/schema";
 import { buildCadenceSteps, normalizeLeadNeed, isB2bNeed, needDisplayLabel, NURTURE_DAY, type LeadNeed, type CadenceKind } from "../../../shared/growthCadencePlan";
 import { isWithinCallingHours } from "../../../shared/callingHours";
-import { isWithinAutoDialHours } from "../../../shared/autoDialHours";
-import { isAutoDialEnabled, nextCallFailureState } from "../../../shared/leadAutoDial";
 import type { ConsentStatus } from "../../../shared/growthConsent";
 import type { UnifiedLead, CadenceSourceTable } from "../../../shared/growthLead";
 import { displayFirstName } from "../../../shared/growthLead";
 import { wasContactedInLast30Days } from "./touchLedger";
 import { sendGrowthSms } from "./sms";
 import { makeGrowthOutboundCall } from "./outboundCall";
-import { deliverUnconnectedFollowUps, refreshStuckAutoDials } from "./leadAutoDial";
 import { sendGrowthEmail } from "./email";
 import { checkGrowthCircuitBreaker } from "./circuitBreaker";
 
@@ -92,13 +89,9 @@ export async function enrollLeadCadence(
 
   const smsOn = growthSmsEnabled();
   const callsOn = growthCallsEnabled();
-  // Web leads use the narrower Mon–Fri 9–6 / Sat 9–2 window only after the
-  // auto-dial flag is on. Otherwise calls use the 8 AM–9 PM daily window.
-  const webLeadWindow = (args.kind ?? "form") !== "missed_call" && isAutoDialEnabled();
-  const inCallWindow = webLeadWindow ? isWithinAutoDialHours(now) : isWithinCallingHours(now);
   const steps = buildCadenceSteps({
     firstName: displayFirstName(args.lead), need, now, kind: args.kind ?? "form",
-    hasEmail: !!args.lead.email, callNow: callsOn && inCallWindow,
+    hasEmail: !!args.lead.email, callNow: callsOn && isWithinCallingHours(now),
   });
   const taskRows: InsertGrowthCadenceTask[] = steps.map((s) => {
     const enabled = s.channel === "sms" ? smsOn : s.channel === "call" ? callsOn : true;
@@ -186,17 +179,6 @@ async function applyDispatchResult(
     return;
   }
   if (result.outcome === "failed") {
-    if (task.channel === "call") {
-      // One retry, then park. Leaving the task "open" re-dialed every 60 seconds.
-      // No email is sent from this path.
-      const next = nextCallFailureState(task.lastError, result.error, new Date());
-      await db.update(growthCadenceTasks).set(
-        next.status === "held"
-          ? { status: "held", dueAt: next.dueAt, lastError: next.lastError }
-          : { status: "failed", lastError: next.lastError },
-      ).where(eq(growthCadenceTasks.id, task.id));
-      return;
-    }
     await db.update(growthCadenceTasks).set({ lastError: result.error.slice(0, 500) }).where(eq(growthCadenceTasks.id, task.id));
     return;
   }
@@ -218,8 +200,7 @@ async function applyDispatchResult(
       .where(and(eq(growthCadenceTasks.cadenceId, cadence.id), inArray(growthCadenceTasks.channel, ["sms", "call"]), inArray(growthCadenceTasks.status, ["open", "gated", "held"])));
     return;
   }
-  const stopCadenceReasons = new Set(["opted_out", "invalid_phone", "do_not_call", "test_or_spam", "company_number", "national_dnc"]);
-  if (result.terminal && stopCadenceReasons.has(result.reason)) {
+  if (result.terminal && (result.reason === "opted_out" || result.reason === "invalid_phone")) {
     await stopCadence(db, cadence.id, `Stopped: ${result.reason}`);
   }
 }
@@ -359,15 +340,6 @@ export function startGrowthCadencePoller(): void {
       const result = await processDueCadenceTasks(db);
       if (result.dispatched > 0 || result.nurtured > 0) {
         console.log(`[growth] cadence poll: dispatched=${result.dispatched} nurtured=${result.nurtured}`);
-      }
-      if (isAutoDialEnabled()) {
-        try {
-          await refreshStuckAutoDials(db);
-          const texted = await deliverUnconnectedFollowUps(db);
-          if (texted > 0) console.info(`[LeadAutoDial] follow-up texts sent: ${texted}`);
-        } catch (err) {
-          console.warn("[LeadAutoDial] follow-up sweep failed:", err instanceof Error ? err.message : "unknown");
-        }
       }
     } catch (e) {
       const err = e as Error & { cause?: { code?: string; errno?: number; sqlState?: string } };
