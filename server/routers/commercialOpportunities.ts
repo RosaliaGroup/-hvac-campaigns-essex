@@ -14,7 +14,7 @@
 import { z } from "zod";
 import { notify } from "./notifications";
 import { TRPCError } from "@trpc/server";
-import { and, asc, desc, eq, inArray, gt, lt, like, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, inArray, gt, isNull, lt, like, or, sql } from "drizzle-orm";
 import { protectedProcedure, adminProcedure, router } from "../_core/trpc";
 import type { TrpcContext } from "../_core/context";
 import { getDb } from "../db";
@@ -1300,6 +1300,8 @@ export const commercialOpportunitiesRouter = router({
       input.recordType === "residential"
         ? inArray(opportunities.recordType, ["residential", "qbo_residential"] as never[])
         : eq(opportunities.recordType, input.recordType as never),
+      // Archived (deleted) bids never show on the board (Ana, Dec 8).
+      isNull(opportunities.archivedAt),
     ];
     if (input.stageId?.length) conds.push(inArray(opportunities.stageId, input.stageId));
     if (input.opportunityType?.length) conds.push(inArray(opportunities.opportunityType, input.opportunityType as never[]));
