@@ -25,7 +25,6 @@ function fmt(d: Date | string | null | undefined): string {
 
 const COMING_SOON = [
   { name: "Stripe", desc: "Payments & payment links", icon: CreditCard },
-  { name: "Gmail", desc: "Send & sync email", icon: Mail },
   { name: "Telnyx", desc: "SMS & voice (connected via env)", icon: MessageSquare },
   { name: "Vapi", desc: "AI voice receptionist", icon: Bot },
   { name: "Zapier", desc: "Automation webhooks", icon: Zap },
@@ -171,7 +170,7 @@ export default function Integrations() {
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-2">
             <CardTitle className="flex items-center gap-2 text-[#1e3a5f]">
-              <CalendarClock className="h-5 w-5" /> Google Calendar
+              <CalendarClock className="h-5 w-5" /> Google — Calendar, Gmail &amp; Drive
             </CardTitle>
             {gcal?.connected
               ? <Badge className="bg-green-100 text-green-700"><CheckCircle2 className="h-3 w-3 mr-1" /> Connected</Badge>
@@ -179,8 +178,8 @@ export default function Integrations() {
           </CardHeader>
           <CardContent className="space-y-4">
             <p className="text-sm text-muted-foreground">
-              When connected, new appointments create a Google Calendar event and Google emails the invites to
-              attendees. When not connected, attendees still receive an .ics email invite.
+              One Google sign-in for sales@: appointments go on Google Calendar (with invites), the CRM syncs and
+              sends email from Gmail, and the AI email assistant files bid drawings into Drive and tidies the inbox.
             </p>
             {!gcal?.configured && (
               <div className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
@@ -196,15 +195,44 @@ export default function Integrations() {
                 <Meta label="Last sync" value={fmt(gcal?.lastSyncAt)} />
               </div>
             )}
+            {gcal?.connected && gcal.permissions && (
+              <div className="space-y-2">
+                <div className="flex flex-wrap gap-2">
+                  {([
+                    ["Calendar", gcal.permissions.calendar],
+                    ["Gmail — read & sync", gcal.permissions.gmailRead],
+                    ["Gmail — send & drafts", gcal.permissions.gmailSend],
+                    ["Gmail — labels & cleanup", gcal.permissions.gmailOrganize],
+                    ["Google Drive — file drawings", gcal.permissions.drive],
+                  ] as const).map(([label, ok]) => (
+                    <Badge key={label} variant="secondary" className={ok ? "bg-green-100 text-green-700" : "bg-amber-50 text-amber-700"}>
+                      {ok ? <CheckCircle2 className="h-3 w-3 mr-1" /> : <XCircle className="h-3 w-3 mr-1" />} {label}
+                    </Badge>
+                  ))}
+                </div>
+                {!(gcal.permissions.gmailRead && gcal.permissions.gmailSend && gcal.permissions.gmailOrganize && gcal.permissions.drive) && (
+                  <div className="text-sm text-amber-700 bg-amber-50 border border-amber-200 rounded-md px-3 py-2">
+                    Email and Drive aren't fully connected. Click <b>Connect Gmail &amp; Drive</b>, sign in as {gcal.googleAccountEmail ?? "sales@"} and
+                    allow every permission Google lists — the AI email assistant needs them to file drawings in Drive and tidy the inbox.
+                  </div>
+                )}
+              </div>
+            )}
             {gcal?.lastError && <p className="text-sm text-red-600">{gcal.lastError}</p>}
             <div className="flex flex-wrap gap-2">
               {!gcal?.connected ? (
                 <Button onClick={() => gcalConnect.mutate()} disabled={!isAdmin || !gcal?.configured || gcalConnect.isPending}>
                   {gcalConnect.isPending ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Plug className="h-4 w-4 mr-1" />}
-                  Connect Google Calendar
+                  Connect Google (Calendar, Gmail &amp; Drive)
                 </Button>
               ) : (
                 <>
+                  {gcal.permissions && !(gcal.permissions.gmailRead && gcal.permissions.gmailSend && gcal.permissions.gmailOrganize && gcal.permissions.drive) && (
+                    <Button onClick={() => gcalConnect.mutate()} disabled={!isAdmin || gcalConnect.isPending}>
+                      {gcalConnect.isPending ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Mail className="h-4 w-4 mr-1" />}
+                      Connect Gmail &amp; Drive
+                    </Button>
+                  )}
                   <Button variant="outline" onClick={() => gcalConnect.mutate()} disabled={!isAdmin || gcalConnect.isPending}>
                     <RefreshCw className="h-4 w-4 mr-1" /> Reconnect
                   </Button>

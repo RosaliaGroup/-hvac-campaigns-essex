@@ -271,6 +271,29 @@ export interface GoogleStatus {
   lastSyncAt?: Date | null;
   status?: "connected" | "expired" | "revoked" | "error" | null;
   lastError?: string | null;
+  /** Which features the stored grant allows (Gmail, Drive…); missing ones need a reconnect. */
+  permissions?: GooglePermissions;
+}
+
+export type GooglePermissions = {
+  calendar: boolean;
+  gmailRead: boolean;
+  gmailSend: boolean;
+  gmailOrganize: boolean;
+  drive: boolean;
+};
+
+/** Read the granted scope string into per-feature flags (Ana, Dec 8: show Gmail + Drive). */
+export function googlePermissions(scope: string | null | undefined): GooglePermissions {
+  const granted = new Set((scope ?? "").split(/\s+/).filter(Boolean));
+  const has = (s: string) => granted.has(`https://www.googleapis.com/auth/${s}`);
+  return {
+    calendar: has("calendar.events"),
+    gmailRead: has("gmail.readonly") || has("gmail.modify"),
+    gmailSend: has("gmail.send") || has("gmail.compose"),
+    gmailOrganize: has("gmail.modify"),
+    drive: has("drive"),
+  };
 }
 
 // ── Provider ────────────────────────────────────────────────────────────────
@@ -322,6 +345,7 @@ export class GoogleCalendarProvider {
       lastSyncAt: conn.lastSyncAt,
       status: conn.status,
       lastError: conn.lastError,
+      permissions: googlePermissions(conn.scope),
     };
   }
 
