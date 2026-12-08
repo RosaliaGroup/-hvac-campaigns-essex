@@ -146,3 +146,15 @@ describe("sourceEmailOf", () => {
     expect(sourceEmailOf("manual bid")).toBeNull();
   });
 });
+
+describe("new bid chips", () => {
+  it("reads project type, priority and strategic flags, dropping bad values", () => {
+    const t = parseTriage(`{"category":"new_bid","new_bid":{"job_address":"212-230 Culver Ave, Jersey City, NJ","opportunity_type":"new_construction","priority_score":7,"strategic_lead":true,"strategic_project":true}}`);
+    expect(t?.new_bid?.opportunity_type).toBe("new_construction");
+    expect(t?.new_bid?.priority_score).toBe(7);
+    expect(t?.new_bid?.strategic_lead).toBe(true);
+    const bad = parseTriage(`{"category":"new_bid","new_bid":{"job_address":"1 Main St, Newark","opportunity_type":"mansion","priority_score":8}}`);
+    expect(bad?.new_bid?.opportunity_type).toBeNull();
+    expect(bad?.new_bid?.priority_score).toBeNull();
+  });
+});

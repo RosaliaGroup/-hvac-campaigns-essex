@@ -36,6 +36,10 @@ export default function EmailAssistant() {
   const setTaskStatus = trpc.emailAssistant.setTaskStatus.useMutation({ onSuccess: refresh, onError: e => setNotice(e.message) });
   const reassign = trpc.emailAssistant.reassignTask.useMutation({ onSuccess: () => { setNotice("Task reassigned."); refresh(); }, onError: e => setNotice(e.message) });
   const update = trpc.emailAssistant.updateSettings.useMutation({ onSuccess: refresh, onError: e => setNotice(e.message) });
+  const cleanInbox = trpc.emailAssistant.cleanInbox.useMutation({
+    onSuccess: () => setNotice("Cleaning the inbox… promotions, social and forum mail are being archived (labeled AI/Archived). Nothing is deleted."),
+    onError: e => setNotice(e.message),
+  });
   const runNow = trpc.emailAssistant.runNow.useMutation({
     onSuccess: () => { setNotice("Reading new email now… results appear here in a minute or two."); setTimeout(refresh, 45_000); setTimeout(refresh, 120_000); },
     onError: e => setNotice(e.message),
@@ -48,10 +52,14 @@ export default function EmailAssistant() {
         <div>
           <h1 className="text-2xl font-semibold flex items-center gap-2"><Bot className="h-6 w-6" />AI Email Assistant</h1>
           <p className="text-sm text-slate-600">
-            Reads new mail in sales@ every 10 minutes, saves reply drafts in Gmail, creates tasks for the team and puts new bids on the Bid Board. It never sends email.
+            Reads new mail in sales@ every 10 minutes: saves reply drafts in Gmail with a task to review them, creates tasks for the team, puts new bids on the Bid Board, files drawings in Drive and cleans the inbox. It never sends or deletes email.
           </p>
         </div>
         <div className="flex flex-wrap gap-2">
+          <Button variant="outline" disabled={cleanInbox.isPending || !settings.data?.canCleanInbox}
+            onClick={() => { if (window.confirm("Archive everything in the Promotions, Social and Forums tabs of the sales@ inbox? Starred and important mail stays. Nothing is deleted.")) cleanInbox.mutate(); }}>
+            Clean inbox now
+          </Button>
           <Button variant="outline" disabled={runNow.isPending} onClick={() => runNow.mutate()}>
             <RefreshCw className="h-4 w-4 mr-2" />Check email now
           </Button>
@@ -73,6 +81,17 @@ export default function EmailAssistant() {
             <input type="checkbox" checked={s.autoCreateBids} onChange={e => update.mutate({ autoCreateBids: e.target.checked })} />
             Create new bids automatically
           </label>
+        </section>
+      )}
+
+      {s && (!s.canFileDrive || !s.canCleanInbox) && (
+        <section role="alert" className="rounded-lg border border-amber-300 bg-amber-50 p-4 text-sm text-amber-950">
+          <p className="font-semibold">One step left: reconnect Google</p>
+          <p>
+            To save drawings in Drive{!s.canCleanInbox ? " and clean the inbox" : ""}, open{" "}
+            <Link href="/settings/integrations" className="underline font-medium">Settings → Integrations</Link>, disconnect Google and connect it again as {""}
+            <strong>sales@mechanicalenterprise.com</strong>, and approve the new Drive and Gmail permissions. Drafts and tasks keep working meanwhile.
+          </p>
         </section>
       )}
 
@@ -168,6 +187,8 @@ export default function EmailAssistant() {
               <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600 items-center">
                 {i.draftId ? <span className="text-green-700 inline-flex items-center"><Sparkles className="h-3 w-3 mr-1" />Reply draft saved in Gmail</span> : i.needsReply ? <span className="text-amber-700">Needs reply (no draft)</span> : <span>No reply needed</span>}
                 <span>{Number(i.taskCount ?? 0)} task(s)</span>
+                {i.archived ? <span>Archived (out of the inbox)</span> : null}
+                {i.driveFolderUrl ? <a href={String(i.driveFolderUrl)} target="_blank" rel="noreferrer" className="text-blue-700 hover:underline inline-flex items-center">Drive folder<ExternalLink className="h-3 w-3 ml-1" /></a> : null}
                 {i.opportunityId ? (
                   <Link href={`/opportunities/${String(i.opportunityId)}`} className="text-blue-700 hover:underline">
                     {i.bidCreated ? "Bid created: " : "Bid: "}{String(i.opportunityNumber ?? i.opportunityId)}
