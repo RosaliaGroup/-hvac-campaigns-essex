@@ -1,5 +1,6 @@
 import { describe, it, expect } from "vitest";
 import {
+  googlePermissions,
   mapToGoogleEvent,
   parseTokenResponse,
   buildAuthorizeUrl,
@@ -182,5 +183,14 @@ describe("getGoogleConfig", () => {
     expect(cfg).toHaveProperty("clientId");
     expect(cfg).toHaveProperty("clientSecret");
     expect(cfg).toHaveProperty("redirectUri");
+  });
+});
+
+describe("googlePermissions", () => {
+  it("reports which Google features the grant allows", () => {
+    const base = "openid email https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/gmail.readonly https://www.googleapis.com/auth/gmail.send";
+    expect(googlePermissions(base)).toEqual({ calendar: true, gmailRead: true, gmailSend: true, gmailOrganize: false, drive: false });
+    expect(googlePermissions(`${base} https://www.googleapis.com/auth/gmail.modify https://www.googleapis.com/auth/drive`).drive).toBe(true);
+    expect(googlePermissions(null).calendar).toBe(false);
   });
 });
