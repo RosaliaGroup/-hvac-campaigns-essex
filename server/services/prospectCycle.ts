@@ -25,6 +25,14 @@ import { GmailIncompleteError, GmailStopError, type ProspectMailbox, type Thread
 import { CRM_MAILBOX } from "./gmailCrm";
 
 export const INTRO_SUBJECT = "HVAC service partnership — Mechanical Enterprise";
+/**
+ * CAN-SPAM postal address line for cold outreach, from Railway OUTREACH_MAILING_ADDRESS.
+ * Unset (the default) leaves every email exactly as before; no address is ever invented.
+ */
+export function withMailingAddress(body: string, address = process.env.OUTREACH_MAILING_ADDRESS?.trim()): string {
+  if (!address || body.includes(address)) return body;
+  return `${body}\nMechanical Enterprise LLC · ${address}`;
+}
 const DAY = 86_400_000;
 /** Keep this many researched prospects waiting: about half are stopped by safety checks, so 20 feeds 10 introductions. */
 export const QUEUE_TARGET = 20;
@@ -261,7 +269,7 @@ export async function runCycle(
         if (!(await store.update(row.id, { state: "email_sending", lastError: null }, prevState))) continue;
         const step = row.touchCount; // 1..4
         const subject = replySubject(state.originalSubject || INTRO_SUBJECT);
-        const body = followUpBody(row, step);
+        const body = withMailingAddress(followUpBody(row, step));
         let sent;
         try {
           sent = await mailbox.send({ to: row.email, subject, body, threadId: row.threadId, inReplyTo: state.lastMessageIdHeader });
@@ -329,7 +337,7 @@ export async function runCycle(
           if (!(await store.update(row.id, { state: "email_sending", externalContactId: contactId, leadId, lastError: null }, "queued"))) continue;
           let sent;
           try {
-            sent = await mailbox.send({ to: row.email, subject: INTRO_SUBJECT, body: row.emailBody });
+            sent = await mailbox.send({ to: row.email, subject: INTRO_SUBJECT, body: withMailingAddress(row.emailBody) });
           } catch (e) {
             if (e instanceof GmailStopError) await store.update(row.id, { state: "queued", lastError: e.message }, "email_sending");
             throw e;
