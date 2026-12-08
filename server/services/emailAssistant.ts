@@ -227,6 +227,11 @@ export const triageSchema = z.object({
       bid_due_date: nullableText(10),
       bid_award_date: nullableText(10),
       project_start_date: nullableText(10),
+      opportunity_type: z.enum(["commercial", "residential", "public_work", "decarbonization", "direct_replacement",
+        "new_construction", "service_contract", "preventive_maintenance", "other"]).nullish().catch(null),
+      priority_score: z.union([z.literal(10), z.literal(7), z.literal(5), z.literal(3), z.literal(1)]).nullish().catch(null),
+      strategic_lead: z.boolean().nullish().catch(null),
+      strategic_project: z.boolean().nullish().catch(null),
       project_categories: z.array(z.string()).catch([]).transform(list =>
         list.filter((k): k is (typeof PROJECT_CATEGORY_KEYS)[number] =>
           (PROJECT_CATEGORY_KEYS as readonly string[]).includes(k)).slice(0, 4)),
@@ -279,7 +284,7 @@ personal: true when a real person wrote this email specifically to Mechanical En
 
 Tasks (0-3, only real work, none for spam/automated/bid_invitation; do NOT add a "reply to this email" task — a review-and-send task is added automatically whenever you write a reply): each with a short action title starting with a verb that names the client or address, details with the key facts, assignee, due_in_days (0 = today; bid prep due a few days before the bid due date), priority.
 
-New bid: when category is new_bid, fill new_bid with record_type, job_address (street, city, state as written), end_client (store/tenant/owner name), client_company (the company asking us to bid, e.g. the GC), contact_name, contact_phone (from the signature), bid_due_date, bid_award_date (when the job will be awarded), project_start_date (when construction/our work starts) — each YYYY-MM-DD taken from the thread, or null if not stated (never guess), project_categories (from: ${PROJECT_CATEGORY_KEYS.join(", ")}; include "commercial" or "residential"), description (what is being built, which sheets are mechanical, site notes, attachments/links mentioned). Otherwise new_bid = null.
+New bid: when category is new_bid, fill new_bid with record_type, job_address (street, city, state as written), end_client (store/tenant/owner name), client_company (the company asking us to bid, e.g. the GC), contact_name, contact_phone (from the signature), bid_due_date, bid_award_date (when the job will be awarded), project_start_date (when construction/our work starts) — each YYYY-MM-DD taken from the thread, or null if not stated (never guess), project_categories (from: ${PROJECT_CATEGORY_KEYS.join(", ")}; include "commercial" or "residential"), opportunity_type (one of: new_construction, direct_replacement, public_work, decarbonization, service_contract, preventive_maintenance, commercial, residential, other — new_construction for new buildings/fit-outs/tenant build-outs, direct_replacement for swapping existing equipment, public_work for government/school/municipal jobs), priority_score (10 = strong fit: commercial HVAC in NJ/NY with drawings and a due date, from a GC or owner we already know or a sizable project; 7 = good fit with drawings from a new GC; 5 = scope but no drawings yet, or an average fit; 3 = weak fit, small, far, or very little information; 1 = long shot), strategic_lead (true when the sender's company can bring repeat work: a developer, property owner/manager with several buildings, or a GC we already bid for), strategic_project (true for a large or high-visibility job: multi-unit residential buildings, hospitals, schools, public work, flagship brands, or likely over $250,000), description (what is being built, which sheets are mechanical, site notes, attachments/links mentioned). Otherwise new_bid = null.
 
 related_opportunity_number: a CRM bid/opportunity number from the context list that this email is clearly about, else null.
 job_address: the street address of the specific job/project this email is about (for bids, COIs/insurance for a job, contracts, invoices, submittals, site photos), as written, else null.
@@ -595,6 +600,11 @@ async function createBidFromEmail(
     recordType: bid.record_type,
     propertyId: propertyId ?? undefined,
     projectCategories: categories,
+    opportunityType: bid.opportunity_type ?? undefined,
+    priorityScore: bid.priority_score ?? undefined,
+    isStrategicLead: bid.strategic_lead ?? undefined,
+    isStrategicProject: bid.strategic_project ?? undefined,
+    primaryContactId: customerId,
     isBid: true,
     source: "email-assistant",
     memberIds: assignee ? [assignee.id] : undefined,
@@ -604,6 +614,14 @@ async function createBidFromEmail(
     expectedCloseAt: awardDate ? new Date(`${awardDate}T12:00:00Z`) : null,
     communicationPlatform: "email",
   } as never);
+  // Tag Daniel on commercial bids so the mention reaches him (CRM bell only, no email).
+  if (bid.record_type === "commercial" && assignee && matchTeamMember([assignee], "Daniel Perez")) {
+    const due = bid.bid_due_date && /^\d{4}-\d{2}-\d{2}$/.test(bid.bid_due_date) ? `due ${bid.bid_due_date}` : "no due date yet (requested from the contact)";
+    await caller.opportunities.commercial.comments.create({
+      opportunityId: res.id,
+      body: `@${assignee.name} New bid from email: ${title}, ${due}. From ${bid.contact_name ?? comm.fromAddress ?? "the client"}${bid.client_company ? ` (${bid.client_company})` : ""}. Drawings/links are under Documents.`.slice(0, 5000),
+    }).catch(e => console.warn("[Email Assistant] mention not posted:", e instanceof Error ? e.message : e));
+  }
   return { opportunityId: res.id, created: true, note: `Created ${res.opportunityNumber}` };
 }
 
@@ -904,6 +922,63 @@ export async function createCulverAveBid(db: Db) {
     dates = e instanceof Error ? e.message : String(e);
   }
   return finish({ opportunityId, note, dates });
+}
+
+/**
+ * One-time (Ana, Dec 8): finish ME-BID-2219 (212-230 Culver Ave, TAY Investments)
+ * like any new bid now is — chips, @Daniel, and the Dropbox drawings into Drive.
+ */
+export async function finishCulverAveBid(db: Db) {
+  const NAME = "finish-bid-2219-2026-12-08";
+  const [done] = rowsOf<{ name: string }>(await db.execute(sql`SELECT name FROM emailAssistantMaintenance WHERE name = ${NAME}`));
+  if (done) return;
+  const notes: string[] = [];
+  const [opp] = await db.select({ id: opportunities.id, customerId: opportunities.customerId, priorityScore: opportunities.priorityScore })
+    .from(opportunities).where(eq(opportunities.opportunityNumber, "ME-BID-2219")).limit(1);
+  if (!opp) notes.push("ME-BID-2219 not found");
+  else {
+    // Multi-unit rental building from a developer, drawings in hand, no due date yet → P7, strategic.
+    if (opp.priorityScore == null) {
+      await db.update(opportunities).set({
+        opportunityType: "new_construction" as never, priorityScore: 7, isStrategicLead: true, isStrategicProject: true,
+        primaryContactId: opp.customerId,
+      } as never).where(eq(opportunities.id, opp.id));
+      notes.push("chips set: New Construction, P7, strategic lead + project");
+    }
+    const team = await activeTeam(db);
+    const daniel = matchTeamMember(team, "Daniel Perez");
+    const TAG = "tag-daniel-2219-2026-12-08";
+    const [tagged] = rowsOf<{ name: string }>(await db.execute(sql`SELECT name FROM emailAssistantMaintenance WHERE name = ${TAG}`));
+    if (daniel && !tagged) {
+      await db.execute(sql`INSERT IGNORE INTO emailAssistantMaintenance (name, result) VALUES (${TAG}, 'tagged')`);
+      const caller = await systemCaller(team);
+      await caller.opportunities.commercial.comments.create({
+        opportunityId: opp.id,
+        body: `@${daniel.name} New bid: 212-230 Culver Ave, Jersey City - TAY Investments (West Side rental project). Drawings from Asaf Yogev (Dropbox) are under Documents and in the job's Drive folder. Bid due / award / start dates requested from Asaf on Dec 8.`,
+      }).then(() => notes.push("Daniel tagged")).catch(e => notes.push(`tag failed: ${e instanceof Error ? e.message : e}`));
+    }
+    const [comm] = await db.select().from(crmCommunications)
+      .where(and(eq(crmCommunications.direction, "inbound"), like(crmCommunications.fromAddress, "%asaf@tayinvestments.com%"), like(crmCommunications.subject, "%Culver%")))
+      .orderBy(desc(crmCommunications.occurredAt)).limit(1);
+    if (comm) {
+      try {
+        const filing = await fileDocuments(db, team, comm, [comm], {
+          opportunityId: opp.id, customerId: opp.customerId, newlyCreated: true,
+          jobAddressHint: "212-230 Culver Ave, Jersey City, NJ", category: "new_bid",
+        });
+        notes.push(filing
+          ? `Drive: ${filing.uploaded.length} file(s) saved, ${filing.alreadyThere.length} already there, ${filing.linked} link(s) on the bid${filing.skipped.length ? `, skipped: ${filing.skipped.join(", ")}` : ""}${filing.folderUrl ? `, folder ${filing.folderUrl}` : ""}`
+          : "Drive: not connected (reconnect Google with Drive permission)");
+      } catch (e) {
+        notes.push(`Drive filing failed: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+  }
+  // Only mark done once Drive actually ran, so reconnecting Google later still files the drawings.
+  const result = notes.join("; ");
+  if (!/Drive: not connected/.test(result))
+    await db.execute(sql`INSERT IGNORE INTO emailAssistantMaintenance (name, result) VALUES (${NAME}, ${result})`);
+  console.info("[Email Assistant] ME-BID-2219 finish:", result);
 }
 
 /** One-time (Ana, Dec 8): reserve ME-BID-2219 (Culver Ave) in QuickBooks. */
@@ -1260,6 +1335,8 @@ export async function runEmailAssistant(opts: { force?: boolean } = {}) {
     console.error("[Email Assistant] Culver Ave bid failed:", e instanceof Error ? e.message : e));
   await reserveCulverAveNumber(db).catch(e =>
     console.error("[Email Assistant] ME-BID-2219 reserve failed:", e instanceof Error ? e.message : e));
+  await finishCulverAveBid(db).catch(e =>
+    console.error("[Email Assistant] ME-BID-2219 finish failed:", e instanceof Error ? e.message : e));
 
   const done = rowsOf<{ communicationId: number }>(
     // Only 'retry' rows come back; 'failed' is final (parked after MAX_ATTEMPTS).

@@ -11,10 +11,13 @@
  *
  * Existing client and job folders (often made by Dan the same day) are reused,
  * and a file already in the job folder (same name or same size) is not uploaded
- * again. Links to OneDrive/Dropbox/WeTransfer/Drive in the email are linked on the
- * bid as-is (never downloaded). Needs the Drive scope on the CRM Google connection.
+ * again. Shared Dropbox and OneDrive/SharePoint drawing links are downloaded
+ * (zipped folders unpacked) and filed the same way (Ana, Dec 8); a link that needs
+ * a sign-in, or any other host, is linked on the bid as-is. Needs the Drive scope
+ * on the CRM Google connection.
  */
 import { eq } from "drizzle-orm";
+import { unzipSync } from "fflate";
 import { opportunityDocuments } from "../../drizzle/schema";
 import { googleCalendarProvider } from "../integrations/google/calendar";
 import type { getDb } from "../db";
@@ -214,6 +217,78 @@ async function attachmentBytes(a: Attachment) {
   return Buffer.from(String(r.data ?? ""), "base64url");
 }
 
+
+// ─── Shared-link downloads (Dropbox, OneDrive/SharePoint) ─────────────────────────
+const MAX_LINK_BYTES = 100 * 1024 * 1024;
+const DRAWING_EXT = /\.(pdf|dwg|dxf|rvt|zip|xlsx?|docx?|png|jpe?g)$/i;
+export type DownloadedFile = { filename: string; mimeType: string; size: number; data: Buffer; source: string };
+
+/** Direct-download URL for a shared link, or null when we can't fetch that host. */
+export function directDownloadUrl(raw: string): string | null {
+  let url: URL;
+  try { url = new URL(raw); } catch { return null; }
+  const host = url.hostname.toLowerCase();
+  if (host.endsWith("dropbox.com")) {
+    url.searchParams.set("dl", "1");
+    return url.toString();
+  }
+  if (host.endsWith("sharepoint.com")) {
+    url.searchParams.set("download", "1");
+    return url.toString();
+  }
+  if (host === "1drv.ms" || host.endsWith("onedrive.live.com")) {
+    const id = "u!" + Buffer.from(raw).toString("base64").replace(/=+$/, "").replace(/\//g, "_").replace(/\+/g, "-");
+    return `https://api.onedrive.com/v1.0/shares/${id}/root/content`;
+  }
+  return null;
+}
+
+const mimeFor = (name: string) => {
+  const ext = name.toLowerCase().split(".").pop() ?? "";
+  return ({ pdf: "application/pdf", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", zip: "application/zip",
+    dwg: "application/acad", dxf: "application/dxf", xlsx: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    xls: "application/vnd.ms-excel", docx: "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+    doc: "application/msword" } as Record<string, string>)[ext] ?? "application/octet-stream";
+};
+
+/** Unpack a zip (a Dropbox folder download) into its drawing files. */
+export function unzipDrawings(data: Uint8Array, source: string): DownloadedFile[] {
+  const entries = unzipSync(data, { filter: f => !f.name.endsWith("/") && !/(^|\/)(__MACOSX|\.)/.test(f.name) && DRAWING_EXT.test(f.name) && !/\.zip$/i.test(f.name) });
+  return Object.entries(entries).map(([path, bytes]) => {
+    const filename = path.split("/").pop() || path;
+    return { filename, mimeType: mimeFor(filename), size: bytes.length, data: Buffer.from(bytes), source };
+  });
+}
+
+const filenameFrom = (disposition: string | null, url: string) => {
+  const star = disposition?.match(/filename\*=UTF-8''([^;]+)/i)?.[1];
+  const plain = disposition?.match(/filename="?([^";]+)"?/i)?.[1];
+  const name = star ? decodeURIComponent(star) : plain;
+  if (name) return name.trim();
+  try { return decodeURIComponent(new URL(url).pathname.split("/").filter(Boolean).pop() ?? "drawings"); } catch { return "drawings"; }
+};
+
+/**
+ * Download one shared link. Returns [] when the host isn't supported or the link
+ * answers with a web page (sign-in wall, expired link) instead of a file.
+ */
+export async function downloadSharedLink(raw: string): Promise<DownloadedFile[]> {
+  const direct = directDownloadUrl(raw);
+  if (!direct) return [];
+  const res = await fetch(direct, { redirect: "follow", signal: AbortSignal.timeout(180000) });
+  if (!res.ok) return [];
+  const type = (res.headers.get("content-type") ?? "").toLowerCase();
+  if (type.includes("text/html")) return [];
+  const length = Number(res.headers.get("content-length") ?? 0);
+  if (length > MAX_LINK_BYTES) throw new Error(`shared folder is too large to copy (${Math.round(length / 1048576)} MB)`);
+  const data = Buffer.from(await res.arrayBuffer());
+  if (data.length > MAX_LINK_BYTES) throw new Error(`shared folder is too large to copy (${Math.round(data.length / 1048576)} MB)`);
+  const name = filenameFrom(res.headers.get("content-disposition"), raw);
+  const isZip = type.includes("zip") || /\.zip$/i.test(name) || (data[0] === 0x50 && data[1] === 0x4b);
+  if (isZip) return unzipDrawings(data, raw);
+  return [{ filename: name, mimeType: type.split(";")[0] || mimeFor(name), size: data.length, data, source: raw }];
+}
+
 // ─── Main entry ─────────────────────────────────────────────────────────────────
 export type FilingResult = {
   folderUrl: string | null;
@@ -269,13 +344,25 @@ export async function fileBidDocuments(input: {
     result.linked++;
   };
 
-  // Shared drawing links (OneDrive, Dropbox…) are linked on the bid, never downloaded.
+  // Shared drawing links: linked on the bid, and Dropbox/OneDrive ones are also
+  // downloaded so the drawings land in the job's Drive folder (Ana, Dec 8).
+  const downloaded: Array<{ file: DownloadedFile; dest: Exclude<Destination, "skip"> }> = [];
   if (input.opportunityId && ["new_bid", "bid_followup"].includes(input.emailCategory)) {
     for (const url of Array.from(new Set(input.bodies.flatMap(drawingLinks)))) {
       await link({ category: "drawings", url, fileName: `Drawing link from email (${new URL(url).hostname})`, notes: "Shared link from the client's email — open to view or download." });
+      if (!input.jobAddress) continue;
+      try {
+        for (const file of await downloadSharedLink(url)) {
+          const dest = destinationFor(file, "new_bid");
+          if (dest === "skip") result.skipped.push(file.filename);
+          else downloaded.push({ file, dest });
+        }
+      } catch (e) {
+        result.skipped.push(`${new URL(url).hostname} link (${e instanceof Error ? e.message : String(e)})`);
+      }
     }
   }
-  if (!wanted.length) return result;
+  if (!wanted.length && !downloaded.length) return result;
 
   // Folder tree: Projects 2026 › Commercial|Residential › Client › [Job].
   let typeFolderId = COMMERCIAL_FOLDER_ID;
@@ -327,6 +414,20 @@ export async function fileBidDocuments(input: {
     result.uploaded.push(`${a.filename} → ${DESTINATIONS[dest].path.join(" › ")}`);
     already.push({ id: saved.id, name: a.filename, mimeType: a.mimeType, size: String(a.size) });
     if (category) await link({ category, url: `https://drive.google.com/file/d/${saved.id}/view`, fileName: saved.name, mimeType: a.mimeType, sizeBytes: a.size || null });
+  }
+  for (const { file, dest } of downloaded) {
+    const target = await folderFor(dest);
+    const twin = already.find(f => f.name.toLowerCase() === file.filename.toLowerCase() || (file.size > 0 && f.size === String(file.size)));
+    const category = DESTINATIONS[dest].docCategory;
+    if (twin) {
+      result.alreadyThere.push(file.filename);
+      continue;
+    }
+    const saved = await uploadFile(target, file.filename, file.mimeType, file.data);
+    result.uploaded.push(`${file.filename} → ${DESTINATIONS[dest].path.join(" › ")}`);
+    already.push({ id: saved.id, name: file.filename, mimeType: file.mimeType, size: String(file.size) });
+    if (category && downloaded.length <= 15)
+      await link({ category, url: `https://drive.google.com/file/d/${saved.id}/view`, fileName: saved.name, mimeType: file.mimeType, sizeBytes: file.size || null });
   }
   const photosId = subfolders.get("Site Photos");
   if (photosId) await link({ category: "photos", url: `https://drive.google.com/drive/folders/${photosId}`, fileName: "Site photos (Drive folder)" });
