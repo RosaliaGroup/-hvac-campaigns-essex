@@ -387,11 +387,22 @@ import { quickbooksSalesDocuments as qbDocsForBidNumbering } from "../../drizzle
  * if the mirror is empty/unavailable. Provisional by nature — create the estimate
  * promptly so QBO issues the same number.
  */
-async function allocateBidNumberFromQb(db: Db): Promise<number> {
+export async function allocateBidNumberFromQb(db: Db): Promise<number> {
   try {
     const rows = await db.select({ docNumber: qbDocsForBidNumbering.docNumber }).from(qbDocsForBidNumbering);
     const workingSeries = rows.map(r => r.docNumber).filter(n => { const v = Number(n); return Number.isFinite(v) && v < 100000; });
-    const next = Number(nextDocNumberFrom(workingSeries));
+    // Also count numbers the CRM already used (ME-BID-<n>, and "<n> - …" bid titles):
+    // a bid whose QB placeholder failed to save left QuickBooks one behind, and every
+    // new bid then got the same number (all "2214", Dec 2026).
+    const used = await db
+      .select({ number: opportunities.opportunityNumber, title: opportunities.title })
+      .from(opportunities)
+      .where(eq(opportunities.isBid, true));
+    const crmSeries = used.flatMap(u => [
+      String(u.number ?? "").replace(/^ME-BID-/, ""),
+      String(u.title ?? "").match(/^(\d+) - /)?.[1] ?? "",
+    ]).filter(n => { const v = Number(n); return /^\d+$/.test(n) && v < 100000; });
+    const next = Number(nextDocNumberFrom([...workingSeries, ...crmSeries]));
     if (Number.isFinite(next) && next > 0) return next;
   } catch { /* fall through */ }
   return allocateBidNumber(db);

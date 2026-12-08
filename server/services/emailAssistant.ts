@@ -757,6 +757,80 @@ export async function archiveGenericAssistantBids(db: Db) {
   return { archived, failed, skipped: false };
 }
 
+/** "Source email: "<subject>" from <address> (sales@ inbox)." in descriptions we write. */
+export function sourceEmailOf(description: string | null | undefined) {
+  const m = (description ?? "").match(/Source email: "([^"\n]*)" from ([^\s(]+)/);
+  return m ? { subject: m[1], from: m[2] } : null;
+}
+const bareTitle = (title: string) => title.replace(/^\d+ - /, "").trim().toLowerCase();
+
+/**
+ * One-time repair (Ana, Dec 8): while every new bid was handed number 2214, the
+ * number step failed after the card was saved, leaving cards titled "2214 - …"
+ * with no ME-BID number — one per retry. Generic invitations and repeats are
+ * archived (undoable); a real bid keeps its oldest card and gets the next free number.
+ * Numbered bids (e.g. ME-BID-2214 Atlantic, ME-BID-2186) are never touched.
+ */
+export async function repairOrphanAssistantBids(db: Db) {
+  const NAME = "repair-orphan-bids-2026-12-08";
+  const [done] = rowsOf<{ name: string }>(await db.execute(sql`SELECT name FROM emailAssistantMaintenance WHERE name = ${NAME}`));
+  if (done) return { skipped: true };
+  const orphans = await db
+    .select({ id: opportunities.id, title: opportunities.title, description: opportunities.description })
+    .from(opportunities)
+    .where(and(
+      eq(opportunities.source, "email-assistant"),
+      eq(opportunities.isBid, true),
+      isNull(opportunities.opportunityNumber),
+      isNull(opportunities.archivedAt),
+    ))
+    .orderBy(asc(opportunities.id));
+  const archived: string[] = [];
+  const renumbered: string[] = [];
+  const failed: string[] = [];
+  if (orphans.length) {
+    const caller = await systemCaller(await activeTeam(db));
+    const { allocateBidNumberFromQb } = await import("../routers/commercialOpportunities");
+    const kept = new Set<string>();
+    for (const o of orphans) {
+      try {
+        const src = sourceEmailOf(o.description);
+        const [comm] = src
+          ? await db.select({ body: crmCommunications.body, subject: crmCommunications.subject })
+              .from(crmCommunications)
+              .where(and(eq(crmCommunications.subject, src.subject), like(crmCommunications.fromAddress, `%${src.from}%`)))
+              .orderBy(desc(crmCommunications.occurredAt)).limit(1)
+          : [];
+        const generic = src
+          ? isGenericBidInvite({ sender: src.from, subject: comm?.subject ?? src.subject, body: comm?.body ?? o.description })
+          : false;
+        const key = bareTitle(o.title);
+        if (generic || kept.has(key)) {
+          await caller.opportunities.archive({
+            id: o.id,
+            reason: generic
+              ? "Created from a generic bid-board invitation, not a personal email (AI email assistant cleanup)."
+              : "Duplicate card left by a failed bid-number step (AI email assistant cleanup).",
+          });
+          archived.push(`${o.title}${generic ? "" : " (duplicate)"}`);
+          continue;
+        }
+        kept.add(key);
+        const n = await allocateBidNumberFromQb(db);
+        const title = `${n} - ${o.title.replace(/^\d+ - /, "")}`.slice(0, 255);
+        await db.update(opportunities).set({ opportunityNumber: `ME-BID-${n}`, title }).where(eq(opportunities.id, o.id));
+        renumbered.push(title);
+      } catch (e) {
+        failed.push(`${o.title}: ${e instanceof Error ? e.message : String(e)}`);
+      }
+    }
+  }
+  const result = JSON.stringify({ archived, renumbered, failed });
+  await db.execute(sql`INSERT IGNORE INTO emailAssistantMaintenance (name, result) VALUES (${NAME}, ${result})`);
+  console.info("[Email Assistant] orphan bid repair:", result);
+  return { archived, renumbered, failed, skipped: false };
+}
+
 // ─── One email ──────────────────────────────────────────────────────────────────
 type CommRow = typeof crmCommunications.$inferSelect;
 
@@ -967,6 +1041,8 @@ export async function runEmailAssistant(opts: { force?: boolean } = {}) {
   }
   await archiveGenericAssistantBids(db).catch(e =>
     console.error("[Email Assistant] generic bid cleanup failed:", e instanceof Error ? e.message : e));
+  await repairOrphanAssistantBids(db).catch(e =>
+    console.error("[Email Assistant] orphan bid repair failed:", e instanceof Error ? e.message : e));
 
   const done = rowsOf<{ communicationId: number }>(
     // Only 'retry' rows come back; 'failed' is final (parked after MAX_ATTEMPTS).
