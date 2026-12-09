@@ -84,4 +84,26 @@ export function registerTeamHubInviteRoute(app: Express) {
       return res.status(500).json({ error: "Invite failed." });
     }
   });
+
+  // Fix a Sales member's name only (Dec 9: Christine's login was created with a wrong surname).
+  // Never touches email, role, password, status or links.
+  app.post("/api/team-hub/member-name", async (req: Request, res: Response) => {
+    if (!secretOk(req)) return res.status(401).json({ error: "unauthorized" });
+    const email = clean(req.body?.email, 320).toLowerCase();
+    const firstName = clean(req.body?.firstName, 120);
+    const lastName = clean(req.body?.lastName, 120);
+    if (!email || !firstName || !lastName) return res.status(400).json({ error: "email, firstName and lastName are required." });
+    try {
+      const m = await db.getTeamMemberByEmail(email);
+      if (!m) return res.status(404).json({ error: "No login with that email." });
+      if (m.role !== "sales") return res.status(409).json({ error: "Only Sales logins can be renamed here." });
+      const name = `${firstName} ${lastName}`;
+      await db.updateTeamMember(m.id, { name, firstName, lastName } as any);
+      await notifyOwner({ title: `Team member renamed (hub): ${m.name} → ${name}`, content: `${m.email}: name changed from "${m.name}" to "${name}". Nothing else changed.` }).catch(() => {});
+      return res.json({ ok: true, from: m.name, to: name, status: m.status });
+    } catch (e) {
+      console.error("[team-hub member-name]", e);
+      return res.status(500).json({ error: "Rename failed." });
+    }
+  });
 }
