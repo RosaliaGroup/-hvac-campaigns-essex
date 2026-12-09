@@ -2020,6 +2020,25 @@ function QuickBooksCard({
         variant: "destructive",
       }),
   });
+  // The matched QuickBooks customer may already belong to another CRM customer;
+  // then the fix is to merge this record into that one (Ana, Dec 9).
+  const ownerQ = trpc.customers.byQuickbooksId.useQuery(
+    { qbId: conflict?.candidate.qbId ?? "" },
+    { enabled: Boolean(conflict?.candidate.qbId) },
+  );
+  const owner = ownerQ.data && ownerQ.data.id !== customerId ? ownerQ.data : null;
+  const merge = trpc.customers.mergeInto.useMutation({
+    onSuccess: res => {
+      toast({
+        title: `Merged into ${res.targetName}`,
+        description: res.failed.length ? `Some records could not move: ${res.failed.join("; ")}` : undefined,
+        variant: res.failed.length ? "destructive" : undefined,
+      });
+      navigate(`/customers/${res.targetId}`);
+    },
+    onError: e => toast({ title: "Merge failed", description: e.message, variant: "destructive" }),
+  });
+
   const resolve = trpc.quickbooks.resolveConflict.useMutation({
     onSuccess: res => {
       setConflict(null);
@@ -2135,7 +2154,27 @@ function QuickBooksCard({
                 </span>
               )}
             </div>
+            {owner && (
+              <div className="rounded border border-amber-300 bg-white p-2 text-amber-900 space-y-2">
+                <div>
+                  This QuickBooks customer is already linked to{" "}
+                  <b>{formatDisplayName(owner.displayName)}</b> in the CRM. Merge this record into it: emails,
+                  calls, tasks and opportunities move over, this person stays on as a contact there, and this
+                  duplicate is archived.
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" onClick={() => merge.mutate({ sourceId: customerId, targetId: owner.id })} disabled={merge.isPending}>
+                    {merge.isPending ? <Loader2 className="h-4 w-4 mr-1 animate-spin" /> : <Link2 className="h-4 w-4 mr-1" />}
+                    Merge into {formatDisplayName(owner.displayName)}
+                  </Button>
+                  <Button size="sm" variant="outline" onClick={() => navigate(`/customers/${owner.id}`)}>
+                    Open {formatDisplayName(owner.displayName)}
+                  </Button>
+                </div>
+              </div>
+            )}
             <div className="flex flex-wrap gap-2 pt-1">
+              {!owner && (
               <Button
                 size="sm"
                 onClick={() =>
@@ -2145,6 +2184,8 @@ function QuickBooksCard({
               >
                 <Link2 className="h-4 w-4 mr-1" /> Link to existing
               </Button>
+              )}
+              {!owner && (
               <Button
                 size="sm"
                 variant="outline"
@@ -2155,6 +2196,7 @@ function QuickBooksCard({
               >
                 Update existing
               </Button>
+              )}
               <Button
                 size="sm"
                 variant="ghost"

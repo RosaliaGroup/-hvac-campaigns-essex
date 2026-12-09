@@ -380,6 +380,15 @@ export interface SchedulingResult {
   address: string;
 }
 
+/** Tables whose customerId points at customers.id — moved by customers.mergeInto. */
+const MERGE_TABLES = [
+  "leads", "leadCaptures", "callLogs", "appointments", "smsInboxMessages", "smsConversationLinks",
+  "rebateCalculations", "properties", "jobs", "opportunities", "quickbooksSalesDocuments",
+  "opportunityTasks", "portalAccounts", "portalPayments", "customerEquipment", "equipmentWarranties",
+  "maintenanceAgreements", "customerDocuments", "portalMessageThreads", "portalMessages",
+  "reviewRequests", "crmExternalContacts", "crmCommunications",
+] as const;
+
 export const customersRouter = router({
   /** Paginated, searchable customer list. */
   list: protectedProcedure
@@ -1174,6 +1183,77 @@ export const customersRouter = router({
     }),
 
   /** Soft delete — never hard-delete a customer. */
+  /** The CRM customer already linked to a QuickBooks customer id, if any. */
+  byQuickbooksId: protectedProcedure
+    .input(z.object({ qbId: z.string().min(1).max(64) }))
+    .query(async ({ input }) => {
+      const db = await getDb();
+      if (!db) return null;
+      const [row] = await db
+        .select({ id: customers.id, displayName: customers.displayName })
+        .from(customers)
+        .where(eq(customers.quickbooksCustomerId, input.qbId))
+        .limit(1);
+      return row ?? null;
+    }),
+
+  /**
+   * Fold a duplicate customer into another one (Ana, Dec 9: Joan-Marie Foushee is
+   * a contact at Clinton Hill Community Action, which is already in the CRM and
+   * linked to QuickBooks). Moves every record that points at the source (emails,
+   * calls, texts, leads, properties, jobs, opportunities, tasks, documents…),
+   * keeps the person as a contact on the target, and archives the source.
+   */
+  mergeInto: protectedProcedure
+    .input(z.object({ sourceId: z.number().int().positive(), targetId: z.number().int().positive() }))
+    .mutation(async ({ input }) => {
+      if (input.sourceId === input.targetId)
+        throw new TRPCError({ code: "BAD_REQUEST", message: "Pick a different customer to merge into." });
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Database unavailable" });
+      const [source] = await db.select().from(customers).where(eq(customers.id, input.sourceId)).limit(1);
+      const [target] = await db.select().from(customers).where(eq(customers.id, input.targetId)).limit(1);
+      if (!source || !target) throw new TRPCError({ code: "NOT_FOUND", message: "Customer not found" });
+
+      const moved: Record<string, number> = {};
+      const failed: string[] = [];
+      for (const table of MERGE_TABLES) {
+        try {
+          const res = await db.execute(
+            sql`UPDATE ${sql.raw("`" + table + "`")} SET customerId = ${target.id} WHERE customerId = ${source.id}`,
+          );
+          const header = (Array.isArray(res) ? res[0] : res) as { affectedRows?: number };
+          if (header?.affectedRows) moved[table] = header.affectedRows;
+        } catch (e) {
+          failed.push(`${table}: ${(e as Error).message.slice(0, 120)}`);
+        }
+      }
+
+      // Keep the person reachable as a contact on the target customer.
+      const email = source.email?.trim() || null;
+      const [existing] = email
+        ? await db.execute(sql`SELECT id FROM crmExternalContacts WHERE customerId = ${target.id} AND email = ${email} LIMIT 1`)
+            .then(r => (Array.isArray(r) && Array.isArray(r[0]) ? r[0] : []) as Array<{ id: number }>)
+        : [];
+      if (!existing) {
+        await db.execute(sql`
+          INSERT INTO crmExternalContacts (customerId, name, company, email, phone, source, notes)
+          VALUES (${target.id}, ${source.displayName}, ${target.displayName}, ${email}, ${source.phone ?? null},
+                  'crm-manual', ${`Merged from customer #${source.id} on ${new Date().toISOString().slice(0, 10)}.`})`);
+      }
+
+      await db
+        .update(customers)
+        .set({
+          status: "archived",
+          quickbooksSyncStatus: "not_synced",
+          quickbooksSyncError: null,
+          notes: [source.notes, `Merged into customer #${target.id} (${target.displayName}).`].filter(Boolean).join("\n\n"),
+        })
+        .where(eq(customers.id, source.id));
+      return { targetId: target.id, targetName: target.displayName, moved, failed };
+    }),
+
   archive: protectedProcedure
     .input(z.object({ id: z.number().int() }))
     .mutation(async ({ input }) => {
