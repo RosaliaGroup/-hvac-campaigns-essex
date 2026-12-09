@@ -2199,6 +2199,14 @@ function QuickBooksCard({
               )}
               <Button
                 size="sm"
+                variant="outline"
+                onClick={() => resolve.mutate({ customerId, resolution: "create" })}
+                disabled={busy}
+              >
+                Create new in QuickBooks
+              </Button>
+              <Button
+                size="sm"
                 variant="ghost"
                 onClick={() => {
                   resolve.mutate({ customerId, resolution: "skip" });
