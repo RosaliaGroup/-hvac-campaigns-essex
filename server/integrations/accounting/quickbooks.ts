@@ -665,6 +665,8 @@ export class QuickBooksProvider implements AccountingProvider {
       return this.createCustomer(customer);
     }
 
+    if (resolution === "create") return this.createCustomer(customer);
+
     if (resolution === "skip") {
       // Nothing to do; caller decides how to record it.
       const match = pickMergeMatch(customer, await this.findMatches(customer));

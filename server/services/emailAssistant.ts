@@ -1003,6 +1003,35 @@ export async function reserveCulverAveNumber(db: Db) {
   console.info("[Email Assistant] ME-BID-2219 QuickBooks:", result);
 }
 
+/**
+ * One-time (Ana, Dec 9): undo merging Joan-Marie Foushee (customer #1775) into the
+ * CRM customer that owns Clinton Hill Community Action, then push her to QuickBooks
+ * as her own customer.
+ */
+export async function restoreJoanMarie(db: Db) {
+  const NAME = "unmerge-1775-push-qb-2026-12-09";
+  const [done] = rowsOf<{ name: string }>(await db.execute(sql`SELECT name FROM emailAssistantMaintenance WHERE name = ${NAME}`));
+  if (done) return;
+  const notes: string[] = [];
+  try {
+    const { unmergeCustomer } = await import("../routers/customers");
+    const r = await unmergeCustomer(db, 1775);
+    notes.push(`restored #1775 from #${r.targetId}, moved back ${JSON.stringify(r.movedBack)}`);
+  } catch (e) {
+    notes.push(`unmerge: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  try {
+    const { pushOne } = await import("../routers/quickbooks");
+    const r = await pushOne(1775, "create");
+    notes.push(`QuickBooks: ${r.outcome}${"qbId" in r && r.qbId ? ` #${r.qbId}` : ""}${r.outcome === "conflict" ? ` (matched by ${r.matchedBy}: ${r.candidate.displayName})` : ""}`);
+  } catch (e) {
+    notes.push(`QuickBooks: ${e instanceof Error ? e.message : String(e)}`);
+  }
+  const result = notes.join("; ");
+  await db.execute(sql`INSERT IGNORE INTO emailAssistantMaintenance (name, result) VALUES (${NAME}, ${result})`);
+  console.info("[Email Assistant] Joan-Marie restore:", result);
+}
+
 // ─── One email ──────────────────────────────────────────────────────────────────
 type CommRow = typeof crmCommunications.$inferSelect;
 
@@ -1335,6 +1364,8 @@ export async function runEmailAssistant(opts: { force?: boolean } = {}) {
     console.error("[Email Assistant] Culver Ave bid failed:", e instanceof Error ? e.message : e));
   await reserveCulverAveNumber(db).catch(e =>
     console.error("[Email Assistant] ME-BID-2219 reserve failed:", e instanceof Error ? e.message : e));
+  await restoreJoanMarie(db).catch(e =>
+    console.error("[Email Assistant] Joan-Marie restore failed:", e instanceof Error ? e.message : e));
   await finishCulverAveBid(db).catch(e =>
     console.error("[Email Assistant] ME-BID-2219 finish failed:", e instanceof Error ? e.message : e));
 

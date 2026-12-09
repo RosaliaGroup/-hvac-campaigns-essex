@@ -389,6 +389,75 @@ const MERGE_TABLES = [
   "reviewRequests", "crmExternalContacts", "crmCommunications",
 ] as const;
 
+type MergeDb = NonNullable<Awaited<ReturnType<typeof getDb>>>;
+const mergeRows = <T>(r: unknown): T[] => (Array.isArray(r) && Array.isArray(r[0]) ? r[0] : Array.isArray(r) ? r : []) as T[];
+async function ensureMergeLog(db: MergeDb) {
+  await db.execute(sql`
+    CREATE TABLE IF NOT EXISTS customerMergeMoves (
+      id int NOT NULL AUTO_INCREMENT PRIMARY KEY,
+      sourceId int NOT NULL,
+      targetId int NOT NULL,
+      tableName varchar(64) NOT NULL,
+      rowId int NOT NULL,
+      undone boolean NOT NULL DEFAULT false,
+      createdAt timestamp NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      KEY customerMergeMoves_source_idx (sourceId)
+    )`);
+}
+
+/**
+ * Undo a merge (Ana, Dec 9: "joan marie is no longer in crm undo"). Moves back the
+ * exact rows the merge logged; for merges made before logging existed, moves back
+ * the target's emails and contacts that carry the source's email address (phone is
+ * not used — a person can share the office number with the organization).
+ */
+export async function unmergeCustomer(db: MergeDb, sourceId: number) {
+  const [source] = await db.select().from(customers).where(eq(customers.id, sourceId)).limit(1);
+  if (!source) throw new TRPCError({ code: "NOT_FOUND", message: "Customer not found" });
+  const targetId = Number(source.notes?.match(/Merged into customer #(\d+)/)?.[1] ?? 0);
+  if (!targetId) throw new TRPCError({ code: "PRECONDITION_FAILED", message: "This customer was not merged." });
+  await ensureMergeLog(db);
+  const movedBack: Record<string, number> = {};
+  const count = (table: string, res: unknown) => {
+    const n = Number(((Array.isArray(res) ? res[0] : res) as { affectedRows?: number })?.affectedRows ?? 0);
+    if (n) movedBack[table] = (movedBack[table] ?? 0) + n;
+  };
+  const logged = mergeRows<{ tableName: string; rowId: number }>(await db.execute(sql`
+    SELECT tableName, rowId FROM customerMergeMoves WHERE sourceId = ${sourceId} AND targetId = ${targetId} AND undone = false`));
+  if (logged.length) {
+    for (const table of Array.from(new Set(logged.map(l => l.tableName)))) {
+      if (!(MERGE_TABLES as readonly string[]).includes(table)) continue;
+      const ids = logged.filter(l => l.tableName === table).map(l => Number(l.rowId));
+      count(table, await db.execute(sql`
+        UPDATE ${sql.raw("`" + table + "`")} SET customerId = ${sourceId}
+        WHERE customerId = ${targetId} AND id IN (${sql.join(ids.map(i => sql`${i}`), sql`, `)})`));
+    }
+    await db.execute(sql`UPDATE customerMergeMoves SET undone = true WHERE sourceId = ${sourceId} AND targetId = ${targetId}`);
+  } else {
+    const email = source.email?.trim().toLowerCase();
+    if (email) {
+      const like = `%${email}%`;
+      count("crmCommunications", await db.execute(sql`
+        UPDATE crmCommunications SET customerId = ${sourceId}
+        WHERE customerId = ${targetId} AND (LOWER(fromAddress) LIKE ${like} OR LOWER(toAddress) LIKE ${like})`));
+      count("leadCaptures", await db.execute(sql`
+        UPDATE leadCaptures SET customerId = ${sourceId} WHERE customerId = ${targetId} AND LOWER(email) = ${email}`));
+      count("appointments", await db.execute(sql`
+        UPDATE appointments SET customerId = ${sourceId} WHERE customerId = ${targetId} AND LOWER(email) = ${email}`));
+      count("crmExternalContacts", await db.execute(sql`
+        UPDATE crmExternalContacts SET customerId = ${sourceId}
+        WHERE customerId = ${targetId} AND LOWER(email) = ${email} AND (notes IS NULL OR notes NOT LIKE ${`Merged from customer #${sourceId}%`})`));
+    }
+  }
+  // Remove the contact card the merge added on the target.
+  await db.execute(sql`DELETE FROM crmExternalContacts WHERE customerId = ${targetId} AND notes LIKE ${`Merged from customer #${sourceId}%`}`);
+  await db.update(customers).set({
+    status: "active",
+    notes: (source.notes ?? "").replace(/\n*\s*Merged into customer #\d+ \([^)]*\)\.\s*$/, "").trim() || null,
+  }).where(eq(customers.id, sourceId));
+  return { sourceId, targetId, movedBack };
+}
+
 export const customersRouter = router({
   /** Paginated, searchable customer list. */
   list: protectedProcedure
@@ -1217,8 +1286,13 @@ export const customersRouter = router({
 
       const moved: Record<string, number> = {};
       const failed: string[] = [];
+      await ensureMergeLog(db);
       for (const table of MERGE_TABLES) {
         try {
+          // Remember exactly which rows move, so the merge can be undone.
+          await db.execute(sql`
+            INSERT INTO customerMergeMoves (sourceId, targetId, tableName, rowId)
+            SELECT ${source.id}, ${target.id}, ${table}, id FROM ${sql.raw("`" + table + "`")} WHERE customerId = ${source.id}`);
           const res = await db.execute(
             sql`UPDATE ${sql.raw("`" + table + "`")} SET customerId = ${target.id} WHERE customerId = ${source.id}`,
           );
@@ -1252,6 +1326,15 @@ export const customersRouter = router({
         })
         .where(eq(customers.id, source.id));
       return { targetId: target.id, targetName: target.displayName, moved, failed };
+    }),
+
+  /** Undo customers.mergeInto: move the records back and restore the customer. */
+  unmerge: protectedProcedure
+    .input(z.object({ sourceId: z.number().int().positive() }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR", message: "Database unavailable" });
+      return unmergeCustomer(db, input.sourceId);
     }),
 
   archive: protectedProcedure

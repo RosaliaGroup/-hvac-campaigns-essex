@@ -88,7 +88,8 @@ export type PushCustomerResult =
   | { outcome: "conflict"; matchedBy: "email" | "phone" | "name"; candidate: RemoteCustomerSummary };
 
 /** How the UI wants a conflict resolved. */
-export type ConflictResolution = "link" | "update" | "skip";
+/** "create" = make a separate QuickBooks customer even though a possible match exists. */
+export type ConflictResolution = "link" | "update" | "skip" | "create";
 
 export interface PullCustomerResult {
   qbId: string;

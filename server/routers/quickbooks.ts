@@ -12,7 +12,7 @@ import { adminProcedure, protectedProcedure, router } from "../_core/trpc";
 import { getDb, createDedicatedConnection } from "../db";
 import { customers, properties, quickbooksSyncLogs, type Customer, type Property } from "../../drizzle/schema";
 import { getAccountingProvider } from "../integrations/accounting";
-import { quickbooksProvider, buildAuthorizeUrl, getQboConfig, signState, writeSyncLog } from "../integrations/accounting/quickbooks";
+import { quickbooksProvider, buildAuthorizeUrl, getQboConfig, pickMergeMatch, signState, writeSyncLog } from "../integrations/accounting/quickbooks";
 import { syncSalesDocuments, syncSalesDocumentsForCustomer } from "../integrations/accounting/salesDocSync";
 import { syncInvoices } from "../integrations/accounting/invoiceSync";
 import { runAdvisoryLockSelfTest, type DbLockLogEntry, type LockConnection } from "../integrations/accounting/dbSyncLock";
@@ -92,6 +92,23 @@ export async function pushOne(customerId: number, resolution?: ConflictResolutio
   const input = buildCustomerInput(customer, primary);
   const started = Date.now();
   const conn = await quickbooksProvider.getConnection();
+  // Check BEFORE writing to QuickBooks: "Update existing" on a QuickBooks customer
+  // that another CRM customer owns used to overwrite it and only then fail (Dec 9,
+  // Clinton Hill Community Action's email was replaced with Joan-Marie's).
+  if (resolution === "link" || resolution === "update") {
+    const match = pickMergeMatch(input, await quickbooksProvider.findMatches(input));
+    const db = await getDb();
+    const [owner] = match && db
+      ? await db.select({ id: customers.id, name: customers.displayName }).from(customers)
+          .where(and(eq(customers.quickbooksCustomerId, match.candidate.Id), ne(customers.id, customerId))).limit(1)
+      : [];
+    if (owner) {
+      throw new TRPCError({
+        code: "CONFLICT",
+        message: `That QuickBooks customer is already linked to "${owner.name}" in the CRM (customer #${owner.id}). Use "Create new in QuickBooks" for a separate customer, or Skip.`,
+      });
+    }
+  }
   try {
     const result = await provider.pushCustomer(input, resolution);
     // A QuickBooks customer can belong to only one CRM customer (unique index).
@@ -172,7 +189,7 @@ export const quickbooksRouter = router({
 
   /** Resolve a conflict for one customer: link / update / skip. */
   resolveConflict: protectedProcedure
-    .input(z.object({ customerId: z.number().int().positive(), resolution: z.enum(["link", "update", "skip"]) }))
+    .input(z.object({ customerId: z.number().int().positive(), resolution: z.enum(["link", "update", "skip", "create"]) }))
     .mutation(({ input }) => pushOne(input.customerId, input.resolution)),
 
   /** Pull the current QBO record for an already-linked customer. */
