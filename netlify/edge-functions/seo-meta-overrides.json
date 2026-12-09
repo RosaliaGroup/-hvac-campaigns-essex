@@ -77,7 +77,7 @@
   },
   "/blog/geothermal-heat-pump-nj": {
     "title": "Geothermal Heat Pumps in NJ: Installation & Fit Guide",
-    "description": "Geothermal heat pumps for NJ homes: how they work, proper sizing and fit, and optional 10-year parts & labor coverage. Call (862) 419-1763."
+    "description": "Geothermal heat pump installs in NJ homes, sized for proper fit. PSE&G rebates may apply—we check eligibility. Call (862) 419-1763 for an assessment."
   },
   "/warranty": {
     "title": "Optional 10-Year Parts & Labor HVAC Coverage in NJ",
@@ -276,8 +276,8 @@
     "description": "Commercial HVAC upgrades in Jersey City, NJ: replacement planning, VRF systems and maintenance. Call Mechanical Enterprise at (862) 419-1763."
   },
   "/blog/heat-pump-water-heater-nj": {
-    "title": "Heat Pump Water Heaters in NJ: Complete Guide 2026",
-    "description": "Heat pump water heaters can cut NJ water heating costs 50-70%. Learn how they work and get a free assessment: (862) 419-1763."
+    "title": "Heat Pump Water Heaters in NJ: Complete Guide",
+    "description": "Heat pump water heaters for NJ homes: how they work, efficiency gains, and PSE&G rebate eligibility. We check what qualifies. Call (862) 419-1763."
   },
   "/blog/hvac-rebates-essex-county-nj": {
     "title": "HVAC Rebates in Essex County NJ: Up to $16,000 Guide",
@@ -444,8 +444,8 @@
     "description": "Replacing an R22 system in NJ? Learn your heat pump options, costs, and process. Call Mechanical Enterprise at (862) 419-1763 for a free assessment."
   },
   "/hvac-dover-nj": {
-    "title": "HVAC Contractor in Dover, NJ | Mechanical Enterprise",
-    "description": "HVAC installation and replacement in Dover, NJ. Licensed NJ contractor offering free assessments. Call (862) 419-1763 to schedule today."
+    "title": "HVAC Installation in Dover, NJ | Mechanical Enterprise",
+    "description": "Heat pump & HVAC installation in Dover, NJ sized to your home. Ask about PSE&G rebate eligibility and optional 10-year coverage. Call (862) 419-1763."
   },
   "/hvac-east-orange-nj": {
     "title": "East Orange NJ HVAC Installation | 10-Year Parts & Labor",
@@ -874,5 +874,9 @@
   "/hvac-kearny-nj": {
     "title": "Kearny NJ HVAC Installation | Heat Pump & AC Sizing",
     "description": "Kearny, NJ heat pump & AC installation sized to your home. Optional 10-year parts & labor coverage. Free assessment — call (862) 419-1763."
+  },
+  "/blog/what-happens-free-hvac-assessment": {
+    "title": "What Happens at a Free HVAC Assessment? Step-by-Step Guide",
+    "description": "See what a free HVAC assessment covers: system check, home walkthrough, and a written estimate. No pressure. Call (862) 419-1763 to schedule."
   }
 }
