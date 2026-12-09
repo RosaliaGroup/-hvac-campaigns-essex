@@ -33,6 +33,7 @@ import { registerTeamHubAnswerRoute } from "../services/teamHubAnswer";
 import { registerTeamHubFollowupRoute } from "../services/teamHubFollowup";
 import { registerTeamHubSocialRoutes } from "../services/teamHubSocial";
 import { registerTeamHubProspectImportRoutes } from "../services/teamHubProspectImport";
+import { registerTeamHubInviteRoute } from "../services/teamHubInvite";
 import { startCallQcSweep } from "../services/callQc";
 import { registerSmsWebhookRoutes, assertWebhookSecurityOrExit } from "../services/smsWebhook";
 import { registerHvacHomeownerImportRoute } from "../services/hvacHomeownerImportRoute";
@@ -104,6 +105,7 @@ async function startServer() {
   registerTeamHubFollowupRoute(app);
   registerTeamHubSocialRoutes(app);
   registerTeamHubProspectImportRoutes(app);
+  registerTeamHubInviteRoute(app);
   // Temporary token-gated, outbound-disabled purchased-homeowner import.
   registerHvacHomeownerImportRoute(app);
   // Public, token-verified unsubscribe for the homeowner email campaign (link + one-click POST).
