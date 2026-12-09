@@ -7,7 +7,7 @@
  */
 import { z } from "zod";
 import { TRPCError } from "@trpc/server";
-import { and, desc, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull, ne } from "drizzle-orm";
 import { adminProcedure, protectedProcedure, router } from "../_core/trpc";
 import { getDb, createDedicatedConnection } from "../db";
 import { customers, properties, quickbooksSyncLogs, type Customer, type Property } from "../../drizzle/schema";
@@ -94,6 +94,24 @@ export async function pushOne(customerId: number, resolution?: ConflictResolutio
   const conn = await quickbooksProvider.getConnection();
   try {
     const result = await provider.pushCustomer(input, resolution);
+    // A QuickBooks customer can belong to only one CRM customer (unique index).
+    // Linking a second one used to fail with a bare 500 (Ana, Dec 9: Joan-Marie
+    // Foushee → Clinton Hill Community Action); say which record already has it.
+    if ((result.outcome === "linked" || result.outcome === "updated") && result.qbId) {
+      const db = await getDb();
+      const [owner] = db
+        ? await db.select({ id: customers.id, name: customers.displayName })
+            .from(customers)
+            .where(and(eq(customers.quickbooksCustomerId, result.qbId), ne(customers.id, customerId)))
+            .limit(1)
+        : [];
+      if (owner) {
+        throw new TRPCError({
+          code: "CONFLICT",
+          message: `That QuickBooks customer is already linked to "${owner.name}" in the CRM (customer #${owner.id}). Open that customer and add this person as a contact there, or click Skip.`,
+        });
+      }
+    }
     if (result.outcome === "created" || result.outcome === "updated" || result.outcome === "linked") {
       if (result.qbId) await recordLink(customerId, result.qbId);
       await quickbooksProvider.touchLastSync();
@@ -111,6 +129,7 @@ export async function pushOne(customerId: number, resolution?: ConflictResolutio
     });
     return result;
   } catch (e) {
+    if (e instanceof TRPCError && e.code === "CONFLICT") throw e;
     const message = (e as Error).message;
     await recordError(customerId, message);
     await writeSyncLog({
