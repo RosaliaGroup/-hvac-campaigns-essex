@@ -128,6 +128,9 @@ export function registerTeamHubAnswerRoute(app: Express) {
     const subject = String(req.body?.subject ?? "").replace(/[\r\n]+/g, " ").trim().slice(0, 150);
     const html = String(req.body?.html ?? "").slice(0, 60_000);
     if (!subject || !html) return res.status(400).json({ error: "subject and html required" });
+    // Ana, Dec 9: the clock-out summary counted presence ("h active"), not real work. Don't send it
+    // until it's rebuilt on true worked hours (calls, results, follows, tasks).
+    if (/ clocked out · .* h clocked · .* h active/i.test(subject)) return res.json({ ok: true, suppressed: true });
     try {
       const sent = await sendEmail({ to: "sales@mechanicalenterprise.com", subject, html });
       return sent ? res.json({ ok: true }) : res.status(502).json({ error: "send failed" });
