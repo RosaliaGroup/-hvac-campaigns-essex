@@ -1,4 +1,6 @@
--- Service area for the callers' lists (owner rule: 25 miles from 07105 Newark, NJ only).
+-- Callers' lists (owner rules, Dec 11): NJ only within 20 straight-line miles of 07105 Newark
+-- (same as Google Local Services; Mahwah at 24.6 mi is out), and anyone with an open estimate
+-- or open job is Ana's follow-up, not a caller's new lead.
 -- Project: luznebxgkqglxtkpyksb (Team Hub). Distances: ZIP centroid, straight line, from 07105
 -- (40.7271, -74.1563). Only NJ ZIPs within 35 mi are listed so the radius can be widened
 -- without reloading; any ZIP not listed (rest of NJ, NY, PA...) is outside the area.
@@ -407,13 +409,15 @@ insert into public.service_area_zips (zip, miles) values
 on conflict (zip) do update set miles = excluded.miles;
 
 -- Change the radius here (miles).
-create or replace function public.service_area_radius() returns numeric language sql immutable as $$ select 25::numeric $$;
+create or replace function public.service_area_radius() returns numeric language sql immutable as $$ select 20::numeric $$;
 
 alter table public.team_assignments
   add column if not exists zip text,
   add column if not exists miles numeric(5,1),
   add column if not exists service_area text,
-  add column if not exists zip_checked_at timestamptz;
+  add column if not exists zip_checked_at timestamptz,
+  add column if not exists open_estimate text;
+comment on column public.team_assignments.open_estimate is 'Set by the CRM check when the contact has an open estimate or open job: they are Ana''s follow-up (result owner_followup), not a new lead.';
 comment on column public.team_assignments.service_area is 'in = NJ ZIP within service_area_radius() miles of 07105; out = farther, or not a NJ ZIP; null = ZIP unknown. Out-of-area work not yet started gets result out_of_area and leaves the caller''s list.';
 
 create or replace function public.team_assignments_service_area() returns trigger language plpgsql set search_path = public as $$
@@ -446,7 +450,7 @@ create trigger team_assignments_service_area
 
 -- Residential leads not reached yet: ask the ZIP first (typing it in the note sets the area).
 update public.team_assignments
-set talk = 'FIRST ask their ZIP code and type it in your note. We only serve New Jersey within 25 miles of Newark. If they are farther, do not book: mark Not interested and write "out of area". ' || coalesce(talk, '')
+set talk = 'FIRST ask their ZIP code and type it in your note. We only serve New Jersey within 20 miles of Newark. If they are farther, do not book: mark Not interested and write "out of area". ' || coalesce(talk, '')
 where segment in ('new_lead', 'past_customer', 'prior_inquiry')
   and (result is null or result in ('todo', 'researched'))
   and coalesce(talk, '') not like 'FIRST ask their ZIP%';

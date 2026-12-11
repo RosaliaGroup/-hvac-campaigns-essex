@@ -37,7 +37,7 @@ async function topUp(person: string) {
     .eq("person", person).not("released_at", "is", null).or("result.is.null,result.eq.todo,result.eq.researched");
   if ((open ?? 0) >= REFILL_AT) return;
   const { data: next } = await db.from("team_assignments").select("id").eq("person", person).is("released_at", null)
-    .or("result.is.null,result.neq.out_of_area")
+    .or("result.is.null,result.not.in.(out_of_area,owner_followup)")
     .order("priority").order("id").limit(BATCH);
   if (!next?.length) return;
   await db.from("team_assignments").update({ released_at: new Date().toISOString() }).in("id", next.map((r) => r.id));
@@ -89,10 +89,11 @@ async function askQuestion(person: string, text: string, guide: string, source: 
   return !!ans;
 }
 
-// ── Service area (owner rule: NJ only, within 25 miles of 07105) ──
+// ── Callers' lists (owner rules, Dec 11): NJ only within 20 straight-line miles of 07105;
+// anyone with an open estimate/job is Ana's follow-up (result owner_followup), not a new lead. ──
 // Distances live in service_area_zips; the team_assignments trigger sets zip/miles/service_area
 // and moves unworked out-of-area rows to result "out_of_area".
-const SERVICE_RADIUS = 25;
+const SERVICE_RADIUS = 20;
 async function zipMiles(zipRaw: unknown): Promise<{ zip: string; miles: number | null; inArea: boolean } | null> {
   const zip = String(zipRaw ?? "").match(/\d{5}/)?.[0];
   if (!zip) return null;
@@ -256,9 +257,9 @@ async function weekOf(person: string) {
   const { data: ratings } = await db.from("team_ratings").select("rating,comment,at").eq("person", person).order("at", { ascending: false });
   const { data: quiz } = await db.from("team_quiz").select("quiz,score,total,at").eq("person", person).order("at", { ascending: false });
   const { data: assignments } = await db.from("team_assignments").select("*").eq("person", person).not("released_at", "is", null)
-    .or("result.is.null,result.neq.out_of_area").order("priority").order("id").limit(1000);
+    .or("result.is.null,result.not.in.(out_of_area,owner_followup)").order("priority").order("id").limit(1000);
   const { count: locked } = await db.from("team_assignments").select("id", { count: "exact", head: true }).eq("person", person).is("released_at", null)
-    .or("result.is.null,result.neq.out_of_area");
+    .or("result.is.null,result.not.in.(out_of_area,owner_followup)");
   const { data: goals } = await db.from("team_goals").select("*").eq("person", person).order("week_start").order("id");
   const { data: follows } = await db.from("team_follows").select("*").eq("person", person).order("priority").order("id").limit(1000);
   const { data: questions } = await db.from("team_questions").select("*").eq("person", person).order("at", { ascending: false }).limit(50);
@@ -284,29 +285,41 @@ Deno.serve(async (req) => {
   if (A === "zip_pending" || A === "set_zips") {
     if (!(await secretOk())) return json({ error: "unauthorized" }, 401);
     if (A === "zip_pending") {
-      // Assigned, not worked yet, no ZIP, not looked up in the last day.
+      // Assigned, not worked yet, not checked in the last day (ZIP, open estimates, open jobs).
       const since = new Date(Date.now() - 86400_000).toISOString();
-      const { data } = await db.from("team_assignments").select("id,crm_type,crm_id").not("person", "is", null).is("zip", null)
+      const { data } = await db.from("team_assignments").select("id,crm_type,crm_id").not("person", "is", null)
         .in("crm_type", ["customer", "lead"]).or("result.is.null,result.eq.todo,result.eq.researched")
         .or(`zip_checked_at.is.null,zip_checked_at.lt.${since}`).order("priority").order("id").limit(200);
       return json({ items: data ?? [] });
     }
     const items = Array.isArray(body.items) ? body.items.slice(0, 500) : [];
     const now = new Date().toISOString();
-    let found = 0, out = 0;
+    let found = 0, out = 0, moved = 0;
     for (const it of items as any[]) {
       const id = Number(it?.id);
       if (!(id > 0)) continue;
       const zip = String(it?.zip ?? "").match(/\d{5}/)?.[0] ?? null;
-      const { data: row } = await db.from("team_assignments").update(zip ? { zip, zip_checked_at: now } : { zip_checked_at: now })
-        .eq("id", id).select("person,label,service_area,miles,result").maybeSingle();
+      const nEst = Number(it?.open_estimates) || 0, est = Number(it?.open_estimate_total) || 0;
+      const openEst = nEst > 0 ? `${nEst} open estimate${nEst > 1 ? "s" : ""}${est ? ` (up to $${Math.round(est).toLocaleString("en-US")})` : ""}` : it?.open_job === true ? "open job" : null;
+      const { data: before } = await db.from("team_assignments").select("zip,result").eq("id", id).maybeSingle();
+      if (!before) continue;
+      const patch: Record<string, unknown> = { zip_checked_at: now, open_estimate: openEst };
+      if (zip && !before.zip) patch.zip = zip;
+      const open = before.result === null || ["todo", "researched"].includes(before.result);
+      if (openEst && open) patch.result = "owner_followup";
+      const { data: row } = await db.from("team_assignments").update(patch).eq("id", id).select("person,label,service_area,miles,result,zip").maybeSingle();
       if (zip) found++;
-      if (row?.result === "out_of_area" && zip) {
+      if (!row?.person) continue;
+      if (openEst && open && row.result === "owner_followup") {
+        moved++;
+        await db.from("team_events").insert({ person: row.person, kind: "note", body: `${row.label ?? "Contact"}: removed from your list. They already have ${openEst}, so Ana follows up.` });
+        await notifyOwner(`Follow-up for you: ${row.label ?? "contact"} (${openEst})`, `<p style="font-family:Arial,sans-serif"><b>${escH(row.label ?? "A contact")}</b> was on a caller's list but already has ${escH(openEst)}. It's off the caller's list and back to you as a follow-up.</p>`);
+      } else if (open && row.result === "out_of_area" && row.zip) {
         out++;
-        if (row.person) await db.from("team_events").insert({ person: row.person, kind: "note", body: `${row.label ?? "Contact"}: removed from your list, outside the service area (ZIP ${zip}${row.miles != null ? `, ${row.miles} mi` : ""})` });
+        await db.from("team_events").insert({ person: row.person, kind: "note", body: `${row.label ?? "Contact"}: removed from your list, outside the service area (ZIP ${row.zip}${row.miles != null ? `, ${row.miles} mi` : ""})` });
       }
     }
-    return json({ ok: true, found, out_of_area: out });
+    return json({ ok: true, found, out_of_area: out, owner_followup: moved });
   }
 
   if (A === "assignment_for" || A === "assign" || A === "assign_people") {
