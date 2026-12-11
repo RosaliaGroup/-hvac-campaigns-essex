@@ -37,6 +37,7 @@ async function topUp(person: string) {
     .eq("person", person).not("released_at", "is", null).or("result.is.null,result.eq.todo,result.eq.researched");
   if ((open ?? 0) >= REFILL_AT) return;
   const { data: next } = await db.from("team_assignments").select("id").eq("person", person).is("released_at", null)
+    .or("result.is.null,result.neq.out_of_area")
     .order("priority").order("id").limit(BATCH);
   if (!next?.length) return;
   await db.from("team_assignments").update({ released_at: new Date().toISOString() }).in("id", next.map((r) => r.id));
@@ -87,6 +88,20 @@ async function askQuestion(person: string, text: string, guide: string, source: 
   }
   return !!ans;
 }
+
+// ── Service area (owner rule: NJ only, within 25 miles of 07105) ──
+// Distances live in service_area_zips; the team_assignments trigger sets zip/miles/service_area
+// and moves unworked out-of-area rows to result "out_of_area".
+const SERVICE_RADIUS = 25;
+async function zipMiles(zipRaw: unknown): Promise<{ zip: string; miles: number | null; inArea: boolean } | null> {
+  const zip = String(zipRaw ?? "").match(/\d{5}/)?.[0];
+  if (!zip) return null;
+  const { data } = await db.from("service_area_zips").select("miles").eq("zip", zip).maybeSingle();
+  const miles = data ? Number(data.miles) : null;
+  return { zip, miles, inArea: miles !== null && miles <= SERVICE_RADIUS };
+}
+const outOfAreaMsg = (z: { zip: string; miles: number | null }) =>
+  `ZIP ${z.zip} is ${z.miles !== null ? `${z.miles} miles from our shop` : "outside New Jersey or too far"}: outside our ${SERVICE_RADIUS}-mile service area.`;
 
 const chan = (v: unknown) => (v === "rosalia" ? "rosalia" : "mechanical");
 
@@ -240,8 +255,10 @@ async function weekOf(person: string) {
   const { data: ideas } = await db.from("team_ideas").select("*").eq("person", person).order("at", { ascending: false });
   const { data: ratings } = await db.from("team_ratings").select("rating,comment,at").eq("person", person).order("at", { ascending: false });
   const { data: quiz } = await db.from("team_quiz").select("quiz,score,total,at").eq("person", person).order("at", { ascending: false });
-  const { data: assignments } = await db.from("team_assignments").select("*").eq("person", person).not("released_at", "is", null).order("priority").order("id").limit(1000);
-  const { count: locked } = await db.from("team_assignments").select("id", { count: "exact", head: true }).eq("person", person).is("released_at", null);
+  const { data: assignments } = await db.from("team_assignments").select("*").eq("person", person).not("released_at", "is", null)
+    .or("result.is.null,result.neq.out_of_area").order("priority").order("id").limit(1000);
+  const { count: locked } = await db.from("team_assignments").select("id", { count: "exact", head: true }).eq("person", person).is("released_at", null)
+    .or("result.is.null,result.neq.out_of_area");
   const { data: goals } = await db.from("team_goals").select("*").eq("person", person).order("week_start").order("id");
   const { data: follows } = await db.from("team_follows").select("*").eq("person", person).order("priority").order("id").limit(1000);
   const { data: questions } = await db.from("team_questions").select("*").eq("person", person).order("at", { ascending: false }).limit(50);
@@ -264,6 +281,34 @@ Deno.serve(async (req) => {
   const A = str(body.action, 40);
 
   // CRM server (shared secret): read/assign work on a CRM contact or lead.
+  if (A === "zip_pending" || A === "set_zips") {
+    if (!(await secretOk())) return json({ error: "unauthorized" }, 401);
+    if (A === "zip_pending") {
+      // Assigned, not worked yet, no ZIP, not looked up in the last day.
+      const since = new Date(Date.now() - 86400_000).toISOString();
+      const { data } = await db.from("team_assignments").select("id,crm_type,crm_id").not("person", "is", null).is("zip", null)
+        .in("crm_type", ["customer", "lead"]).or("result.is.null,result.eq.todo,result.eq.researched")
+        .or(`zip_checked_at.is.null,zip_checked_at.lt.${since}`).order("priority").order("id").limit(200);
+      return json({ items: data ?? [] });
+    }
+    const items = Array.isArray(body.items) ? body.items.slice(0, 500) : [];
+    const now = new Date().toISOString();
+    let found = 0, out = 0;
+    for (const it of items as any[]) {
+      const id = Number(it?.id);
+      if (!(id > 0)) continue;
+      const zip = String(it?.zip ?? "").match(/\d{5}/)?.[0] ?? null;
+      const { data: row } = await db.from("team_assignments").update(zip ? { zip, zip_checked_at: now } : { zip_checked_at: now })
+        .eq("id", id).select("person,label,service_area,miles,result").maybeSingle();
+      if (zip) found++;
+      if (row?.result === "out_of_area" && zip) {
+        out++;
+        if (row.person) await db.from("team_events").insert({ person: row.person, kind: "note", body: `${row.label ?? "Contact"}: removed from your list, outside the service area (ZIP ${zip}${row.miles != null ? `, ${row.miles} mi` : ""})` });
+      }
+    }
+    return json({ ok: true, found, out_of_area: out });
+  }
+
   if (A === "assignment_for" || A === "assign" || A === "assign_people") {
     if (!(await secretOk())) return json({ error: "unauthorized" }, 401);
     if (A === "assign_people") {
@@ -277,13 +322,19 @@ Deno.serve(async (req) => {
       const { data: a } = await db.from("team_assignments").select("*").eq("crm_type", crm_type).eq("crm_id", crm_id).maybeSingle();
       if (!a || !a.person) return json({ assignment: null });
       const { data: p } = await db.from("team_people").select("name").eq("id", a.person).maybeSingle();
-      return json({ assignment: { id: a.id, person: a.person, personName: p?.name ?? a.person, action: a.action, goal: a.goal, talk: a.talk ?? null, status: a.result, result: a.result, note: a.note, updatedAt: a.updated_at } });
+      return json({ assignment: { id: a.id, person: a.person, personName: p?.name ?? a.person, action: a.action, goal: a.goal, talk: a.talk ?? null, status: a.result, result: a.result, note: a.note, updatedAt: a.updated_at, zip: a.zip ?? null, miles: a.miles ?? null, serviceArea: a.service_area ?? null } });
     }
     const person = typeof body.person === "string" && body.person ? str(body.person, 40) : null;
     const patch: Record<string, unknown> = { crm_type, crm_id, person, updated_at: new Date().toISOString(), assigned_at: new Date().toISOString() };
     if (typeof body.what === "string" && body.what.trim()) patch.action = str(body.what, 500);
     if (typeof body.label === "string" && body.label.trim()) patch.label = str(body.label, 200);
     if (typeof body.phone === "string" && body.phone.trim()) patch.phone = str(body.phone, 40);
+    const z = await zipMiles(body.zip);
+    if (z) {
+      if (person && !z.inArea) return json({ error: `Not assigned. ${outOfAreaMsg(z)}` }, 400);
+      patch.zip = z.zip;
+      patch.zip_checked_at = new Date().toISOString();
+    }
     const { error } = await db.from("team_assignments").upsert(patch, { onConflict: "crm_type,crm_id" });
     if (error) return json({ error: error.message }, 500);
     return json({ ok: true });
@@ -559,6 +610,11 @@ Deno.serve(async (req) => {
     if (!a) return json({ error: "Not your contact." }, 404);
     const patch: Record<string, unknown> = { result, updated_at: new Date().toISOString(), worked_at: result === "todo" ? null : new Date().toISOString() };
     if (typeof body.note === "string") patch.note = str(body.note, 1000) || null;
+    if (result === "visit_booked") {
+      const noteZip = String(patch.note ?? "").match(/(?:^|\D)(0[78]\d{3})(?!\d)/)?.[1];
+      const z = await zipMiles(noteZip ?? a.zip);
+      if (z && !z.inArea) return json({ error: `Don't book this visit. ${outOfAreaMsg(z)} Mark Not interested and write "out of area" in the note.` }, 400);
+    }
     await db.from("team_assignments").update(patch).eq("id", id);
     await db.from("team_events").insert({ person: me.id, kind: "note", body: `${a.label ?? "Contact"}: ${result.replace("_", " ")}${patch.note ? ` — ${patch.note}` : ""}`.slice(0, 1000) });
     // Optional follow-up email: written and sent by the CRM (sales@, owner's signature, logged on the contact).
@@ -766,6 +822,7 @@ Deno.serve(async (req) => {
       label: str(r.label, 200) || null, company: str(r.company, 200) || null, phone: str(r.phone, 40) || null,
       email: str(r.email, 200) || null, segment: str(r.segment, 40) || null, action: str(r.action, 500) || null,
       goal: str(r.goal, 300) || null, priority: Number(r.priority) || 3, released_at: null,
+      zip: String(r.zip ?? "").match(/\d{5}/)?.[0] ?? null,
     })).filter((r: any) => ["customer", "lead"].includes(r.crm_type) && r.crm_id > 0);
     const { error } = await db.from("team_assignments").upsert(clean, { onConflict: "crm_type,crm_id", ignoreDuplicates: true });
     if (error) return json({ error: error.message }, 500);

@@ -7,6 +7,7 @@
 import { TRPCError } from "@trpc/server";
 import { z } from "zod";
 import { adminProcedure, protectedProcedure, router } from "../_core/trpc";
+import { zipForTarget } from "../services/teamHubZips";
 
 const HUB_FN = "https://luznebxgkqglxtkpyksb.supabase.co/functions/v1/team-hub";
 const HUB_PAGE = "/p/team-8b159de4";
@@ -68,7 +69,9 @@ export const teamHubRouter = router({
   assign: adminProcedure
     .input(target.extend({ person: z.string().max(40).nullable(), action: z.string().max(500).optional(), label: z.string().max(200).optional(), phone: z.string().max(40).optional() }))
     .mutation(async ({ input }) => {
-      await hubCall({ action: "assign", crm_type: input.type, crm_id: input.id, person: input.person, what: input.action, label: input.label, phone: input.phone });
+      // The hub refuses to give a caller anyone outside the service area (25 mi of 07105, NJ only).
+      const zip = input.person ? await zipForTarget(input.type, input.id).catch(() => null) : null;
+      await hubCall({ action: "assign", crm_type: input.type, crm_id: input.id, person: input.person, what: input.action, label: input.label, phone: input.phone, zip });
       return { ok: true };
     }),
 
