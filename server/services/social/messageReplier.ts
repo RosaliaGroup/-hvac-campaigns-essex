@@ -21,6 +21,7 @@ import { callAnthropicModelChain } from "../../_core/anthropic";
 import { saveInboundLead } from "../growth/inboundLead";
 import { sendEmail } from "../emailService";
 import { unsafeReply } from "./commentReplier";
+import { textReplyAddress } from "../emailToSms";
 
 const GRAPH = "https://graph.facebook.com/v18.0";
 const INBOX = "sales@mechanicalenterprise.com";
@@ -151,6 +152,11 @@ export async function recordLeadAndEscalation(a: {
   knownPhone?: string;
 }) {
   const { d } = a;
+  // Text conversations: replying to the email texts the customer (services/emailToSms.ts).
+  const replyTo = a.knownPhone ? textReplyAddress(a.knownPhone) ?? undefined : undefined;
+  const replyHint = replyTo
+    ? `<p style="background:#eef6ff;padding:8px 12px;border-radius:6px">💬 <b>Reply to this email to text them.</b> Whatever you write above the quoted message goes out as a text from (551) 600-7027 within about a minute (8 AM–9 PM).</p>`
+    : "";
   const phone = (d.lead.phone || "").replace(/[^\d+]/g, "") || a.knownPhone || "";
   // For a text conversation the phone is already known: save once they've given a name or picked a time.
   const ready = phone.replace(/\D/g, "").length >= 10 && (!a.knownPhone || !!d.lead.name || !!d.lead.time);
@@ -178,12 +184,13 @@ export async function recordLeadAndEscalation(a: {
     await sendEmail({
       to: INBOX,
       subject: `${d.urgent ? "🚨 URGENT" : "🔥 New"} ${a.label} lead — ${name || phone}${d.lead.time ? ` — ${d.lead.time}` : ""}`,
-      html: `<p><b>${esc(name)}</b> · ${esc(phone)} · ${esc(d.lead.town)}</p><p>Needs: ${esc(d.lead.need)}</p><p>Estimate time they picked: <b>${esc(d.lead.time || "not yet")}</b></p><p>Saved in the CRM (Leads). Call them to confirm the free estimate${d.urgent ? " <b>as soon as possible (no heat)</b>" : ""}.</p><pre>${esc(a.transcript)}</pre>`,
+      replyTo,
+      html: `${replyHint}<p><b>${esc(name)}</b> · ${esc(phone)} · ${esc(d.lead.town)}</p><p>Needs: ${esc(d.lead.need)}</p><p>Estimate time they picked: <b>${esc(d.lead.time || "not yet")}</b></p><p>Saved in the CRM (Leads). Call them to confirm the free estimate${d.urgent ? " <b>as soon as possible (no heat)</b>" : ""}.</p><pre>${esc(a.transcript)}</pre>`,
     }).catch(() => {});
   }
   if (d.escalate && !escalated.has(a.key)) {
     escalated.add(a.key);
-    await sendEmail({ to: INBOX, subject: `⚠️ ${a.label} needs Ana — ${a.customerName || a.knownPhone || ""}`, html: `<p>Please reply yourself (${esc(a.replyWhere)}).</p><pre>${esc(a.transcript)}</pre>` }).catch(() => {});
+    await sendEmail({ to: INBOX, subject: `⚠️ ${a.label} needs Ana — ${a.customerName || a.knownPhone || ""}`, replyTo, html: `${replyHint}<p>Please reply yourself (${esc(a.replyWhere)}${replyTo ? " or by replying to this email" : ""}).</p><pre>${esc(a.transcript)}</pre>` }).catch(() => {});
   }
 }
 
