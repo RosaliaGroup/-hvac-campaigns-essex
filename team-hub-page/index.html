@@ -168,6 +168,21 @@ a.crmbtn:hover{filter:brightness(1.1)}
 .crow .todo{font-size:14px;margin-top:4px}
 .crow .act{display:grid;gap:6px}
 .crow .act .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+/* Ask Jhon: visit requests on a contact (Dec 11) */
+.vr{margin-top:10px;border:1px solid var(--line);border-left:4px solid var(--steel);border-radius:8px;padding:10px 12px;display:grid;gap:8px;background:var(--surface)}
+.vr.ok{border-left-color:#1f8a4c}.vr.wait{border-left-color:#b7791f}
+.vr .vh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;font-weight:600}
+.vr .vs{font-size:13px;font-weight:600;border-radius:999px;padding:2px 10px;background:var(--steel-soft);color:var(--steel);white-space:nowrap}
+.vr.ok .vs{background:#e3f4ea;color:#1f6b3e}.vr.wait .vs{background:#fbf0dc;color:#8a5a12}
+.vr .vm{font-size:14px;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.vr .vm small{display:block;color:var(--muted);font-size:12px}
+.vr .vm.them{border-color:var(--steel)}
+.vr .vt{font-size:13px;color:var(--muted)}
+.vr .g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:8px}
+.vr .g3{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:6px}
+.vr label{font-size:13px;font-weight:600;display:grid;gap:3px}
+.vr input[type=date]{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 8px;color:inherit;font:inherit}
+.vr .err{color:#b42318;font-size:13px}
 .seg{font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.04em;background:var(--steel-soft);color:var(--steel);padding:2px 7px;border-radius:6px;margin-left:6px}
 .res-done{color:var(--ok);font-weight:600;font-size:13px}
 .callout{background:var(--steel-soft);padding:10px 12px;border-radius:8px;font-size:14px}
@@ -1177,7 +1192,8 @@ function contactsHTML(){
         <div class="todo"><b>What to do:</b> ${esc(a.action||"")}</div>
         ${a.talk?`<div class="callout" style="margin-top:6px;font-size:14px"><b>What to say:</b> ${esc(a.talk)}</div>`:""}
         ${a.goal?`<div class="todo"><b>Goal:</b> ${esc(a.goal)}</div>`:""}
-        ${(a.crm_type==="lead"||a.crm_type==="customer")?`<a class="crmbtn" href="${href}" target="_top">Open in CRM →</a>`:""}</div>
+        ${(a.crm_type==="lead"||a.crm_type==="customer")?`<a class="crmbtn" href="${href}" target="_top">Open in CRM →</a>`:""}
+        ${kind()==="setter"&&(a.crm_type==="lead"||a.crm_type==="customer")?visitHTML(a):""}</div>
       <div class="act"><label>Result<select data-ares="${a.id}">${RESULTS_FOR().map(([k,l])=>`<option value="${k}" ${a.result===k?"selected":""}>${l}</option>`).join("")}</select></label>
         <input type="text" id="anote-${a.id}" placeholder="Short note (what happened, next step)" value="${esc(a.note||"")}">
         ${(a.email&&(a.crm_type==="lead"||a.crm_type==="customer"))?`<label class="small" style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" id="amail-${a.id}" style="width:auto"> Send follow-up email (written from your note)</label>`:""}
@@ -1195,9 +1211,70 @@ function wireContacts(){
   const m=$("#cmore"); if(m) m.onclick=()=>{CSHOW+=25; rerenderContacts();};
   document.querySelectorAll("[data-asave]").forEach(b=>b.onclick=async()=>{ const id=b.dataset.asave; b.disabled=true;
     try{ S={...S,...(await call("assignresult",{id:Number(id),result:document.querySelector(`[data-ares="${id}"]`).value,note:$("#anote-"+id).value,send_email:!!($("#amail-"+id)||{}).checked}))}; const em=S.email_status; delete S.email_status; delete DRAFTS["anote-"+id]; rerenderContacts(); const g=$("#goals"); if(g) g.innerHTML=goalsHTML(S,weekStartOf(DAY||S.today)); renderTabCounts(); toast(em?("Saved. "+em):"Saved"); }catch(e){ toast(e.message); b.disabled=false; } });
+  wireVisits();
   lockIfReadonly();
 }
 function renderTabCounts(){}
+
+// ── Ask Jhon (Dec 11): every visit is confirmed with the team before the client ──
+// Residential installs → Jhon; service/repair calls → Ana. Mon–Fri, starts 9 AM–5 PM, never same day.
+const VOPEN=new Set();
+const VHOURS=[9,10,11,12,13,14,15,16,17];
+const hLabel=h=>((h+11)%12+1)+":00 "+(h<12?"AM":"PM");
+function nextWeekdays(n){ const out=[]; const d=new Date((S.today||nyDay(new Date().toISOString()))+"T12:00:00Z"); while(out.length<n){ d.setUTCDate(d.getUTCDate()+1); const w=d.getUTCDay(); if(w>0&&w<6) out.push(d.toISOString().slice(0,10)); } return out; }
+function visitHTML(a){
+  const r=(S.visitRequests||[]).find(x=>x.assignment_id===a.id&&x.status!=="cancelled");
+  if(r){
+    const who=r.reviewer||"Jhon", ok=r.status==="confirmed", last=(r.messages||[]).slice(-1)[0];
+    const st=ok?`Confirmed: ${esc(r.confirmed_label)}`:r.status==="answered"?`${esc(who)} replied`:`Waiting for ${esc(who)}`;
+    return `<div class="vr ${ok?"ok":r.status==="answered"?"":"wait"}">
+      <div class="vh"><span>Visit request · ${r.kind==="service"?"service call (Ana)":"install estimate (Jhon)"}</span><span class="vs">${st}</span></div>
+      ${(r.messages||[]).map(m=>`<div class="vm ${m.who!=="caller"?"them":""}"><small>${esc(m.name)} · ${fmtDay(m.at)} ${fmtTime(m.at)}</small>${esc(m.body)}</div>`).join("")}
+      ${ok?`<div class="callout" style="font-size:14px"><b>Next:</b> call the client and confirm <b>${esc(r.confirmed_label)}</b>. Then set Result to <b>Visit booked</b> and press Save.</div>`
+        :`<div class="vt">Times sent: ${(r.times||[]).map(t=>esc(t.label)).join(" · ")}</div>
+      <p class="vt">Tell the client: “Let me confirm with our team and I'll get right back to you.” Don't confirm a time until ${esc(who)} does.</p>`}
+      <input type="text" id="vrr-${r.id}" placeholder="${ok?"Add a note for "+esc(who):"Reply to "+esc(who)+" (answer a question, other times…)"}">
+      <div class="row"><button class="btn sm" data-vreply="${r.id}">Send to ${esc(who)}</button>${ok?"":`<button class="btn sm" data-vcancel="${r.id}">Cancel request</button>`}</div>
+    </div>`;
+  }
+  if(!VOPEN.has(a.id)) return `<div class="row" style="margin-top:10px"><button class="btn sm primary" data-vopen="${a.id}">Ask Jhon for a time</button><span class="vt">Needed before booking any visit</span></div>`;
+  const days=nextWeekdays(3), pre=[10,14,9];
+  return `<div class="vr" data-vform="${a.id}">
+    <div class="vh"><span>Ask the team to confirm a visit</span></div>
+    <div class="g2">
+      <label>Type of visit<select id="vk-${a.id}"><option value="install">Install / replacement estimate</option><option value="service">Service or repair call</option></select></label>
+      <label>ZIP code<input type="text" id="vz-${a.id}" inputmode="numeric" maxlength="5" value="${esc(a.zip||"")}" placeholder="Ask first"></label>
+    </div>
+    <p class="vt" id="vroute-${a.id}">Goes to Jhon. Service or repair calls go to Ana instead.</p>
+    <div class="g2">
+      <label>Current system<input type="text" id="vs-${a.id}" placeholder="e.g. central AC + gas furnace"></label>
+      <label>Age<input type="text" id="va-${a.id}" placeholder="e.g. about 15 years"></label>
+    </div>
+    <label>What they need / what's wrong<textarea id="vsc-${a.id}" rows="2" placeholder="Scope: what to replace, what's not working, who decides, anything Jhon should know"></textarea></label>
+    <label>Visit address<input type="text" id="vad-${a.id}" placeholder="Street, town, NJ ZIP"></label>
+    <label>3 times that work for the client (Mon–Fri, not today)</label>
+    ${[0,1,2].map(i=>`<div class="g3"><input type="date" id="vd${i}-${a.id}" value="${days[i]}" aria-label="Day ${i+1}"><select id="vh${i}-${a.id}" aria-label="Time ${i+1}">${VHOURS.map(h=>`<option value="${h}" ${h===pre[i]?"selected":""}>${hLabel(h)}</option>`).join("")}</select></div>`).join("")}
+    <label>Note for the team (optional)<input type="text" id="vn-${a.id}" placeholder="e.g. prefers mornings"></label>
+    <div class="err" id="verr-${a.id}" hidden></div>
+    <div class="row"><button class="btn sm primary" data-vsend="${a.id}">Send to Jhon</button><button class="btn sm" data-vclose="${a.id}">Cancel</button></div>
+  </div>`;
+}
+function wireVisits(){
+  document.querySelectorAll("[data-vopen]").forEach(b=>b.onclick=()=>{ VOPEN.add(Number(b.dataset.vopen)); rerenderContacts(); });
+  document.querySelectorAll("[data-vclose]").forEach(b=>b.onclick=()=>{ VOPEN.delete(Number(b.dataset.vclose)); rerenderContacts(); });
+  document.querySelectorAll("[id^=vk-]").forEach(sel=>{ const id=sel.id.slice(3); const upd=()=>{ const svc=sel.value==="service"; $("#vroute-"+id).textContent=svc?"Service and repair calls go to Ana first, to see if we can take it.":"Goes to Jhon. Service or repair calls go to Ana instead."; const sb=document.querySelector(`[data-vsend="${id}"]`); if(sb) sb.textContent=svc?"Send to Ana":"Send to Jhon"; }; sel.onchange=upd; upd(); });
+  document.querySelectorAll("[data-vsend]").forEach(b=>b.onclick=async()=>{ const id=b.dataset.vsend, v=k=>($("#"+k+"-"+id)||{}).value||"", err=$("#verr-"+id);
+    const times=[0,1,2].map(i=>({date:v("vd"+i),hour:Number(v("vh"+i))}));
+    b.disabled=true; err.hidden=true;
+    try{ S={...S,...(await call("visit_request",{assignment_id:Number(id),kind:v("vk"),zip:v("vz").trim(),system:v("vs"),age:v("va"),scope:v("vsc"),address:v("vad"),times,note:v("vn")}))};
+      ["vz","vs","va","vsc","vad","vn","vd0","vd1","vd2","vh0","vh1","vh2","vk"].forEach(k=>delete DRAFTS[k+"-"+id]);
+      VOPEN.delete(Number(id)); rerenderContacts(); toast(v("vk")==="service"?"Sent to Ana":"Sent to Jhon. His answer shows on this contact."); }
+    catch(e){ err.textContent=e.message; err.hidden=false; b.disabled=false; } });
+  document.querySelectorAll("[data-vreply]").forEach(b=>b.onclick=async()=>{ const rid=b.dataset.vreply, inp=$("#vrr-"+rid); if(!inp.value.trim()){ inp.focus(); return; } b.disabled=true;
+    try{ S={...S,...(await call("visit_reply",{request_id:Number(rid),text:inp.value}))}; delete DRAFTS["vrr-"+rid]; rerenderContacts(); toast("Sent"); }catch(e){ toast(e.message); b.disabled=false; } });
+  document.querySelectorAll("[data-vcancel]").forEach(b=>b.onclick=async()=>{ const rid=b.dataset.vcancel; b.disabled=true;
+    try{ S={...S,...(await call("visit_cancel",{request_id:Number(rid),text:($("#vrr-"+rid)||{}).value||""}))}; rerenderContacts(); toast("Request cancelled"); }catch(e){ toast(e.message); b.disabled=false; } });
+}
 function rerenderContacts(){ const c=$("#mycontacts-body"); if(c){ c.innerHTML=contactsHTML(); wireContacts(); restoreDrafts(); } }
 
 function renderMember(){
@@ -1464,7 +1541,7 @@ function startActivityPing(){
 // Unsaved notes survive page refreshes (new messages, auto-updates): keep what
 // people type and put it back after every redraw until they save it.
 const DRAFTS = {};
-addEventListener("input", e => { const id = e.target && e.target.id; if (id && /^(note-|anote-|fn-)/.test(id)) DRAFTS[id] = e.target.value; }, true);
+for (const ev of ["input","change"]) addEventListener(ev, e => { const id = e.target && e.target.id; if (id && /^(note-|anote-|fn-|vk-|vz-|vs-|va-|vsc-|vad-|vd\d-|vh\d-|vn-|vrr-)/.test(id)) DRAFTS[id] = e.target.value; }, true);
 function restoreDrafts(){ for (const [id, v] of Object.entries(DRAFTS)) { const el = document.getElementById(id); if (el && el.value !== v) el.value = v; } }
 const _renderMember = renderMember;
 renderMember = function(){ const r = _renderMember.apply(this, arguments); restoreDrafts(); return r; };

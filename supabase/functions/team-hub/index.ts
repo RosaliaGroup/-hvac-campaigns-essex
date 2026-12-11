@@ -104,6 +104,63 @@ async function zipMiles(zipRaw: unknown): Promise<{ zip: string; miles: number |
 const outOfAreaMsg = (z: { zip: string; miles: number | null }) =>
   `ZIP ${z.zip} is ${z.miles !== null ? `${z.miles} miles from our shop` : "outside New Jersey or too far"}: outside our ${SERVICE_RADIUS}-mile service area.`;
 
+// ── Ask Jhon (owner, Dec 11): confirm every visit with the team before the client ──
+// Residential installs → Jhon; service/repair → Ana. No same-day, Mon–Fri 9 AM–6 PM starts.
+const REVIEWERS: Record<string, string> = { jhon: "Jhon", ana: "Ana" };
+const REVIEW_PAGE = "https://me-team-hub-4q8z2w.netlify.app/visit.html#t=";
+const VISIT_HOURS = [9, 10, 11, 12, 13, 14, 15, 16, 17];
+const hourLabel = (h: number) => `${((h + 11) % 12) + 1}:00 ${h < 12 ? "AM" : "PM"}`;
+function visitLabel(date: string, hour: number) {
+  const d = new Date(date + "T12:00:00Z");
+  return `${d.toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", timeZone: "UTC" })}, ${hourLabel(hour)}`;
+}
+function checkTimes(raw: unknown): { times?: { date: string; hour: number; label: string }[]; error?: string } {
+  const arr = Array.isArray(raw) ? raw.slice(0, 3) : [];
+  if (arr.length !== 3) return { error: "Give 3 different times that work for the client." };
+  const t = today(), out: { date: string; hour: number; label: string }[] = [];
+  for (const [i, x] of (arr as any[]).entries()) {
+    const date = str(x?.date, 10), hour = Number(x?.hour);
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return { error: `Time ${i + 1} has no date.` };
+    if (date <= t) return { error: `Time ${i + 1} is today or earlier. We don't do same-day visits.` };
+    const wd = new Date(date + "T12:00:00Z").getUTCDay();
+    if (wd === 0 || wd === 6) return { error: `Time ${i + 1} is on a weekend. Visits are Monday to Friday.` };
+    if (!VISIT_HOURS.includes(hour)) return { error: `Time ${i + 1} must start between 9 AM and 5 PM.` };
+    out.push({ date, hour, label: visitLabel(date, hour) });
+  }
+  if (new Set(out.map((x) => `${x.date} ${x.hour}`)).size < 3) return { error: "Pick 3 different times." };
+  return { times: out };
+}
+async function emailReviewer(to: string, subject: string, html: string) {
+  const { data: cfg } = await db.from("team_config").select("v").eq("k", "crm_stats_secret").maybeSingle();
+  try {
+    const r = await fetch("https://mechanicalenterprise.com/api/team-hub/visit-email", {
+      method: "POST", headers: { "Content-Type": "application/json", "x-hub-secret": cfg?.v ?? "" },
+      body: JSON.stringify({ to, subject, html }),
+    });
+    return r.ok;
+  } catch { return false; }
+}
+function requestCardHtml(r: Record<string, any>, link: string, lead: string) {
+  const row = (k: string, v: unknown) => (v ? `<tr><td style="padding:3px 12px 3px 0;color:#555;vertical-align:top">${k}</td><td style="padding:3px 0">${escH(v)}</td></tr>` : "");
+  return `<div style="font-family:Arial,sans-serif;font-size:14px;color:#111">
+<p>${lead}</p>
+<table style="border-collapse:collapse">
+${row("Client", r.label)}${row("Phone", r.phone)}${row("Address", r.address)}${row("Distance", r.miles != null ? `${r.miles} mi from the shop` : "")}
+${row("Type", r.kind === "service" ? "Service / repair call" : "Install / replacement estimate")}${row("System", [r.system, r.system_age].filter(Boolean).join(" · "))}
+${row("Scope", r.scope)}${row("Times", (r.times ?? []).map((x: any) => x.label).join(" · "))}${row("Note", r.caller_note)}
+</table>
+<p><a href="${link}" style="display:inline-block;background:#1240e0;color:#fff;padding:10px 16px;border-radius:6px;text-decoration:none;font-weight:bold">Open the request: confirm a time or reply</a></p>
+<p style="color:#666;font-size:12px">This link is private to you. Don't confirm with the client yourself: the caller does that once you confirm here.</p></div>`;
+}
+async function visitRequestsFor(person: string) {
+  const since = new Date(Date.now() - 60 * 86400_000).toISOString();
+  const { data: reqs } = await db.from("visit_requests").select("id,assignment_id,route_to,kind,label,zip,miles,scope,address,times,status,confirmed_label,created_at,updated_at")
+    .eq("person", person).gte("created_at", since).order("created_at", { ascending: false }).limit(100);
+  const ids = (reqs ?? []).map((r) => r.id);
+  const { data: msgs } = ids.length ? await db.from("visit_request_messages").select("request_id,who,name,body,at").in("request_id", ids).order("at") : { data: [] };
+  return (reqs ?? []).map((r) => ({ ...r, reviewer: REVIEWERS[r.route_to] ?? r.route_to, messages: (msgs ?? []).filter((m) => m.request_id === r.id) }));
+}
+
 const chan = (v: unknown) => (v === "rosalia" ? "rosalia" : "mechanical");
 
 // ── Proof of work ──
@@ -265,7 +322,8 @@ async function weekOf(person: string) {
   const { data: questions } = await db.from("team_questions").select("*").eq("person", person).order("at", { ascending: false }).limit(50);
   const { data: callReviews } = await db.from("team_call_reviews").select("*").eq("person", person).order("called_at", { ascending: false }).limit(60);
   const { data: messages } = await db.from("team_messages").select("*").eq("person", person).order("at", { ascending: false }).limit(100);
-  return { tasks: tasks ?? [], events: events ?? [], reports: reports ?? [], ideas: ideas ?? [], ratings: ratings ?? [], quiz: quiz ?? [], assignments: assignments ?? [], goals: goals ?? [], follows: follows ?? [], questions: questions ?? [], callReviews: callReviews ?? [], messages: (messages ?? []).reverse(), locked: locked ?? 0, batch: BATCH };
+  const visitRequests = await visitRequestsFor(person).catch(() => []);
+  return { visitRequests, tasks: tasks ?? [], events: events ?? [], reports: reports ?? [], ideas: ideas ?? [], ratings: ratings ?? [], quiz: quiz ?? [], assignments: assignments ?? [], goals: goals ?? [], follows: follows ?? [], questions: questions ?? [], callReviews: callReviews ?? [], messages: (messages ?? []).reverse(), locked: locked ?? 0, batch: BATCH };
 }
 
 Deno.serve(async (req) => {
@@ -496,6 +554,38 @@ Deno.serve(async (req) => {
     return json({ found: true, key: token });
   }
 
+  // Ask Jhon: the reviewer's private request page (token from the email link, no login).
+  if (A === "vr_get" || A === "vr_confirm" || A === "vr_comment") {
+    const token = str(body.token, 200);
+    if (token.length < 32) return json({ error: "This link isn't valid anymore. Each new email about a request has a new link: open the latest one." }, 401);
+    const { data: r } = await db.from("visit_requests").select("*").eq("token_hash", await sha256(token)).maybeSingle();
+    if (!r) return json({ error: "This link isn't valid anymore. Each new email about a request has a new link: open the latest one." }, 401);
+    const reviewer = REVIEWERS[r.route_to] ?? "Team";
+    const { data: caller } = await db.from("team_people").select("name").eq("id", r.person).maybeSingle();
+    const callerName = String(caller?.name ?? "The caller").split(" ")[0];
+    const now = new Date().toISOString();
+    if (A === "vr_confirm" || A === "vr_comment") {
+      if (r.status === "cancelled") return json({ error: `${callerName} cancelled this request.` }, 400);
+      const text = str(body.text, 2000).trim();
+      if (A === "vr_confirm") {
+        if (r.status === "confirmed") return json({ error: `Already confirmed: ${r.confirmed_label}.` }, 400);
+        const slot = (r.times ?? [])[Number(body.slot)];
+        if (!slot) return json({ error: "Pick one of the times." }, 400);
+        await db.from("visit_requests").update({ status: "confirmed", confirmed_date: slot.date, confirmed_hour: slot.hour, confirmed_label: slot.label, updated_at: now }).eq("id", r.id);
+        await db.from("visit_request_messages").insert({ request_id: r.id, who: r.route_to, name: reviewer, body: `Confirmed ${slot.label}.${text ? " " + text : ""}` });
+        await db.from("team_events").insert({ person: r.person, kind: "note", body: `${reviewer} confirmed ${r.label ?? "the visit"}: ${slot.label}. Call the client to confirm, then mark Visit booked.` });
+      } else {
+        if (!text) return json({ error: "Write your question or the times that work." }, 400);
+        await db.from("visit_request_messages").insert({ request_id: r.id, who: r.route_to, name: reviewer, body: text });
+        if (r.status !== "confirmed") await db.from("visit_requests").update({ status: "answered", updated_at: now }).eq("id", r.id);
+        await db.from("team_events").insert({ person: r.person, kind: "note", body: `${reviewer} replied about ${r.label ?? "your visit request"}: ${text}`.slice(0, 1000) });
+      }
+    }
+    const { data: fresh } = await db.from("visit_requests").select("id,route_to,kind,label,phone,zip,miles,system,system_age,scope,address,times,caller_note,status,confirmed_label,created_at").eq("id", r.id).single();
+    const { data: msgs } = await db.from("visit_request_messages").select("who,name,body,at").eq("request_id", r.id).order("at");
+    return json({ ok: true, request: { ...fresh, reviewer, caller: callerName }, messages: msgs ?? [] });
+  }
+
   const key = str(body.key, 200);
   if (!key.includes(".")) return json({ error: "This link is missing its access key. Use the exact link the team sent you." }, 401);
   let readonly = false;
@@ -613,6 +703,63 @@ Deno.serve(async (req) => {
     return json({ ok: true, ...(await weekOf(me.id)) });
   }
 
+  // Ask Jhon: send a visit request (lead card + scope + 3 client times) to the team.
+  if (action === "visit_request") {
+    const id = Number(body.assignment_id);
+    const { data: a } = await db.from("team_assignments").select("*").eq("id", id).eq("person", me.id).not("released_at", "is", null).maybeSingle();
+    if (!a) return json({ error: "Not your contact." }, 404);
+    if (a.result === "dnc") return json({ error: "This contact is marked do not contact." }, 400);
+    const { data: openReq } = await db.from("visit_requests").select("id,status").eq("assignment_id", id).in("status", ["waiting", "answered", "confirmed"]).limit(1).maybeSingle();
+    if (openReq) return json({ error: openReq.status === "confirmed" ? "A time is already confirmed for this contact." : "You already asked the team about this contact. Reply in the request below." }, 400);
+    const kindV = body.kind === "service" ? "service" : "install";
+    const route = kindV === "service" ? "ana" : "jhon";
+    const z = await zipMiles(body.zip);
+    if (!z) return json({ error: "Ask the client for their 5-digit ZIP code first." }, 400);
+    if (!z.inArea) return json({ error: `${outOfAreaMsg(z)} Don't book. Mark Not interested and write "out of area".` }, 400);
+    const scope = str(body.scope, 2000).trim(), address = str(body.address, 300).trim();
+    if (scope.length < 10) return json({ error: "Write what they need or what's wrong, so the team knows the scope." }, 400);
+    if (address.length < 8) return json({ error: "Write the full address of the visit." }, 400);
+    const tv = checkTimes(body.times);
+    if (tv.error) return json({ error: tv.error }, 400);
+    const token = [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    const row = {
+      assignment_id: id, person: me.id, route_to: route, kind: kindV, label: a.label, phone: a.phone, email: a.email, crm_type: a.crm_type, crm_id: a.crm_id,
+      zip: z.zip, miles: z.miles, system: str(body.system, 200) || null, system_age: str(body.age, 100) || null, scope, address,
+      times: tv.times, caller_note: str(body.note, 500).trim() || null, token_hash: await sha256(token),
+    };
+    const { data: created, error } = await db.from("visit_requests").insert(row).select("id").single();
+    if (error || !created) return json({ error: error?.message ?? "could not save" }, 500);
+    const first = String(me.name ?? "").split(" ")[0];
+    await db.from("visit_request_messages").insert({ request_id: created.id, who: "caller", name: first, body: `Sent 3 times: ${tv.times!.map((x) => x.label).join(" · ")}.${row.caller_note ? " " + row.caller_note : ""}` });
+    if (!a.zip) await db.from("team_assignments").update({ zip: z.zip, zip_checked_at: new Date().toISOString() }).eq("id", id);
+    const sent = await emailReviewer(route, `Visit request: ${a.label ?? "client"} · ${kindV === "service" ? "service call" : "install estimate"} · from ${first}`,
+      requestCardHtml(row, REVIEW_PAGE + token, `<b>${escH(first)}</b> asks you to confirm a visit time before she confirms with the client. Pick one of the 3 times, or reply with a question or other times.`));
+    await db.from("team_events").insert({ person: me.id, kind: "note", body: `Asked ${REVIEWERS[route]} for a visit time: ${a.label ?? "contact"}${sent ? "" : " (email not sent, the team will see it on the board)"}` });
+    return json({ ok: true, ...(await weekOf(me.id)) });
+  }
+  if (action === "visit_reply" || action === "visit_cancel") {
+    const rid = Number(body.request_id);
+    const { data: r } = await db.from("visit_requests").select("*").eq("id", rid).eq("person", me.id).maybeSingle();
+    if (!r) return json({ error: "not found" }, 404);
+    if (r.status === "cancelled") return json({ error: "This request was cancelled." }, 400);
+    const first = String(me.name ?? "").split(" ")[0];
+    if (action === "visit_cancel") {
+      await db.from("visit_requests").update({ status: "cancelled", updated_at: new Date().toISOString() }).eq("id", rid);
+      await db.from("visit_request_messages").insert({ request_id: rid, who: "caller", name: first, body: `Cancelled: ${str(body.text, 500).trim() || "no longer needed"}` });
+    } else {
+      const text = str(body.text, 2000).trim();
+      if (!text) return json({ error: "Write your reply first." }, 400);
+      await db.from("visit_request_messages").insert({ request_id: rid, who: "caller", name: first, body: text });
+      if (r.status !== "confirmed") await db.from("visit_requests").update({ status: "waiting", updated_at: new Date().toISOString() }).eq("id", rid);
+    }
+    // The reviewer gets a fresh private link with each email (only its hash is stored).
+    const token = [...crypto.getRandomValues(new Uint8Array(24))].map((b) => b.toString(16).padStart(2, "0")).join("");
+    await db.from("visit_requests").update({ token_hash: await sha256(token) }).eq("id", rid);
+    await emailReviewer(r.route_to, `${action === "visit_cancel" ? "Cancelled" : "Reply"}: visit request for ${r.label ?? "client"} · from ${first}`,
+      requestCardHtml(r, REVIEW_PAGE + token, action === "visit_cancel" ? `<b>${escH(first)}</b> cancelled this request.` : `<b>${escH(first)}</b> replied: ${escH(str(body.text, 2000))}`));
+    return json({ ok: true, ...(await weekOf(me.id)) });
+  }
+
   // Record what happened with an assigned contact.
   if (action === "assignresult") {
     const id = Number(body.id);
@@ -623,6 +770,11 @@ Deno.serve(async (req) => {
     if (!a) return json({ error: "Not your contact." }, 404);
     const patch: Record<string, unknown> = { result, updated_at: new Date().toISOString(), worked_at: result === "todo" ? null : new Date().toISOString() };
     if (typeof body.note === "string") patch.note = str(body.note, 1000) || null;
+    if (result === "visit_booked" && !/rosalia/i.test(String(me.role ?? ""))) {
+      const { data: ok } = await db.from("visit_requests").select("confirmed_label").eq("assignment_id", id).eq("status", "confirmed").order("updated_at", { ascending: false }).limit(1).maybeSingle();
+      if (!ok) return json({ error: "Not booked yet. Every visit needs the team's OK first: press \"Ask Jhon for a time\" on this contact, send the client's 3 times, and book once a time is confirmed." }, 400);
+      if (!String(patch.note ?? "").includes(ok.confirmed_label)) patch.note = `Visit ${ok.confirmed_label}${patch.note ? " · " + patch.note : ""}`.slice(0, 1000);
+    }
     if (result === "visit_booked") {
       const noteZip = String(patch.note ?? "").match(/(?:^|\D)(0[78]\d{3})(?!\d)/)?.[1];
       const z = await zipMiles(noteZip ?? a.zip);

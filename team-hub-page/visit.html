@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>Visit request · Mechanical Enterprise</title>
+<style>
+:root{--bg:#f2f4f6;--surface:#fff;--ink:#15202b;--muted:#5b6876;--line:#d8dee5;--accent:#c2541c;--steel:#1f5f8b;--steel-soft:#e1ecf5;--ok:#1f6b3e;--ok-soft:#e3f4ea;--warn:#8a5a12;--warn-soft:#fbf0dc}
+@media (prefers-color-scheme:dark){:root{--bg:#0f151b;--surface:#172029;--ink:#e6ecf2;--muted:#9aa7b4;--line:#2a3642;--accent:#ec7a3e;--steel:#6fb0dd;--steel-soft:#15283a;--ok:#6fd49a;--ok-soft:#14301f;--warn:#f0b75a;--warn-soft:#33270f}}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:760px;margin:0 auto;padding:20px max(16px,env(safe-area-inset-left,0px)) 40px max(16px,env(safe-area-inset-right,0px))}
+.top{font-size:13px;color:var(--muted);margin-bottom:6px}
+h1{font-size:26px;line-height:1.15;margin:0 0 4px}
+.status{display:inline-block;font-size:13px;font-weight:700;border-radius:999px;padding:3px 12px;background:var(--warn-soft);color:var(--warn)}
+.status.ok{background:var(--ok-soft);color:var(--ok)}.status.ans{background:var(--steel-soft);color:var(--steel)}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:14px}
+.card h2{font-size:16px;margin:0 0 10px}
+dl{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:4px 14px;margin:0;font-size:15px}
+dt{color:var(--muted)}dd{margin:0;overflow-wrap:anywhere}
+.scope{background:var(--bg);border-radius:8px;padding:10px 12px;margin-top:10px;font-size:15px;white-space:pre-wrap}
+.slot{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-top:8px}
+.slot b{white-space:nowrap}
+button{font:600 15px inherit;font-family:inherit;border-radius:8px;padding:10px 16px;min-height:44px;cursor:pointer;border:1px solid var(--accent);background:var(--accent);color:#fff}
+button.ghost{background:transparent;color:var(--accent)}
+button[disabled]{opacity:.5;cursor:not-allowed}
+textarea{width:100%;min-height:80px;border:1px solid var(--line);border-radius:8px;padding:10px;font:16px inherit;font-family:inherit;background:var(--bg);color:var(--ink);resize:vertical}
+.msg{border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:8px;font-size:15px}
+.msg small{display:block;color:var(--muted);font-size:12px}
+.msg.me{border-color:var(--steel)}
+.done{border-left:4px solid var(--ok);background:var(--ok-soft);color:var(--ink);border-radius:8px;padding:10px 12px;margin-top:10px}
+.err{color:#b42318;font-size:14px;margin-top:8px}
+.muted{color:var(--muted);font-size:13px}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">Mechanical Enterprise · visit request</div>
+  <div id="app"><p class="muted">Loading the request…</p></div>
+</div>
+<script>
+{
+const API = "https://luznebxgkqglxtkpyksb.supabase.co/functions/v1/team-hub";
+const TOKEN = new URLSearchParams(location.hash.slice(1)).get("t") || "";
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const when = iso => new Date(iso).toLocaleString("en-US",{weekday:"short",month:"short",day:"numeric",hour:"numeric",minute:"2-digit",timeZone:"America/New_York"});
+const app = document.getElementById("app");
+let R = null, M = [];
+
+async function call(action, extra={}){
+  const r = await fetch(API,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action,token:TOKEN,...extra})});
+  const j = await r.json().catch(()=>({error:"Network error. Try again."}));
+  if (!r.ok || j.error) throw new Error(j.error || "Something went wrong");
+  R = j.request; M = j.messages || [];
+}
+
+function render(){
+  const ok = R.status === "confirmed", cancelled = R.status === "cancelled";
+  const st = ok ? `Confirmed: ${esc(R.confirmed_label)}` : cancelled ? "Cancelled" : R.status === "answered" ? `Waiting for ${esc(R.caller)}` : "Needs your answer";
+  app.innerHTML = `
+  <h1>${esc(R.label || "Client")}</h1>
+  <span class="status ${ok?"ok":R.status==="answered"?"ans":""}">${st}</span>
+  <div class="card">
+    <h2>${R.kind==="service"?"Service / repair call":"Install / replacement estimate"} · from ${esc(R.caller)}</h2>
+    <dl>
+      <dt>Phone</dt><dd>${esc(R.phone || "on the lead")}</dd>
+      <dt>Address</dt><dd>${esc(R.address)}</dd>
+      <dt>Distance</dt><dd>${R.miles!=null?esc(R.miles)+" mi from the shop":esc(R.zip)}</dd>
+      <dt>System</dt><dd>${esc([R.system,R.system_age].filter(Boolean).join(" · ") || "not given")}</dd>
+      <dt>Sent</dt><dd>${when(R.created_at)}</dd>
+    </dl>
+    <div class="scope"><b>Scope:</b> ${esc(R.scope)}</div>
+    ${R.caller_note?`<div class="scope"><b>Note:</b> ${esc(R.caller_note)}</div>`:""}
+  </div>
+  <div class="card">
+    <h2>${ok?"Confirmed time":"Times that work for the client"}</h2>
+    ${ok?`<div class="done"><b>${esc(R.confirmed_label)}</b> is confirmed. ${esc(R.caller)} calls the client to confirm it and books it.</div>`
+      : (R.times||[]).map((t,i)=>`<div class="slot"><b>${esc(t.label)}</b>${cancelled?"":`<button data-slot="${i}">Confirm this time</button>`}</div>`).join("")}
+    ${ok||cancelled?"":`<p class="muted" style="margin-top:10px">Confirm only if someone can be there. Anything you type below is sent with your answer.</p>`}
+  </div>
+  <div class="card">
+    <h2>Messages</h2>
+    ${M.map(m=>`<div class="msg ${m.who!=="caller"?"me":""}"><small>${esc(m.name)} · ${when(m.at)}</small>${esc(m.body)}</div>`).join("") || `<p class="muted">No messages yet.</p>`}
+    ${cancelled?"":`<label for="txt" style="display:block;font-weight:600;font-size:14px;margin-top:12px">${ok?"Add a note for "+esc(R.caller):"Question, comment or other times"}</label>
+    <textarea id="txt" placeholder="e.g. Is the furnace gas or oil? Or: none of these work, can they do Thu 11 AM?"></textarea>
+    <div style="margin-top:8px"><button class="ghost" id="send">Send to ${esc(R.caller)}</button></div>`}
+    <div class="err" id="err" hidden></div>
+  </div>`;
+  const err = document.getElementById("err");
+  const busy = (b, fn) => async () => { b.disabled = true; err.hidden = true; try { await fn(); render(); } catch (e) { err.textContent = e.message; err.hidden = false; b.disabled = false; } };
+  app.querySelectorAll("[data-slot]").forEach(b => b.onclick = busy(b, () => call("vr_confirm", { slot: Number(b.dataset.slot), text: (document.getElementById("txt") || {}).value || "" })));
+  const s = document.getElementById("send");
+  if (s) s.onclick = () => { const t = document.getElementById("txt").value.trim(); if (!t) { document.getElementById("txt").focus(); return; } busy(s, () => call("vr_comment", { text: t }))(); };
+}
+
+(async () => {
+  if (!TOKEN) { app.innerHTML = `<p>This page opens from the link in a visit request email.</p>`; return; }
+  try { await call("vr_get"); render(); } catch (e) { app.innerHTML = `<p>${esc(e.message)}</p>`; }
+})();
+}
+</script>
+</body>
+</html>
