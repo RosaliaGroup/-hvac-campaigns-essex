@@ -11,6 +11,7 @@ import { startCommentReplier } from "../services/social/commentReplier";
 import { startMessageReplier } from "../services/social/messageReplier";
 import { startGbpReviewReplier } from "../services/gbp/reviewReplier";
 import { startSmsAutoReplySweep } from "../services/smsAutoReply";
+import { startEmailToSms } from "../services/emailToSms";
 import { getDb as getDbForSweep } from "../db";
 import { startLushaConnectionProbe } from "../services/lushaCredentialProbe";
 import { startAutomaticContactEnrichment } from "../services/automaticContactEnrichment";
@@ -202,6 +203,8 @@ async function startServer() {
     startMessageReplier();
     startGbpReviewReplier();
     void getDbForSweep().then((db) => { if (db) startSmsAutoReplySweep(db); });
+    // Replies to text-lead emails (sales+text-<phone>@) go out as texts.
+    void getDbForSweep().then((db) => { if (db) startEmailToSms(db); });
     startLushaConnectionProbe();
     startAutomaticContactEnrichment();
     startContactNameBackfill();

@@ -19,6 +19,8 @@ export interface SendEmailOptions {
   subject: string;
   html: string;
   from?: string;
+  /** Where a reply goes (e.g. sales+text-<phone>@ so a reply becomes a text). */
+  replyTo?: string;
   attachments?: EmailAttachment[];
 }
 
@@ -41,6 +43,7 @@ export async function sendEmail(options: SendEmailOptions): Promise<boolean> {
       to: options.to,
       subject: options.subject,
       html: options.html,
+      ...(options.replyTo ? { replyTo: options.replyTo } : {}),
       ...(options.attachments?.length
         ? {
             attachments: options.attachments.map(a => ({
