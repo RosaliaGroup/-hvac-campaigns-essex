@@ -2,6 +2,7 @@ import { startContactNameBackfill } from "../services/backfillContactNames";
 import { startGmailCrmScheduler } from "../services/gmailCrm";
 import { startEmailAssistantScheduler } from "../services/emailAssistant";
 import { startThumbtackLeadScheduler } from "../services/thumbtackLeads";
+import { startTeamHubZipScheduler } from "../services/teamHubZips";
 import { startQuietLeadFollowupScheduler } from "../services/growth/quietLeadFollowup";
 import { start30DayCadenceScheduler } from "../services/crm30DaySync";
 import { startVerifiedProspectPhoneBackfill } from "../services/backfillVerifiedProspectPhones";
@@ -31,6 +32,7 @@ import { startDueReminderSweep } from "../services/dueReminderSweep";
 import { registerClickToCallRoutes } from "../services/clickToCall";
 import { registerTeamHubStatsRoute } from "../services/teamHubStats";
 import { registerTeamHubAnswerRoute } from "../services/teamHubAnswer";
+import { registerTeamHubBookingRoute } from "../services/teamHubBooking";
 import { registerTeamHubFollowupRoute } from "../services/teamHubFollowup";
 import { registerTeamHubSocialRoutes } from "../services/teamHubSocial";
 import { registerTeamHubProspectImportRoutes } from "../services/teamHubProspectImport";
@@ -103,6 +105,7 @@ async function startServer() {
   registerClickToCallRoutes(app);
   registerTeamHubStatsRoute(app);
   registerTeamHubAnswerRoute(app);
+  registerTeamHubBookingRoute(app);
   registerTeamHubFollowupRoute(app);
   registerTeamHubSocialRoutes(app);
   registerTeamHubProspectImportRoutes(app);
@@ -193,6 +196,8 @@ async function startServer() {
     startGmailCrmScheduler();
     startEmailAssistantScheduler();
     startThumbtackLeadScheduler();
+    // Callers' lists: ZIP of each assigned contact -> hub marks out-of-area (25 mi of 07105).
+    startTeamHubZipScheduler();
     // Leads who replied and then went quiet: text at 24 h, Jessica call at 72 h.
     startQuietLeadFollowupScheduler();
     start30DayCadenceScheduler();
