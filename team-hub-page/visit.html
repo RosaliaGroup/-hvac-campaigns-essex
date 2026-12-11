@@ -75,7 +75,7 @@ function render(){
   </div>
   <div class="card">
     <h2>${ok?"Confirmed time":"Times that work for the client"}</h2>
-    ${ok?`<div class="done"><b>${esc(R.confirmed_label)}</b> is confirmed. ${esc(R.caller)} calls the client to confirm it and books it.</div>`
+    ${ok?`<div class="done"><b>${esc(R.confirmed_label)}</b> is confirmed. ${esc(R.caller)} calls the client to confirm it; when she books it, it goes on the CRM calendar and you get the invite.</div>`
       : (R.times||[]).map((t,i)=>`<div class="slot"><b>${esc(t.label)}</b>${cancelled?"":`<button data-slot="${i}">Confirm this time</button>`}</div>`).join("")}
     ${ok||cancelled?"":`<p class="muted" style="margin-top:10px">Confirm only if someone can be there. Anything you type below is sent with your answer.</p>`}
   </div>

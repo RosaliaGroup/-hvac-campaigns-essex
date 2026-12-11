@@ -17,6 +17,7 @@ create table if not exists public.visit_requests (
   caller_note text,
   status text not null default 'waiting' check (status in ('waiting', 'answered', 'confirmed', 'cancelled')),
   confirmed_date date, confirmed_hour int, confirmed_label text,
+  crm_appointment_id bigint,                 -- CRM appointments.id once booked (calendar)
   token_hash text not null unique,            -- sha256 of the reviewer's private link token
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()

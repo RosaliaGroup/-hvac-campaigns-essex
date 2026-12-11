@@ -154,7 +154,7 @@ ${row("Scope", r.scope)}${row("Times", (r.times ?? []).map((x: any) => x.label).
 }
 async function visitRequestsFor(person: string) {
   const since = new Date(Date.now() - 60 * 86400_000).toISOString();
-  const { data: reqs } = await db.from("visit_requests").select("id,assignment_id,route_to,kind,label,zip,miles,scope,address,times,status,confirmed_label,created_at,updated_at")
+  const { data: reqs } = await db.from("visit_requests").select("id,assignment_id,route_to,kind,label,zip,miles,scope,address,times,status,confirmed_label,crm_appointment_id,created_at,updated_at")
     .eq("person", person).gte("created_at", since).order("created_at", { ascending: false }).limit(100);
   const ids = (reqs ?? []).map((r) => r.id);
   const { data: msgs } = ids.length ? await db.from("visit_request_messages").select("request_id,who,name,body,at").in("request_id", ids).order("at") : { data: [] };
@@ -770,10 +770,12 @@ Deno.serve(async (req) => {
     if (!a) return json({ error: "Not your contact." }, 404);
     const patch: Record<string, unknown> = { result, updated_at: new Date().toISOString(), worked_at: result === "todo" ? null : new Date().toISOString() };
     if (typeof body.note === "string") patch.note = str(body.note, 1000) || null;
+    let bookReq: Record<string, any> | null = null;
     if (result === "visit_booked" && !/rosalia/i.test(String(me.role ?? ""))) {
-      const { data: ok } = await db.from("visit_requests").select("confirmed_label").eq("assignment_id", id).eq("status", "confirmed").order("updated_at", { ascending: false }).limit(1).maybeSingle();
+      const { data: ok } = await db.from("visit_requests").select("*").eq("assignment_id", id).eq("status", "confirmed").order("updated_at", { ascending: false }).limit(1).maybeSingle();
       if (!ok) return json({ error: "Not booked yet. Every visit needs the team's OK first: press \"Ask Jhon for a time\" on this contact, send the client's 3 times, and book once a time is confirmed." }, 400);
       if (!String(patch.note ?? "").includes(ok.confirmed_label)) patch.note = `Visit ${ok.confirmed_label}${patch.note ? " · " + patch.note : ""}`.slice(0, 1000);
+      bookReq = ok;
     }
     if (result === "visit_booked") {
       const noteZip = String(patch.note ?? "").match(/(?:^|\D)(0[78]\d{3})(?!\d)/)?.[1];
@@ -781,6 +783,24 @@ Deno.serve(async (req) => {
       if (z && !z.inArea) return json({ error: `Don't book this visit. ${outOfAreaMsg(z)} Mark Not interested and write "out of area" in the note.` }, 400);
     }
     await db.from("team_assignments").update(patch).eq("id", id);
+    // Booked on a team-confirmed time: put it on the CRM calendar for everyone (Jhon, sales@,
+    // the client's confirmation text and invite). Once per request.
+    let book_status: string | undefined;
+    if (bookReq && !bookReq.crm_appointment_id) {
+      const { data: cfg } = await db.from("team_config").select("v").eq("k", "crm_stats_secret").maybeSingle();
+      try {
+        const r = await fetch("https://mechanicalenterprise.com/api/team-hub/book-visit", {
+          method: "POST", headers: { "Content-Type": "application/json", "x-hub-secret": cfg?.v ?? "" },
+          body: JSON.stringify({ ...bookReq, token_hash: undefined, request_id: bookReq.id, reviewer: REVIEWERS[bookReq.route_to], caller: String(me.name ?? "").split(" ")[0] }),
+        });
+        const out = await r.json().catch(() => ({}));
+        if (r.ok && out.appointmentId) {
+          await db.from("visit_requests").update({ crm_appointment_id: out.appointmentId, updated_at: new Date().toISOString() }).eq("id", bookReq.id);
+          book_status = `On the CRM calendar for ${bookReq.confirmed_label}.${out.smsSent ? " The client got the confirmation text." : ""}`;
+        } else book_status = "Saved, but the CRM calendar didn't update. The team has been told.";
+      } catch { book_status = "Saved, but the CRM calendar didn't update. The team has been told."; }
+      if (book_status.startsWith("Saved, but")) await notifyOwner(`Calendar not updated: ${a.label ?? "visit"} ${bookReq.confirmed_label}`, `<p style="font-family:Arial,sans-serif">${escH(me.name)} booked <b>${escH(a.label ?? "a visit")}</b> for <b>${escH(bookReq.confirmed_label)}</b> (confirmed by ${escH(REVIEWERS[bookReq.route_to])}), but the CRM calendar entry failed. Please add it by hand. Address: ${escH(bookReq.address)}. Phone: ${escH(bookReq.phone ?? "")}.</p>`);
+    }
     await db.from("team_events").insert({ person: me.id, kind: "note", body: `${a.label ?? "Contact"}: ${result.replace("_", " ")}${patch.note ? ` — ${patch.note}` : ""}`.slice(0, 1000) });
     // Optional follow-up email: written and sent by the CRM (sales@, owner's signature, logged on the contact).
     let email_status: string | undefined;
@@ -799,6 +819,7 @@ Deno.serve(async (req) => {
       } catch { email_status = "Email not sent: try again later."; }
     }
     await topUp(me.id);
+    if (book_status) email_status = email_status ? `${book_status} ${email_status}` : book_status;
     return json({ ok: true, email_status, ...(await weekOf(me.id)) });
   }
 

@@ -32,6 +32,7 @@ import { startDueReminderSweep } from "../services/dueReminderSweep";
 import { registerClickToCallRoutes } from "../services/clickToCall";
 import { registerTeamHubStatsRoute } from "../services/teamHubStats";
 import { registerTeamHubAnswerRoute } from "../services/teamHubAnswer";
+import { registerTeamHubBookingRoute } from "../services/teamHubBooking";
 import { registerTeamHubFollowupRoute } from "../services/teamHubFollowup";
 import { registerTeamHubSocialRoutes } from "../services/teamHubSocial";
 import { registerTeamHubProspectImportRoutes } from "../services/teamHubProspectImport";
@@ -104,6 +105,7 @@ async function startServer() {
   registerClickToCallRoutes(app);
   registerTeamHubStatsRoute(app);
   registerTeamHubAnswerRoute(app);
+  registerTeamHubBookingRoute(app);
   registerTeamHubFollowupRoute(app);
   registerTeamHubSocialRoutes(app);
   registerTeamHubProspectImportRoutes(app);

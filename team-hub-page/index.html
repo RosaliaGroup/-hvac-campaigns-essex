@@ -1230,7 +1230,8 @@ function visitHTML(a){
     return `<div class="vr ${ok?"ok":r.status==="answered"?"":"wait"}">
       <div class="vh"><span>Visit request · ${r.kind==="service"?"service call (Ana)":"install estimate (Jhon)"}</span><span class="vs">${st}</span></div>
       ${(r.messages||[]).map(m=>`<div class="vm ${m.who!=="caller"?"them":""}"><small>${esc(m.name)} · ${fmtDay(m.at)} ${fmtTime(m.at)}</small>${esc(m.body)}</div>`).join("")}
-      ${ok?`<div class="callout" style="font-size:14px"><b>Next:</b> call the client and confirm <b>${esc(r.confirmed_label)}</b>. Then set Result to <b>Visit booked</b> and press Save.</div>`
+      ${ok&&r.crm_appointment_id?`<div class="callout" style="font-size:14px"><b>Booked:</b> ${esc(r.confirmed_label)} is on the CRM calendar. The team has the invite and the client got the confirmation text.</div>`
+        :ok?`<div class="callout" style="font-size:14px"><b>Next:</b> call the client and confirm <b>${esc(r.confirmed_label)}</b>. Then set Result to <b>Visit booked</b> and press Save: it goes on the CRM calendar for the team, and the client gets the confirmation text.</div>`
         :`<div class="vt">Times sent: ${(r.times||[]).map(t=>esc(t.label)).join(" · ")}</div>
       <p class="vt">Tell the client: “Let me confirm with our team and I'll get right back to you.” Don't confirm a time until ${esc(who)} does.</p>`}
       <input type="text" id="vrr-${r.id}" placeholder="${ok?"Add a note for "+esc(who):"Reply to "+esc(who)+" (answer a question, other times…)"}">
