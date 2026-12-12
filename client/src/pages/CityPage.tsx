@@ -13,6 +13,7 @@ import { directInstallIndustries } from "@/data/directInstallIndustries";
 import InlineLeadCapture, { type InlineLeadVariant } from "@/components/InlineLeadCapture";
 import AiFaqSection from "@/components/AiFaqSection";
 import { isKeptRebateTopicPost } from "@shared/excludedPrograms";
+import { VERIFIED_FACTS } from "@shared/verifiedFacts";
 
 // City slugs are plain town names, so this always resolves to "residential"
 // today — kept as a function (rather than a hardcoded prop) to match the
@@ -428,7 +429,10 @@ export default function CityPage({ city, slug }: CityPageProps) {
         "email": "sales@mechanicalenterprise.com", "url": BASE,
         "areaServed": { "@type": "City", "name": `${city}, New Jersey` },
         "priceRange": "Free Assessment",
-        "description": `Heat pump and HVAC installation in ${city} NJ. Free in-home assessments and optional 10-year parts & labor coverage.`,
+        ...(VERIFIED_FACTS.business.license && {
+          "hasCredential": { "@type": "EducationalOccupationalCredential", "credentialCategory": "license", "name": VERIFIED_FACTS.business.license.text, "recognizedBy": { "@type": "GovernmentOrganization", "name": "New Jersey Division of Consumer Affairs" } },
+        }),
+        "description": `Heat pump and HVAC installation in ${city} NJ by a licensed NJ Master HVACR contractor. Free in-home assessments and optional 10-year parts & labor coverage.`,
       }) }} />
       {/* FAQPage schema (existing + generated Q&As) is emitted once by <AiFaqSection/> below */}
       <Navigation />

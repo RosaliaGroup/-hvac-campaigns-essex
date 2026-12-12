@@ -10,6 +10,7 @@ import Footer from "@/components/Footer";
 import GoogleBusinessShowcase from "@/components/GoogleBusinessShowcase";
 import ExitIntentPopup from "@/components/ExitIntentPopup";
 import BuyFinanceMemberComparison from "@/components/BuyFinanceMemberComparison";
+import { VERIFIED_FACTS } from "@shared/verifiedFacts";
 
 /* Design Philosophy: Modern Corporate with Tech-Forward Edge
    Professional HVAC company homepage showcasing expertise and services */
@@ -62,6 +63,9 @@ export default function Home() {
         "areaServed": "New Jersey",
         "priceRange": "$$",
         "openingHours": "Mo-Su 00:00-23:59",
+        ...(VERIFIED_FACTS.business.license && {
+          "hasCredential": { "@type": "EducationalOccupationalCredential", "credentialCategory": "license", "name": VERIFIED_FACTS.business.license.text, "recognizedBy": { "@type": "GovernmentOrganization", "name": "New Jersey Division of Consumer Affairs" } },
+        }),
         "description": "Expert HVAC installation in NJ with optional 10-year parts & labor coverage. Heat pumps, VRV/VRF systems and free in-home assessments."
       }) }} />
       <ExitIntentPopup />
