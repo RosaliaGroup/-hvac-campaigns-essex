@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeAll } from "vitest";
 import {
+  uniqueDisplayName,
   mapCustomerToQbo,
   resolveDisplayName,
   collapseRepeatedPhrase,
@@ -288,5 +289,15 @@ describe("helpers", () => {
     expect(verifyState(s)).toBe(true);
     expect(verifyState("nonce123.deadbeef")).toBe(false);
     expect(verifyState(undefined)).toBe(false);
+  });
+});
+
+describe("uniqueDisplayName (create new when the company name is taken)", () => {
+  const base = { localId: 1775, type: "commercial", displayName: "Joan-Marie Foushee", firstName: "Joan-Marie", lastName: "Foushee", companyName: "Clinton Hill Community Action" } as AccountingCustomerInput;
+  it("adds the person's name to the company name", () => {
+    expect(uniqueDisplayName(base)).toBe("Clinton Hill Community Action (Joan-Marie Foushee)");
+  });
+  it("gives up when there is nothing to tell them apart", () => {
+    expect(uniqueDisplayName({ ...base, firstName: null, lastName: null, displayName: "Clinton Hill Community Action" } as AccountingCustomerInput)).toBeNull();
   });
 });

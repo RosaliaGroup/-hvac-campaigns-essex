@@ -1010,8 +1010,24 @@ export async function reserveCulverAveNumber(db: Db) {
  */
 export async function restoreJoanMarie(db: Db) {
   const NAME = "unmerge-1775-push-qb-2026-12-09";
+  const RETRY = "push-qb-1775-retry-2026-12-09";
   const [done] = rowsOf<{ name: string }>(await db.execute(sql`SELECT name FROM emailAssistantMaintenance WHERE name = ${NAME}`));
-  if (done) return;
+  if (done) {
+    // First push hit QuickBooks' unique-name rule (her company name is taken); retry once.
+    const [retried] = rowsOf<{ name: string }>(await db.execute(sql`SELECT name FROM emailAssistantMaintenance WHERE name = ${RETRY}`));
+    if (retried) return;
+    let result: string;
+    try {
+      const { pushOne } = await import("../routers/quickbooks");
+      const r = await pushOne(1775, "create");
+      result = `QuickBooks: ${r.outcome}${"qbId" in r && r.qbId ? ` #${r.qbId}` : ""}${"summary" in r && r.summary ? ` "${r.summary.displayName}"` : ""}`;
+    } catch (e) {
+      result = `QuickBooks: ${e instanceof Error ? e.message : String(e)}`;
+    }
+    await db.execute(sql`INSERT IGNORE INTO emailAssistantMaintenance (name, result) VALUES (${RETRY}, ${result})`);
+    console.info("[Email Assistant] Joan-Marie QuickBooks retry:", result);
+    return;
+  }
   const notes: string[] = [];
   try {
     const { unmergeCustomer } = await import("../routers/customers");

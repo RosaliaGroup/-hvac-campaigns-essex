@@ -244,6 +244,18 @@ export function resolveDisplayName(c: AccountingCustomerInput): string {
   return collapseRepeatedPhrase(chosen) || "Customer";
 }
 
+/**
+ * A second QuickBooks name for "create new" when the usual one is taken:
+ * "Clinton Hill Community Action (Joan-Marie Foushee)". Null when there's no
+ * person name to tell them apart.
+ */
+export function uniqueDisplayName(c: AccountingCustomerInput): string | null {
+  const base = resolveDisplayName(c);
+  const person = personName(c.firstName, c.lastName) || collapseRepeatedPhrase(c.displayName ?? "");
+  if (!person || person.toLowerCase() === base.toLowerCase()) return null;
+  return `${base} (${person})`.slice(0, 100);
+}
+
 /** Build a QBO physical address resource, or null when there's nothing to send. */
 export function buildQboAddress(a: AccountingCustomerInput["address"]): Record<string, unknown> | null {
   if (!a) return null;
@@ -665,7 +677,14 @@ export class QuickBooksProvider implements AccountingProvider {
       return this.createCustomer(customer);
     }
 
-    if (resolution === "create") return this.createCustomer(customer);
+    if (resolution === "create") {
+      // A deliberate separate customer: if the name is taken (e.g. a contact at a
+      // company that's already in QuickBooks), add the person's name so it's unique.
+      const first = await this.createCustomer(customer);
+      if (first.outcome !== "conflict") return first;
+      const alt = uniqueDisplayName(customer);
+      return alt ? this.createCustomer(customer, alt) : first;
+    }
 
     if (resolution === "skip") {
       // Nothing to do; caller decides how to record it.
@@ -683,8 +702,10 @@ export class QuickBooksProvider implements AccountingProvider {
     return this.updateCustomer(match.candidate, customer);
   }
 
-  private async createCustomer(customer: AccountingCustomerInput): Promise<PushCustomerResult> {
-    const res = await this.qboFetch(`/customer`, { method: "POST", body: JSON.stringify(mapCustomerToQbo(customer)) });
+  private async createCustomer(customer: AccountingCustomerInput, displayName?: string): Promise<PushCustomerResult> {
+    const payload = mapCustomerToQbo(customer);
+    if (displayName) payload.DisplayName = displayName;
+    const res = await this.qboFetch(`/customer`, { method: "POST", body: JSON.stringify(payload) });
     const json = (await res.json().catch(() => ({}))) as {
       Customer?: QboCustomer;
       Fault?: { Error?: Array<{ code?: string; Message?: string; Detail?: string }> };
