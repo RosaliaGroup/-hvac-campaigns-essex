@@ -25,6 +25,95 @@ export type BlogPostData = {
 
 export const blogPosts: BlogPostData[] = [
   {
+    "title": "Heat Pumps in Europe: Lessons for NJ Homeowners",
+    "slug": "europe-heat-pumps-lessons-for-nj-homeowners",
+    "date": "December 13, 2026",
+    "readTime": "7 min read",
+    "category": "Heat Pumps",
+    "metaDescription": "Why European homes are moving to heat pumps, and what it means for NJ homeowners replacing an aging furnace, boiler, or AC system.",
+    "excerpt": "Energy security and building rules are pushing European homes toward heat pumps. Here's what the shift means for New Jersey homeowners planning a system replacement.",
+    "sections": [
+      {
+        "type": "intro",
+        "content": "Across Europe, homeowners have been moving away from gas and oil boilers toward electric heat pumps. The reasons are practical: energy security, rising efficiency expectations, and building rules that favor lower-emission heating. New Jersey homeowners aren't facing the same mandates, but many are sitting on the same decision point — an aging oil tank in the basement, a gas furnace reaching the end of its service life, or a window AC unit that can't keep up. Looking at why Europe made this shift can help frame what to ask when you're planning a replacement here."
+      },
+      {
+        "type": "h2",
+        "content": "Why Europe Is Rethinking Home Heating"
+      },
+      {
+        "type": "paragraph",
+        "content": "Much of the push in Europe traces back to concerns about relying on imported fuel for home heating. When a country depends on gas or oil shipped in from elsewhere, prices and supply can swing with little warning. Heat pumps run on electricity, which can be generated locally from a mix of sources, so shifting homes toward electric heat is partly about reducing that exposure. On top of that, many European countries have tightened building performance rules, which push new and renovated homes toward equipment that delivers more usable heat for the energy it consumes. Modern cold-climate heat pumps have also improved enough to handle real winter conditions, which removed one of the biggest objections to making the switch."
+      },
+      {
+        "type": "h2",
+        "content": "What It Means for New Jersey Homes"
+      },
+      {
+        "type": "paragraph",
+        "content": "New Jersey has its own version of this picture. Older housing stock in towns across Essex, Hudson, Union, and Bergen counties still runs on gas boilers original to the building, and many homes in Morris, Sussex, and Somerset counties still rely on oil or propane for heat. None of this means a mandate is coming for your street, but the underlying math is the same one European homeowners worked through: a heat pump can both heat and cool a home from one system, often more efficiently than older fuel-burning equipment, and utility programs here — including PSE&G's rebate program for qualifying high-efficiency equipment — are set up to make the switch more attainable. We check what a specific home qualifies for rather than assuming a number, since program details change."
+      },
+      {
+        "type": "h2",
+        "content": "What Actually Drives the Cost of a New System"
+      },
+      {
+        "type": "paragraph",
+        "content": "The price of a heating or cooling replacement isn't just the equipment on the label. What drives it is system fit: whether a heat pump, ductless mini-split, central AC, or furnace matches your home's actual heat loss and layout. A proper load calculation — not a guess based on square footage — determines the right size equipment; oversized or undersized systems cost more to run and wear out faster. Existing ductwork condition, your home's electrical panel capacity, and whether the install is ducted or ductless all add or remove steps from the job. Efficiency tier matters too, since higher-efficiency equipment costs more upfront but can lower operating costs over the life of the system. A quote should walk through each of these, not just hand you a single number."
+      },
+      {
+        "type": "h2",
+        "content": "What a Good Quote Should Include"
+      },
+      {
+        "type": "paragraph",
+        "content": "Before you compare bids, it helps to send the same information to every contractor so you're comparing like for like. It also helps to ask each bidder the same set of questions so you can see where estimates actually differ — on scope, not just price."
+      },
+      {
+        "type": "checklist",
+        "items": [
+          "Approximate home square footage, age, and number of floors",
+          "Current fuel type and age of existing equipment",
+          "Photos of your electrical panel, existing furnace or boiler, and outdoor unit location",
+          "Whether a room-by-room load calculation was performed, not estimated",
+          "A line-item breakdown of equipment, labor, and any ductwork or electrical work",
+          "Confirmation of what PSE&G rebate eligibility was checked for the proposed equipment",
+          "Clear terms on any optional parts and labor coverage being offered",
+          "A realistic install timeline and what happens on install day"
+        ]
+      },
+      {
+        "type": "h2",
+        "content": "Optional Coverage for Your New System"
+      },
+      {
+        "type": "paragraph",
+        "content": "Once a new system is installed, Mechanical Enterprise offers optional 10-year parts and labor coverage as a separate add-on — it is not bundled into the cost of installation and is not automatic. It's available on new HVAC installations we complete, and eligible existing systems may qualify after passing an inspection; not every system will meet the criteria. If you're weighing whether to add coverage, ask your estimator to walk through what it covers for your specific equipment before you decide."
+      },
+      {
+        "type": "cta_box",
+        "content": "Thinking about a heat pump, ductless mini-split, or full system replacement? Request a free in-home estimate and we'll walk your home, check what it qualifies for, and put together a quote built around proper sizing — not guesswork. We serve homeowners across Essex, Hudson, Bergen, Passaic, Union, Middlesex, Morris, Sussex, and Somerset counties.",
+        "buttonText": "Request a Free In-Home Estimate",
+        "buttonUrl": "https://mechanicalenterprise.com/qualify"
+      }
+    ],
+    "faqSchema": [
+      {
+        "question": "Does New Jersey have the same building rules pushing homes toward heat pumps as Europe?",
+        "answer": "Not the same mandates, but similar incentives exist, including PSE&G rebates on qualifying high-efficiency heating and cooling equipment. We check what your home qualifies for during the estimate rather than assuming a figure upfront."
+      },
+      {
+        "question": "Can a heat pump really replace an oil or gas system in a New Jersey winter?",
+        "answer": "Modern cold-climate heat pumps are built to handle regional winters and can both heat and cool a home from one system. Whether it's the right fit depends on your home's heat loss, insulation, and layout, which is why a proper load calculation matters before sizing equipment."
+      },
+      {
+        "question": "What should I send a contractor before getting a quote?",
+        "answer": "Share your home's approximate size and age, current fuel type, photos of your electrical panel and existing equipment, and ask whether a room-by-room load calculation will be performed. This lets you compare quotes on scope, not just price."
+      }
+    ]
+  },
+
+  {
     "title": "Condo HVAC Equipment Inventory for Budget Season",
     "slug": "condo-hvac-equipment-inventory-budget-season",
     "date": "December 6, 2026",
