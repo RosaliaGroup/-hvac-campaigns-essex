@@ -99,6 +99,13 @@ import {
 } from "./services/appointmentNormalization";
 import { formatPropertyAddress } from "@shared/address";
 import { APPOINTMENT_TYPE_ENUM } from "../shared/appointmentTypes";
+import { isZipInServiceArea, zipFromFormMessage } from "@shared/serviceAreaZips";
+
+// Lead-capture forms that are not limited to the service area.
+const NON_AREA_CAPTURE_TYPES = new Set<string>([
+  "career_application", "partnership_inquiry", "newsletter", "download_gate",
+  "pseg_checklist_download", "lp_referral_partner",
+]);
 import { and as dAnd, eq as dEq, or as dOr, sql as dSql, gte as dGte, inArray as dInArray, lte as dLte, lt as dLt, asc as dAsc, desc as dDesc, isNull as dIsNull } from "drizzle-orm";
 
 /** Zod shape for an attendee coming from the appointment dialog. */
@@ -338,6 +345,19 @@ export const appRouter = router({
         // Validate that at least email or phone is provided
         if (!input.email && !input.phone) {
           throw new Error("Either email or phone is required");
+        }
+
+        // Service area (owner rule, Dec 11): residential web forms only take NJ
+        // ZIPs within 20 miles of 07105. The inline form checks this in the
+        // browser; this catches cached pages and direct posts. Commercial and
+        // non-lead forms (careers, partners, downloads) are not limited.
+        const formZip = zipFromFormMessage(input.message);
+        const commercialForm =
+          /commercial/i.test(input.captureType) || /\bVariant:\s*commercial\b/i.test(input.message ?? "");
+        const areaLimited = !NON_AREA_CAPTURE_TYPES.has(input.captureType) && !commercialForm;
+        if (areaLimited && formZip && isZipInServiceArea(formZip) === false) {
+          console.info(`[service-area] out-of-area ${input.captureType} zip=${formZip} not saved`);
+          return { success: true, outOfArea: true as const };
         }
 
         // Derive first-touch attribution from the landing URL + referrer. Self-host
