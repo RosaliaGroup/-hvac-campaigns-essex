@@ -25,6 +25,101 @@ export type BlogPostData = {
 
 export const blogPosts: BlogPostData[] = [
   {
+    "title": "Ductless Mini-Splits: Lessons for NJ Homes",
+    "slug": "ductless-mini-splits-lessons-nj-homes",
+    "date": "December 14, 2026",
+    "readTime": "7 min read",
+    "category": "Ductless Mini-Splits",
+    "metaDescription": "See why ductless mini-splits are standard in Asia and how NJ homeowners can use the same inverter technology in homes without ducts.",
+    "excerpt": "Japan and Korea have relied on ductless mini-splits for decades. Here's how inverter compressors work and where this technology fits in New Jersey homes without ductwork.",
+    "sections": [
+      {
+        "type": "intro",
+        "content": "Walk through almost any home in Japan or Korea and you'll find a small indoor unit mounted on a wall, quietly heating or cooling a single room. Ductless systems became the default there because so many homes were built without space for ductwork. New Jersey has a similar problem in older housing stock — converted multi-families, additions, and homes with radiators or baseboard heat. The same ductless technology that works in Tokyo apartments can solve heating and cooling gaps in NJ homes, as long as it's sized and installed correctly."
+      },
+      {
+        "type": "h2",
+        "content": "Why Ductless Mini-Splits Became the Norm in Japan and Korea"
+      },
+      {
+        "type": "paragraph",
+        "content": "Many homes in Japan and Korea were never built with the wall and ceiling cavities that ductwork needs. Rather than retrofit every house with bulky metal trunks, manufacturers refined a system that runs on small refrigerant lines instead — easy to route through a wall, cheap to install room by room, and flexible enough to add on as a home expands. Over time, homeowners there came to expect zoned comfort: cool the bedroom at night without cooling the whole house, heat one room during a mild shoulder season without firing up a full furnace. That room-by-room control, paired with efficient operation, is the real reason ductless stuck. It wasn't a trend — it was a practical response to how homes were actually built."
+      },
+      {
+        "type": "h2",
+        "content": "How Inverter Compressors Work, in Plain Words"
+      },
+      {
+        "type": "paragraph",
+        "content": "A traditional air conditioner or heat pump compressor is either fully on or fully off, cycling in bursts to hit a temperature. An inverter compressor instead ramps up and down like a dimmer switch, matching output to what the room actually needs at that moment. On a mild day it barely works; on a hot afternoon it ramps up. The result is steadier temperatures, less noise, and equipment that isn't constantly starting and stopping — which is also easier on the system over time. This is the core technology inside every ductless mini-split and most modern heat pumps, and it's why a well-sized ductless system can hold a room's temperature far more evenly than older single-speed equipment."
+      },
+      {
+        "type": "h2",
+        "content": "Where Mini-Splits Fit in New Jersey Homes Without Ducts"
+      },
+      {
+        "type": "paragraph",
+        "content": "Across Essex, Bergen, Union, and Middlesex counties, we see the same housing patterns that make ductless a strong fit: homes with hot water or steam heat and no central air, finished basements and attic conversions with no duct access, additions built after the original ductwork was sized, and multi-family conversions where each unit needs independent control. A ductless system can cover a single problem room, a few zones, or — with a larger multi-zone layout — most of a house. It's not automatically the right call everywhere; a home with existing, well-sized ductwork may do better with central equipment. Part of a proper estimate is figuring out which approach actually fits your layout, not defaulting to one system type."
+      },
+      {
+        "type": "h2",
+        "content": "What Actually Drives the Cost of a Mini-Split Installation"
+      },
+      {
+        "type": "paragraph",
+        "content": "Price isn't just about the equipment on the wall. The number of zones, the length and routing of refrigerant lines, electrical capacity at the panel, how the condensate drains, and where the outdoor unit can go all affect labor and materials. Efficiency rating matters too — higher-efficiency equipment costs more upfront but runs more economically and may put a home in range for PSE&G's instant rebates on qualifying high-efficiency heating and cooling systems for residential customers, including an added amount for income-qualified households. Rebate programs and qualifying criteria change, so we check what your specific home and equipment selection qualify for rather than quoting a rebate amount upfront. A proper in-home estimate accounts for all of this before you see a number."
+      },
+      {
+        "type": "h2",
+        "content": "What to Send Us for an Accurate Quote"
+      },
+      {
+        "type": "checklist",
+        "items": [
+          "Which rooms or areas need heating, cooling, or both",
+          "Approximate square footage and ceiling height of each space",
+          "Photos of where an indoor unit and outdoor condenser could go",
+          "Your home's current heating type (steam, hot water, electric, etc.)",
+          "Electrical panel location and any recent panel upgrades",
+          "Whether the home is single-family, multi-family, or a conversion"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": "When you compare bidders, ask each one to explain their sizing method, how many zones they recommend and why, what efficiency tier they're quoting, and what's covered under the manufacturer's warranty versus any additional coverage they sell separately. A quote that skips sizing math or system fit isn't one you can compare fairly against others."
+      },
+      {
+        "type": "h2",
+        "content": "Optional Coverage and Long-Term Value"
+      },
+      {
+        "type": "paragraph",
+        "content": "Manufacturer warranties cover defects in the equipment itself, but they don't cover labor on every future visit. For that, Mechanical Enterprise offers an optional 10-year parts and labor coverage plan as a separate purchase on new installations — it's not bundled into the install price and isn't automatic. Existing systems may also qualify for this coverage after passing an eligibility inspection, but not every existing setup will pass. We also offer a Comfort Membership, which bundles coverage with scheduled maintenance visits and priority scheduling; payments toward membership and coverage count toward a future system replacement with us. None of this replaces a correctly sized, correctly installed system — it's a way to protect that investment once it's in place."
+      },
+      {
+        "type": "cta_box",
+        "content": "Thinking about a ductless mini-split, heat pump, or full system replacement? Get a free in-home estimate and find out what your home actually qualifies for.",
+        "buttonText": "Request a Free In-Home Estimate",
+        "buttonUrl": "https://mechanicalenterprise.com/qualify"
+      }
+    ],
+    "faqSchema": [
+      {
+        "question": "Is a ductless mini-split enough to heat a whole New Jersey house?",
+        "answer": "It depends on the layout. A multi-zone ductless system can cover most or all of a home, but a home with good existing ductwork may be better served by central equipment. An in-home evaluation determines which approach fits."
+      },
+      {
+        "question": "Do mini-splits work in cold New Jersey winters?",
+        "answer": "Modern inverter-driven heat pump mini-splits are designed to operate in cold climates, including New Jersey winters. Correct sizing and unit selection for the climate are part of a proper installation."
+      },
+      {
+        "question": "Can I get a rebate on a ductless mini-split in New Jersey?",
+        "answer": "PSE&G offers instant rebates on qualifying high-efficiency heating and cooling systems for residential customers, with an added amount for income-qualified customers, applied as a credit on the contractor's invoice. Programs change, so we check what your home qualifies for rather than quoting an amount in advance."
+      }
+    ]
+  },
+
+  {
     "title": "Heat Pumps in Europe: Lessons for NJ Homeowners",
     "slug": "europe-heat-pumps-lessons-for-nj-homeowners",
     "date": "December 13, 2026",
