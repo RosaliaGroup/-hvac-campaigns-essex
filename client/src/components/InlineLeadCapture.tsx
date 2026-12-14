@@ -31,11 +31,12 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { trpc } from "@/lib/trpc";
 import { toast } from "sonner";
-import { CheckCircle, Phone, DollarSign, Flame, ShieldCheck } from "lucide-react";
+import { CheckCircle, Phone, DollarSign, Flame, ShieldCheck, MapPin } from "lucide-react";
 import Turnstile from "@/components/Turnstile";
 import HoneypotFields, { type HoneypotValues } from "@/components/HoneypotFields";
 import { TcpaDisclosure } from "@/components/TcpaDisclosure";
 import { TCPA_FORM_VERSION } from "@shared/leadFormVersion";
+import { isZipInServiceArea, normalizeZip } from "@shared/serviceAreaZips";
 
 export type InlineLeadVariant = "residential" | "commercial" | "emergency" | "rebate" | "warranty" | "membership";
 
@@ -171,6 +172,8 @@ export default function InlineLeadCapture({
     zip: "",
   });
   const [submitted, setSubmitted] = useState(false);
+  // Set when the visitor typed a NJ ZIP we don't serve: no lead is created.
+  const [outOfAreaZip, setOutOfAreaZip] = useState<string | null>(null);
   const [honeypot, setHoneypot] = useState<HoneypotValues>({ website: "", company_url: "" });
   const [turnstileToken, setTurnstileToken] = useState("");
   // Page/form-load time; a submit <4s later is treated as robotic server-side.
@@ -198,7 +201,12 @@ export default function InlineLeadCapture({
       : "Residential HVAC");
 
   const createCapture = trpc.leadCaptures.create.useMutation({
-    onSuccess: () => {
+    onSuccess: (res) => {
+      // Server-side service-area guard (old cached page or tampered ZIP).
+      if (res && typeof res === "object" && "outOfArea" in res && res.outOfArea) {
+        setOutOfAreaZip(normalizeZip(formData.zip) ?? formData.zip);
+        return;
+      }
       const pending = pendingRef.current;
       if (pending) {
         const mapping = resolveFormConversion({ service: pending.service });
@@ -231,6 +239,17 @@ export default function InlineLeadCapture({
       toast.error("Please enter a phone number so we can call you back.");
       return;
     }
+    const zip = normalizeZip(formData.zip);
+    if (!zip) {
+      toast.error("Please enter your 5-digit ZIP code.");
+      return;
+    }
+    // Owner rule (Dec 11): NJ only, within 20 miles of Newark 07105.
+    // Out-of-area visitors get a message instead of becoming a lead.
+    if (isZipInServiceArea(zip) === false) {
+      setOutOfAreaZip(zip);
+      return;
+    }
 
     pendingRef.current = {
       key: `inline_form-${pageContext}-${Date.now()}-${Math.floor(Math.random() * 1e9)}`,
@@ -248,7 +267,7 @@ export default function InlineLeadCapture({
         `Page: ${pageContext}\n` +
         `Variant: ${variant}\n` +
         `Service: ${serviceForConversion}\n` +
-        `ZIP: ${formData.zip || "not provided"}`,
+        `ZIP: ${zip}`,
       website: honeypot.website || undefined,
       company_url: honeypot.company_url || undefined,
       _ts: loadedAt.current,
@@ -265,6 +284,29 @@ export default function InlineLeadCapture({
   ]
     .filter(Boolean)
     .join(" ");
+
+  if (outOfAreaZip) {
+    return (
+      <div className={wrapperClass} data-inline-lead-capture={variant} data-out-of-area={outOfAreaZip}>
+        <div className="p-6 text-center">
+          <MapPin className="h-10 w-10 text-[#1e3a5f] mx-auto mb-3" />
+          <h3 className="text-lg font-bold text-[#0a1628] mb-2">Sorry, we don't serve {outOfAreaZip} yet</h3>
+          <p className="text-sm text-gray-600">
+            Our technicians cover Northern NJ within about 20 miles of Newark — Essex, Hudson,
+            Union, Passaic and nearby parts of Bergen, Morris and Middlesex counties. Your utility
+            can point you to an approved contractor near you.
+          </p>
+          <button
+            type="button"
+            className="mt-4 text-sm text-[#1e3a5f] underline"
+            onClick={() => setOutOfAreaZip(null)}
+          >
+            Typed the wrong ZIP? Go back
+          </button>
+        </div>
+      </div>
+    );
+  }
 
   if (submitted) {
     return (
@@ -330,7 +372,7 @@ export default function InlineLeadCapture({
         <div className="grid grid-cols-2 gap-3">
           <div className="space-y-1.5">
             <Label htmlFor={`ilc-zip-${pageContext}`} className="text-xs">
-              ZIP
+              ZIP *
             </Label>
             <Input
               id={`ilc-zip-${pageContext}`}
@@ -339,6 +381,7 @@ export default function InlineLeadCapture({
               placeholder="07102"
               inputMode="numeric"
               maxLength={10}
+              required
               autoComplete="postal-code"
             />
           </div>
