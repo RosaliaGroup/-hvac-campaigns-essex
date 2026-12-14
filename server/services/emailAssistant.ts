@@ -696,7 +696,7 @@ async function requestMissingBidDates(
   if (await isOutreachSuppressed(db, to).catch(() => false)) return { sent: false, note: "Contact is on the do-not-contact list" };
 
   const displayName = header("From").replace(/<[^>]*>/, "").replace(/"/g, "").trim();
-  const firstName = (bid.contact_name ?? displayName).split(/\s+/).filter(w => /^[A-Za-z][A-Za-z'-]+$/.test(w))[0] ?? null;
+  const firstName = (bid.contact_name ?? displayName).split(/\s+/).filter((w: string) => /^[A-Za-z][A-Za-z'-]+$/.test(w))[0] ?? null;
   const body = bidDatesRequestBody({ firstName, jobAddress: bid.job_address, missing });
   const subject = /^re:/i.test(header("Subject")) ? header("Subject") : `Re: ${header("Subject")}`;
   const raw = replyDraftMime({
