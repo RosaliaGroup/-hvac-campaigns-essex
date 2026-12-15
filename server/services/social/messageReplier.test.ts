@@ -23,7 +23,7 @@ describe("message auto-replies", () => {
   });
 });
 
-import { estimateDays } from "./messageReplier";
+import { estimateDays, timesToOffer } from "./messageReplier";
 describe("estimate times", () => {
   it("3 days out, weekend → Monday", () => {
     // Mon Nov 30 2026 noon NJ → Thu Dec 3
@@ -32,5 +32,14 @@ describe("estimate times", () => {
     expect(estimateDays(new Date("2026-12-02T17:00:00Z")).regular.getDate()).toBe(7);
     // Fri Dec 4: earliest = Sat → Mon Dec 7
     expect(estimateDays(new Date("2026-12-04T17:00:00Z")).earliest.getDate()).toBe(7);
+  });
+});
+
+describe("other days offered", () => {
+  it("lists other weekdays and never weekends (Jennifer, Dec 15 2026)", () => {
+    // Mon Dec 14 2026, 4 PM NJ: regular = Thu Dec 17; Wed Dec 16 must be offerable.
+    const t = timesToOffer(new Date("2026-12-14T21:00:00Z"));
+    expect(t).toMatch(/Other days we can do[^\n]*Wednesday, December 16/);
+    expect(t).not.toMatch(/Other days[^\n]*(Saturday|Sunday)/);
   });
 });
