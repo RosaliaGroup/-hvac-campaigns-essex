@@ -25,6 +25,110 @@ export type BlogPostData = {
 
 export const blogPosts: BlogPostData[] = [
   {
+    "title": "New Refrigerants in Home AC & Heat Pumps, Explained",
+    "slug": "new-refrigerants-home-ac-heat-pumps-nj",
+    "date": "December 15, 2026",
+    "readTime": "6 min read",
+    "category": "Heating & Cooling Systems",
+    "metaDescription": "NJ homeowners: how lower-impact refrigerants affect heat pump, AC, and furnace replacements, and what to ask any HVAC bidder before you sign.",
+    "excerpt": "The HVAC industry is moving to refrigerants with a smaller environmental footprint. Here's what that actually means for New Jersey homeowners planning a system replacement — and the questions worth asking before you choose a contractor.",
+    "sections": [
+      {
+        "type": "intro",
+        "content": "If you're planning a heat pump, central air conditioner, or ductless mini-split installation in New Jersey, you may have heard that the refrigerant inside these systems is changing. The HVAC industry is shifting to refrigerants with a lower impact on global warming, and most new equipment sold today already uses these updated blends. This matters more than you might expect — it affects which systems are available, how older and newer equipment can be mixed, and what your installer needs to know before sizing your new system. Here's what Mechanical Enterprise wants every New Jersey homeowner to understand before signing a quote."
+      },
+      {
+        "type": "h2",
+        "content": "Why the Industry Is Moving to New Refrigerants"
+      },
+      {
+        "type": "paragraph",
+        "content": "For decades, home comfort systems used refrigerant blends that worked well but had a high impact on the atmosphere if they leaked. Manufacturers across the industry have been phasing those blends out in favor of refrigerants that still move heat efficiently but carry a much smaller environmental footprint. You don't need to memorize chemical names to make a good decision — what matters is that the heat pump, central air conditioner, or mini-split you're considering uses a refrigerant that's current and well-supported by parts suppliers and manufacturers. Equipment built around the newer refrigerants is also often paired with higher-efficiency compressors and controls, so the change tends to arrive alongside other improvements in comfort and performance. Your installer should be able to tell you, in plain terms, what refrigerant a proposed system uses and why it's the right call for your home."
+      },
+      {
+        "type": "h2",
+        "content": "What It Means for Your New System"
+      },
+      {
+        "type": "paragraph",
+        "content": "If you're replacing an aging furnace, boiler, or split system, this transition mostly shows up in two places: equipment availability and compatibility. Older outdoor condensers and newer indoor coils don't always refrigerant-match, so a straight swap of just one component isn't always possible — sometimes a full system replacement is the cleaner, more reliable path. It can also affect handling and installation steps, since some newer refrigerants call for different line-set practices or handling procedures by the installing technician. None of this should change what you experience day to day — comfort, quiet operation, and efficient heating and cooling — but it does mean your contractor needs to be current on the equipment they're quoting, not working from an old catalog. Ask directly whether the system you're being quoted uses a refrigerant the manufacturer is still actively supporting."
+      },
+      {
+        "type": "h2",
+        "content": "Sizing, Fit and Efficiency Drive the Real Cost"
+      },
+      {
+        "type": "paragraph",
+        "content": "Refrigerant type is one piece of a much bigger picture. What actually determines how your new system performs — and what you pay for installation — is whether it's sized correctly for your home's square footage, insulation, window exposure, and ductwork, or lack of it, if you're considering a ductless mini-split. An oversized system short-cycles and wears out faster; an undersized one runs constantly and still can't keep up on the coldest or hottest days in places like Union or Somerset County. A thorough in-home estimate should include a load calculation, a look at existing ductwork or the case for ductless zones, and a clear explanation of efficiency ratings — not just a refrigerant type dropped into a brochure. That's the kind of detail that separates a quote you can trust from one that's just a price."
+      },
+      {
+        "type": "h2",
+        "content": "What to Send Us and What to Ask Bidders"
+      },
+      {
+        "type": "checklist",
+        "items": [
+          "Photos of your current furnace, boiler, air handler, or outdoor condenser, including any visible nameplate or model number",
+          "The approximate age of your current system and whether your home is ducted or ductless",
+          "Any rooms that run hot, cold, or never feel right, so we can factor that into sizing",
+          "A copy of your most recent utility bill, if you have one handy",
+          "Whether you're interested in a heat pump that handles both heating and cooling in one system"
+        ]
+      },
+      {
+        "type": "paragraph",
+        "content": "Once you're comparing quotes, it helps to ask the same set of questions to every bidder so you're comparing like for like, not just a bottom-line number."
+      },
+      {
+        "type": "numbered_list",
+        "items": [
+          "What refrigerant does this specific system use, and is it the manufacturer's current product line?",
+          "What's the sizing method — have you done a load calculation for my home, or is this based on the size of the existing system?",
+          "What does the quoted price include — permits, electrical work, line-set replacement, and disposal of the old equipment?",
+          "Is the optional extended parts and labor coverage available for this installation, and what would it actually cover?",
+          "Which PSE&G program, if any, does this specific system and household qualify for?"
+        ]
+      },
+      {
+        "type": "h2",
+        "content": "Optional Coverage and Rebates Worth Checking"
+      },
+      {
+        "type": "paragraph",
+        "content": "A new heating and cooling system is a long-term investment, and it's worth asking about protection beyond the manufacturer's standard warranty. Mechanical Enterprise offers an optional 10-year parts and labor coverage plan as a separately purchased add-on for new installations we complete; it is not part of every installation by default. Existing systems may also qualify for this coverage if they pass an eligibility inspection first — coverage isn't assumed for older equipment. On the rebate side, PSE&G offers instant rebates on qualifying high-efficiency heating and cooling systems for residential customers, with additional support for income-qualified households, applied directly as a credit on the contractor's invoice. Programs and qualifying equipment change, so rather than quote a number upfront, we check what your specific home and system qualify for before you commit to anything."
+      },
+      {
+        "type": "cta_box",
+        "content": "Ready to replace an aging furnace, boiler, or central air system with equipment built around where refrigerants are headed? Schedule a free in-home estimate and we'll walk your home, calculate the right size system, and explain exactly what's in the quote.",
+        "buttonText": "Get My Free In-Home Estimate",
+        "buttonUrl": "https://mechanicalenterprise.com/qualify"
+      },
+      {
+        "type": "h2",
+        "content": "Frequently Asked Questions"
+      },
+      {
+        "type": "paragraph",
+        "content": "Do I need to replace my whole system because of the refrigerant change? Not necessarily. Many existing systems can keep running as they are. The transition mainly matters once you're already planning a replacement, or your current unit needs major work that isn't worth sinking money into — at that point, new equipment on the market will use a current refrigerant by default. Will a new refrigerant make my heat pump or AC work differently? Day to day, you shouldn't notice a difference in how your home feels. The refrigerant is an internal component — your thermostat, airflow, and comfort routine stay the same. How do I know if a contractor's quote reflects current refrigerant equipment? Ask for the specific model numbers being quoted and confirm, in writing, that it's a current product line still supported by the manufacturer and parts suppliers."
+      }
+    ],
+    "faqSchema": [
+      {
+        "question": "Do I need to replace my whole system because of the refrigerant change?",
+        "answer": "Not necessarily. Many existing systems can keep running as they are. The transition mainly matters once you're already planning a replacement or your current unit needs major work that isn't worth sinking money into — new equipment on the market will use a current refrigerant by default."
+      },
+      {
+        "question": "Will a new refrigerant make my heat pump or AC work differently?",
+        "answer": "Day to day, you shouldn't notice a difference in how your home feels. The refrigerant is an internal component — your thermostat, airflow, and comfort routine stay the same."
+      },
+      {
+        "question": "How do I know if a contractor's quote reflects current refrigerant equipment?",
+        "answer": "Ask for the specific model numbers being quoted and confirm, in writing, that it's a current product line still supported by the manufacturer and parts suppliers."
+      }
+    ]
+  },
+
+  {
     "title": "Ductless Mini-Splits: Lessons for NJ Homes",
     "slug": "ductless-mini-splits-lessons-nj-homes",
     "date": "December 14, 2026",
