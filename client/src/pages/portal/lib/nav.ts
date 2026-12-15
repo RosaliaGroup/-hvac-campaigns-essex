@@ -23,7 +23,7 @@ export type PortalNavItem = {
 /** The 12 Customer Portal sections, in display order. */
 export const PORTAL_NAV: PortalNavItem[] = [
   { label: "Dashboard", path: "/portal", icon: LayoutDashboard },
-  { label: "Properties", path: "/portal/properties", icon: Building2 },
+  { label: "Projects", path: "/portal/properties", icon: Building2 },
   { label: "Estimates", path: "/portal/estimates", icon: FileText },
   { label: "Invoices", path: "/portal/invoices", icon: ReceiptText },
   { label: "Payments", path: "/portal/payments", icon: CreditCard },

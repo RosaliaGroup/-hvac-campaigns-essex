@@ -57,7 +57,7 @@ export const clientWorkspacesRouter = router({
       return { id: await ws.upsertProperty(await db(), input) };
     }),
   saveContact: protectedProcedure
-    .input(z.object({ accountId: id, propertyId: id, id: id.optional(), name: z.string().trim().min(1).max(255), role: nullStr(255), phone: nullStr(50), email: nullStr(320), notes: nullStr(2000) }))
+    .input(z.object({ accountId: id, propertyId: id, id: id.optional(), name: z.string().trim().min(1).max(255), company: nullStr(255), role: nullStr(255), phone: nullStr(50), email: nullStr(320), notes: nullStr(2000) }))
     .mutation(async ({ input }) => {
       await propertyOf(input.accountId, input.propertyId);
       await ws.upsertContact(await db(), input);
@@ -71,7 +71,7 @@ export const clientWorkspacesRouter = router({
   uploadDocument: protectedProcedure
     .input(z.object({
       accountId: id, propertyId: id, title: z.string().trim().min(1).max(255),
-      category: z.enum(["proposal", "estimate", "invoice", "permit", "report", "contract", "photo", "notice", "insurance", "other"]).default("other"),
+      category: z.string().trim().min(1).max(40).default("other"),
       fileName: z.string().min(1).max(255), mimeType: z.string().max(127).optional(), dataBase64: z.string().min(1),
     }))
     .mutation(async ({ input }) => {
@@ -86,6 +86,62 @@ export const clientWorkspacesRouter = router({
   deleteDocument: protectedProcedure.input(z.object({ accountId: id, propertyId: id, id })).mutation(async ({ input }) => {
     await propertyOf(input.accountId, input.propertyId);
     await ws.deleteDocument(await db(), input.propertyId, input.id);
+    return { ok: true };
+  }),
+  saveItem: protectedProcedure
+    .input(z.object({ accountId: id, propertyId: id, id: id.optional(), title: z.string().trim().min(1).max(255), description: nullStr(5000), ballInCourt: nullStr(255), status: z.enum(["open", "waiting", "urgent", "done"]), matchTerms: z.array(z.string().max(80)).max(20) }))
+    .mutation(async ({ input }) => {
+      await propertyOf(input.accountId, input.propertyId);
+      return { id: await ws.saveItem(await db(), input) };
+    }),
+  deleteItem: protectedProcedure.input(z.object({ accountId: id, propertyId: id, id })).mutation(async ({ input }) => {
+    await propertyOf(input.accountId, input.propertyId);
+    await ws.deleteItem(await db(), input.propertyId, input.id);
+    return { ok: true };
+  }),
+  saveVisit: protectedProcedure
+    .input(z.object({ accountId: id, propertyId: id, id: id.optional(), visitDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/), title: z.string().trim().min(1).max(255), notes: nullStr(10000), people: nullStr(500) }))
+    .mutation(async ({ input }) => {
+      await propertyOf(input.accountId, input.propertyId);
+      return { id: await ws.saveVisit(await db(), input) };
+    }),
+  deleteVisit: protectedProcedure.input(z.object({ accountId: id, propertyId: id, id })).mutation(async ({ input }) => {
+    await propertyOf(input.accountId, input.propertyId);
+    await ws.deleteVisit(await db(), input.propertyId, input.id);
+    return { ok: true };
+  }),
+  uploadPhoto: protectedProcedure
+    .input(z.object({ accountId: id, propertyId: id, visitId: id.nullable().optional(), itemId: id.nullable().optional(), caption: nullStr(500), fileName: z.string().min(1).max(255), mimeType: z.string().max(127).optional(), dataBase64: z.string().min(1) }))
+    .mutation(async ({ input }) => {
+      await propertyOf(input.accountId, input.propertyId);
+      try {
+        await ws.addPhoto(await db(), input);
+      } catch (e) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: e instanceof Error ? e.message : "Upload failed." });
+      }
+      return { ok: true };
+    }),
+  deletePhoto: protectedProcedure.input(z.object({ accountId: id, propertyId: id, id })).mutation(async ({ input }) => {
+    await propertyOf(input.accountId, input.propertyId);
+    await ws.deletePhoto(await db(), input.propertyId, input.id);
+    return { ok: true };
+  }),
+  photoUrl: protectedProcedure.input(z.object({ accountId: id, propertyId: id, id })).mutation(async ({ input }) => {
+    await propertyOf(input.accountId, input.propertyId);
+    const url = await ws.photoUrl(await db(), input.propertyId, input.id);
+    if (!url) throw new TRPCError({ code: "NOT_FOUND", message: "Photo not found." });
+    return { url };
+  }),
+  savePunch: protectedProcedure
+    .input(z.object({ accountId: id, propertyId: id, id: id.optional(), title: z.string().trim().min(1).max(255), location: nullStr(255), status: z.enum(["open", "done"]), notes: nullStr(2000) }))
+    .mutation(async ({ input }) => {
+      await propertyOf(input.accountId, input.propertyId);
+      await ws.savePunch(await db(), input);
+      return { ok: true };
+    }),
+  deletePunch: protectedProcedure.input(z.object({ accountId: id, propertyId: id, id })).mutation(async ({ input }) => {
+    await propertyOf(input.accountId, input.propertyId);
+    await ws.deletePunch(await db(), input.propertyId, input.id);
     return { ok: true };
   }),
   /** Exactly what the client sees for a property (team preview). */

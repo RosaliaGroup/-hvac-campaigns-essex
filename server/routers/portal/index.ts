@@ -709,6 +709,32 @@ export const portalRouter = router({
         if (!acct) throw new TRPCError({ code: "NOT_FOUND", message: "Nothing to search yet." });
         return workspace.searchWorkspace(db, acct, input.q, input.propertyId ?? null);
       }),
+    photoUrl: portalProcedure
+      .input(z.object({ propertyId: z.number().int().positive(), id: z.number().int().positive() }))
+      .mutation(async ({ ctx, input }) => {
+        const db = await requireDb();
+        const acct = await workspace.accountForPortalCustomer(db, cid(ctx));
+        const props = acct ? await workspace.listProperties(db, acct.id) : [];
+        if (!acct || !props.some((p) => p.id === input.propertyId)) throw new TRPCError({ code: "NOT_FOUND", message: "Photo not found." });
+        const url = await workspace.photoUrl(db, input.propertyId, input.id);
+        if (!url) throw new TRPCError({ code: "NOT_FOUND", message: "Photo not found." });
+        return { url };
+      }),
+    /** The client adds a document to one of their properties. */
+    uploadDocument: portalProcedure
+      .input(z.object({ propertyId: z.number().int().positive(), title: z.string().trim().min(1).max(255), fileName: z.string().min(1).max(255), mimeType: z.string().max(127).optional(), dataBase64: z.string().min(1) }))
+      .mutation(async ({ ctx, input }) => {
+        const db = await requireDb();
+        const acct = await workspace.accountForPortalCustomer(db, cid(ctx));
+        const props = acct ? await workspace.listProperties(db, acct.id) : [];
+        if (!acct || !props.some((p) => p.id === input.propertyId)) throw new TRPCError({ code: "NOT_FOUND", message: "Property not found." });
+        try {
+          await workspace.addDocument(db, { ...input, category: "from client", uploadedBy: "customer" });
+        } catch (e) {
+          throw new TRPCError({ code: "BAD_REQUEST", message: e instanceof Error ? e.message : "Upload failed." });
+        }
+        return { success: true };
+      }),
     documentUrl: portalProcedure
       .input(z.object({ propertyId: z.number().int().positive(), docId: z.number().int().positive(), source: z.enum(["workspace", "crm"]) }))
       .mutation(async ({ ctx, input }) => {

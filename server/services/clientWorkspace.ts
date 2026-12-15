@@ -34,7 +34,7 @@ export interface WorkspaceAccount {
   customerIds: number[];
   clientVisible: boolean;
 }
-export interface WorkspaceContact { id: number; name: string; role: string | null; phone: string | null; email: string | null; notes: string | null }
+export interface WorkspaceContact { id: number; name: string; company: string | null; role: string | null; phone: string | null; email: string | null; notes: string | null }
 export interface WorkspaceDoc { id: number; title: string; category: string; fileName: string | null; createdAt: string; source: "workspace" | "crm" }
 export interface WorkspaceEstimate { id: number; docNumber: string | null; docType: string; total: number | null; status: string | null; date: string | null }
 export interface WorkspaceMessage { id: number; channel: string; direction: string; from: string | null; to: string | null; subject: string | null; body: string; at: string }
@@ -47,11 +47,22 @@ export interface WorkspaceProperty {
   notes: string | null;
   matchTerms: string[];
 }
+export type ItemStatus = "open" | "waiting" | "urgent" | "done";
+export interface WorkspaceItem { id: number; number: number; title: string; description: string | null; ballInCourt: string | null; status: ItemStatus; matchTerms: string[]; openedAt: string; closedAt: string | null; messageIds: number[] }
+export interface WorkspacePhoto { id: number; visitId: number | null; itemId: number | null; caption: string | null; createdAt: string; url: string | null }
+export interface WorkspaceVisit { id: number; visitDate: string; title: string; notes: string | null; people: string | null; photos: WorkspacePhoto[] }
+export interface WorkspacePunch { id: number; title: string; location: string | null; status: "open" | "done"; notes: string | null; createdAt: string; closedAt: string | null }
+export interface WorkspaceActivity { at: string; kind: "email" | "text" | "visit" | "document" | "item"; text: string }
 export interface WorkspacePropertyDetail extends WorkspaceProperty {
   contacts: WorkspaceContact[];
   documents: WorkspaceDoc[];
   estimates: WorkspaceEstimate[];
   messages: WorkspaceMessage[];
+  items: WorkspaceItem[];
+  visits: WorkspaceVisit[];
+  photos: WorkspacePhoto[];
+  punch: WorkspacePunch[];
+  activity: WorkspaceActivity[];
 }
 
 let ready: Promise<void> | null = null;
@@ -89,12 +100,59 @@ export function ensureWorkspaceTables(db: Db): Promise<void> {
         id INT AUTO_INCREMENT PRIMARY KEY,
         propertyId INT NOT NULL,
         name VARCHAR(255) NOT NULL,
+        company VARCHAR(255) NULL,
         role VARCHAR(255) NULL,
         phone VARCHAR(50) NULL,
         email VARCHAR(320) NULL,
         notes TEXT NULL,
         createdAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
         KEY clientPropertyContacts_property (propertyId)
+      )`);
+      await db.execute(sql`CREATE TABLE IF NOT EXISTS clientPropertyItems (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        propertyId INT NOT NULL,
+        number INT NOT NULL,
+        title VARCHAR(255) NOT NULL,
+        description TEXT NULL,
+        ballInCourt VARCHAR(255) NULL,
+        status VARCHAR(20) NOT NULL DEFAULT 'open',
+        matchTerms VARCHAR(500) NULL,
+        openedAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        closedAt TIMESTAMP NULL,
+        updatedAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        KEY clientPropertyItems_property (propertyId)
+      )`);
+      await db.execute(sql`CREATE TABLE IF NOT EXISTS clientPropertyVisits (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        propertyId INT NOT NULL,
+        visitDate DATE NOT NULL,
+        title VARCHAR(255) NOT NULL,
+        notes TEXT NULL,
+        people VARCHAR(500) NULL,
+        createdAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        KEY clientPropertyVisits_property (propertyId)
+      )`);
+      await db.execute(sql`CREATE TABLE IF NOT EXISTS clientPropertyPhotos (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        propertyId INT NOT NULL,
+        visitId INT NULL,
+        itemId INT NULL,
+        caption VARCHAR(500) NULL,
+        url TEXT NULL,
+        storageKey VARCHAR(500) NULL,
+        createdAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        KEY clientPropertyPhotos_property (propertyId)
+      )`);
+      await db.execute(sql`CREATE TABLE IF NOT EXISTS clientPropertyPunch (
+        id INT AUTO_INCREMENT PRIMARY KEY,
+        propertyId INT NOT NULL,
+        title VARCHAR(255) NOT NULL,
+        location VARCHAR(255) NULL,
+        status VARCHAR(10) NOT NULL DEFAULT 'open',
+        notes TEXT NULL,
+        createdAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+        closedAt TIMESTAMP NULL,
+        KEY clientPropertyPunch_property (propertyId)
       )`);
       await db.execute(sql`CREATE TABLE IF NOT EXISTS clientPropertyDocs (
         id INT AUTO_INCREMENT PRIMARY KEY,
@@ -213,16 +271,16 @@ export async function upsertProperty(
 
 export async function upsertContact(
   db: Db,
-  input: { id?: number; propertyId: number; name: string; role?: string | null; phone?: string | null; email?: string | null; notes?: string | null },
+  input: { id?: number; propertyId: number; name: string; company?: string | null; role?: string | null; phone?: string | null; email?: string | null; notes?: string | null },
 ): Promise<void> {
   await ensureWorkspaceTables(db);
   if (input.id) {
-    await db.execute(sql`UPDATE clientPropertyContacts SET name = ${input.name}, role = ${input.role ?? null},
+    await db.execute(sql`UPDATE clientPropertyContacts SET name = ${input.name}, company = ${input.company ?? null}, role = ${input.role ?? null},
       phone = ${input.phone ?? null}, email = ${input.email ?? null}, notes = ${input.notes ?? null}
       WHERE id = ${input.id} AND propertyId = ${input.propertyId}`);
   } else {
-    await db.execute(sql`INSERT INTO clientPropertyContacts (propertyId, name, role, phone, email, notes)
-      VALUES (${input.propertyId}, ${input.name}, ${input.role ?? null}, ${input.phone ?? null}, ${input.email ?? null}, ${input.notes ?? null})`);
+    await db.execute(sql`INSERT INTO clientPropertyContacts (propertyId, name, company, role, phone, email, notes)
+      VALUES (${input.propertyId}, ${input.name}, ${input.company ?? null}, ${input.role ?? null}, ${input.phone ?? null}, ${input.email ?? null}, ${input.notes ?? null})`);
   }
 }
 
@@ -290,7 +348,7 @@ export async function propertyDetail(db: Db, account: WorkspaceAccount, property
   if (!prop) return null;
   const matches = propertyMatcher(prop);
 
-  const contacts = rows<WorkspaceContact>(await db.execute(sql`SELECT id, name, role, phone, email, notes
+  const contacts = rows<WorkspaceContact>(await db.execute(sql`SELECT id, name, company, role, phone, email, notes
     FROM clientPropertyContacts WHERE propertyId = ${prop.id} ORDER BY id`));
 
   const wsDocs = rows<{ id: number; title: string; category: string; fileName: string | null; createdAt: Date }>(
@@ -343,7 +401,16 @@ export async function propertyDetail(db: Db, account: WorkspaceAccount, property
       .map((m) => ({ id: m.id, channel: m.channel, direction: m.direction, from: m.fromAddress, to: m.toAddress, subject: m.subject, body: cleanBody(m.body), at: iso(m.occurredAt) }));
   }
 
-  return { ...prop, contacts, documents: [...wsDocs, ...crmDocs], estimates, messages };
+  const extra = await projectRecords(db, prop.id, messages);
+  const documents = [...wsDocs, ...crmDocs];
+  const activity: WorkspaceActivity[] = [
+    ...messages.slice(0, 30).map((m) => ({ at: m.at, kind: (m.channel === "sms" ? "text" : "email") as WorkspaceActivity["kind"],
+      text: `${m.direction === "inbound" ? who(m.from) : "Mechanical Enterprise"} ${m.channel === "sms" ? "texted" : "emailed"}: ${m.subject || m.body.slice(0, 90)}` })),
+    ...extra.visits.map((v) => ({ at: v.visitDate, kind: "visit" as const, text: `Site visit: ${v.title}` })),
+    ...wsDocs.map((d) => ({ at: d.createdAt, kind: "document" as const, text: `Document added: ${d.title}` })),
+    ...extra.items.map((i) => ({ at: i.closedAt ?? i.openedAt, kind: "item" as const, text: `${i.closedAt ? "Closed" : "Opened"} item #${i.number}: ${i.title}` })),
+  ].sort((a, b) => b.at.localeCompare(a.at)).slice(0, 25);
+  return { ...prop, contacts, documents, estimates, messages, ...extra, activity };
 }
 
 /** Ask a question across one property (or all of the account's properties). Answers only from the records. */
@@ -358,7 +425,10 @@ export async function searchWorkspace(db: Db, account: WorkspaceAccount, questio
     parts.push(`## PROPERTY: ${d.name}${d.address ? ` (${d.address})` : ""}`);
     if (d.accessInstructions) parts.push(`Access: ${d.accessInstructions}`);
     if (d.notes) parts.push(`Notes: ${d.notes}`);
-    for (const c of d.contacts) parts.push(`Contact: ${c.name}${c.role ? `, ${c.role}` : ""}${c.phone ? `, ${c.phone}` : ""}${c.email ? `, ${c.email}` : ""}${c.notes ? ` (${c.notes})` : ""}`);
+    for (const c of d.contacts) parts.push(`Contact: ${c.name}${c.company ? ` (${c.company})` : ""}${c.role ? `, ${c.role}` : ""}${c.phone ? `, ${c.phone}` : ""}${c.email ? `, ${c.email}` : ""}${c.notes ? ` (${c.notes})` : ""}`);
+    for (const it of d.items) parts.push(`Open item #${it.number} [${it.status}${it.ballInCourt ? `, ball in court: ${it.ballInCourt}` : ""}]: ${it.title}${it.description ? ` - ${it.description}` : ""}`);
+    for (const v of d.visits) parts.push(`Site visit ${v.visitDate}: ${v.title}${v.people ? ` (${v.people})` : ""}${v.notes ? ` - ${v.notes}` : ""}`);
+    for (const pu of d.punch) parts.push(`Punch list [${pu.status}]: ${pu.title}${pu.location ? ` at ${pu.location}` : ""}`);
     for (const doc of d.documents) parts.push(`Document: ${doc.title} [${doc.category}] ${doc.createdAt.slice(0, 10)}`);
     for (const e of d.estimates) parts.push(`${e.docType} #${e.docNumber ?? "?"}: ${e.total != null ? `$${e.total.toFixed(2)}` : ""} ${e.status ?? ""} ${e.date?.slice(0, 10) ?? ""}`);
     const ranked = [...d.messages].sort((a, b) => score(`${b.subject} ${b.body}`) - score(`${a.subject} ${a.body}`) || b.at.localeCompare(a.at)).slice(0, 25);
@@ -380,4 +450,111 @@ export async function searchWorkspace(db: Db, account: WorkspaceAccount, questio
   const answer = r.ok ? String(r.text ?? "").trim() : "Search is not available right now. Try again in a minute.";
   const sources = [...new Set([...answer.matchAll(/\[msg (\d+)\]/g)].map((m) => Number(m[1])))];
   return { answer, sources };
+}
+
+const who = (s: string | null) => String(s ?? "").replace(/<.*?>/g, "").replace(/"/g, "").trim() || "Client";
+
+/** Open items, site visits (with photos) and punch list for a property. */
+export async function projectRecords(db: Db, propertyId: number, messages: WorkspaceMessage[]) {
+  await ensureWorkspaceTables(db);
+  const photoRows = rows<{ id: number; visitId: number | null; itemId: number | null; caption: string | null; createdAt: Date; url: string | null; storageKey: string | null }>(
+    await db.execute(sql`SELECT id, visitId, itemId, caption, createdAt, url, storageKey FROM clientPropertyPhotos WHERE propertyId = ${propertyId} ORDER BY createdAt DESC LIMIT 120`),
+  );
+  const photos: WorkspacePhoto[] = await Promise.all(photoRows.map(async (p) => {
+    const signed = p.storageKey ? await storageGet(p.storageKey).catch(() => null) : null;
+    return { id: p.id, visitId: p.visitId, itemId: p.itemId, caption: p.caption, createdAt: iso(p.createdAt), url: signed?.url ?? p.url ?? null };
+  }));
+  const items = rows<{ id: number; number: number; title: string; description: string | null; ballInCourt: string | null; status: string; matchTerms: string | null; openedAt: Date; closedAt: Date | null }>(
+    await db.execute(sql`SELECT id, number, title, description, ballInCourt, status, matchTerms, openedAt, closedAt FROM clientPropertyItems WHERE propertyId = ${propertyId} ORDER BY (status = 'done'), number`),
+  ).map((i) => {
+    const terms = splitList(i.matchTerms).map((t) => t.toLowerCase()).filter((t) => t.length >= 3);
+    const messageIds = terms.length ? messages.filter((m) => terms.some((t) => `${m.subject ?? ""}\n${m.body}`.toLowerCase().includes(t))).map((m) => m.id) : [];
+    return { ...i, status: (["open", "waiting", "urgent", "done"].includes(i.status) ? i.status : "open") as ItemStatus, matchTerms: splitList(i.matchTerms), openedAt: iso(i.openedAt), closedAt: i.closedAt ? iso(i.closedAt) : null, messageIds };
+  });
+  const visits = rows<{ id: number; visitDate: Date | string; title: string; notes: string | null; people: string | null }>(
+    await db.execute(sql`SELECT id, visitDate, title, notes, people FROM clientPropertyVisits WHERE propertyId = ${propertyId} ORDER BY visitDate DESC, id DESC`),
+  ).map((v) => ({ ...v, visitDate: iso(v.visitDate).slice(0, 10), photos: photos.filter((p) => p.visitId === v.id) }));
+  const punch = rows<{ id: number; title: string; location: string | null; status: string; notes: string | null; createdAt: Date; closedAt: Date | null }>(
+    await db.execute(sql`SELECT id, title, location, status, notes, createdAt, closedAt FROM clientPropertyPunch WHERE propertyId = ${propertyId} ORDER BY (status = 'done'), createdAt`),
+  ).map((p) => ({ ...p, status: (p.status === "done" ? "done" : "open") as "open" | "done", createdAt: iso(p.createdAt), closedAt: p.closedAt ? iso(p.closedAt) : null }));
+  return { items, visits, photos, punch };
+}
+
+export async function saveItem(db: Db, input: { id?: number; propertyId: number; title: string; description?: string | null; ballInCourt?: string | null; status: ItemStatus; matchTerms: string[] }) {
+  await ensureWorkspaceTables(db);
+  const terms = input.matchTerms.map((t) => t.trim()).filter(Boolean).join(",");
+  const closed = input.status === "done";
+  if (input.id) {
+    await db.execute(sql`UPDATE clientPropertyItems SET title = ${input.title}, description = ${input.description ?? null},
+      ballInCourt = ${input.ballInCourt ?? null}, status = ${input.status}, matchTerms = ${terms},
+      closedAt = ${closed ? sql`COALESCE(closedAt, NOW())` : null}
+      WHERE id = ${input.id} AND propertyId = ${input.propertyId}`);
+    return input.id;
+  }
+  const [n] = rows<{ n: number | null }>(await db.execute(sql`SELECT MAX(number) AS n FROM clientPropertyItems WHERE propertyId = ${input.propertyId}`));
+  const res = await db.execute(sql`INSERT INTO clientPropertyItems (propertyId, number, title, description, ballInCourt, status, matchTerms, closedAt)
+    VALUES (${input.propertyId}, ${Number(n?.n ?? 0) + 1}, ${input.title}, ${input.description ?? null}, ${input.ballInCourt ?? null}, ${input.status}, ${terms}, ${closed ? sql`NOW()` : null})`);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return Number(((Array.isArray(res) ? res[0] : res) as any)?.insertId);
+}
+export async function deleteItem(db: Db, propertyId: number, id: number) {
+  await ensureWorkspaceTables(db);
+  await db.execute(sql`DELETE FROM clientPropertyItems WHERE id = ${id} AND propertyId = ${propertyId}`);
+}
+export async function saveVisit(db: Db, input: { id?: number; propertyId: number; visitDate: string; title: string; notes?: string | null; people?: string | null }) {
+  await ensureWorkspaceTables(db);
+  if (input.id) {
+    await db.execute(sql`UPDATE clientPropertyVisits SET visitDate = ${input.visitDate}, title = ${input.title}, notes = ${input.notes ?? null}, people = ${input.people ?? null}
+      WHERE id = ${input.id} AND propertyId = ${input.propertyId}`);
+    return input.id;
+  }
+  const res = await db.execute(sql`INSERT INTO clientPropertyVisits (propertyId, visitDate, title, notes, people)
+    VALUES (${input.propertyId}, ${input.visitDate}, ${input.title}, ${input.notes ?? null}, ${input.people ?? null})`);
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  return Number(((Array.isArray(res) ? res[0] : res) as any)?.insertId);
+}
+export async function deleteVisit(db: Db, propertyId: number, id: number) {
+  await ensureWorkspaceTables(db);
+  await db.execute(sql`DELETE FROM clientPropertyVisits WHERE id = ${id} AND propertyId = ${propertyId}`);
+  await db.execute(sql`UPDATE clientPropertyPhotos SET visitId = NULL WHERE visitId = ${id} AND propertyId = ${propertyId}`);
+}
+export async function addPhoto(db: Db, input: { propertyId: number; visitId?: number | null; itemId?: number | null; caption?: string | null; fileName: string; mimeType?: string; dataBase64: string }) {
+  await ensureWorkspaceTables(db);
+  const buffer = Buffer.from(input.dataBase64, "base64");
+  if (!buffer.length) throw new Error("The photo is empty.");
+  if (buffer.length > 15 * 1024 * 1024) throw new Error("Photos must be 15 MB or smaller.");
+  const safe = input.fileName.replace(/[^a-zA-Z0-9._-]/g, "_");
+  const stored = await storagePut(`client-workspace/${input.propertyId}/photos/${Date.now()}_${safe}`, buffer, input.mimeType ?? "image/jpeg");
+  await db.execute(sql`INSERT INTO clientPropertyPhotos (propertyId, visitId, itemId, caption, url, storageKey)
+    VALUES (${input.propertyId}, ${input.visitId ?? null}, ${input.itemId ?? null}, ${input.caption ?? null}, ${stored.url}, ${stored.key})`);
+}
+export async function deletePhoto(db: Db, propertyId: number, id: number) {
+  await ensureWorkspaceTables(db);
+  await db.execute(sql`DELETE FROM clientPropertyPhotos WHERE id = ${id} AND propertyId = ${propertyId}`);
+}
+export async function photoUrl(db: Db, propertyId: number, id: number): Promise<string | null> {
+  await ensureWorkspaceTables(db);
+  const [p] = rows<{ url: string | null; storageKey: string | null }>(await db.execute(sql`SELECT url, storageKey FROM clientPropertyPhotos WHERE id = ${id} AND propertyId = ${propertyId} LIMIT 1`));
+  if (!p) return null;
+  if (p.storageKey) {
+    const r = await storageGet(p.storageKey).catch(() => null);
+    if (r?.url) return r.url;
+  }
+  return p.url ?? null;
+}
+export async function savePunch(db: Db, input: { id?: number; propertyId: number; title: string; location?: string | null; status: "open" | "done"; notes?: string | null }) {
+  await ensureWorkspaceTables(db);
+  const closed = input.status === "done";
+  if (input.id) {
+    await db.execute(sql`UPDATE clientPropertyPunch SET title = ${input.title}, location = ${input.location ?? null}, status = ${input.status},
+      notes = ${input.notes ?? null}, closedAt = ${closed ? sql`COALESCE(closedAt, NOW())` : null}
+      WHERE id = ${input.id} AND propertyId = ${input.propertyId}`);
+    return;
+  }
+  await db.execute(sql`INSERT INTO clientPropertyPunch (propertyId, title, location, status, notes, closedAt)
+    VALUES (${input.propertyId}, ${input.title}, ${input.location ?? null}, ${input.status}, ${input.notes ?? null}, ${closed ? sql`NOW()` : null})`);
+}
+export async function deletePunch(db: Db, propertyId: number, id: number) {
+  await ensureWorkspaceTables(db);
+  await db.execute(sql`DELETE FROM clientPropertyPunch WHERE id = ${id} AND propertyId = ${propertyId}`);
 }
