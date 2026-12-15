@@ -18,6 +18,11 @@ describe("HVAC prospect qualification", () => {
   it("excludes blocked names and companies", () => {
     expect(isExcludedProspect({ name: "Gabriel Lopez", company: "ABC", email: "gabriel@abc.com" })).toBe(true);
     expect(isExcludedProspect({ name: "Jane Doe", company: "Giga Holdings", email: "jane@giga.com" })).toBe(true);
+    for (const company of ["Ingerman", "Turner Construction Company", "OmniBuild", "Omni Build Inc", "CJS Builders"]) {
+      expect(isExcludedProspect({ name: "Pat Lee", company, email: "pat@example-co.com" })).toBe(true);
+    }
+    expect(isExcludedProspect({ name: "Pat Lee", company: "Acme", email: "plee@tcco.com" })).toBe(true);
+    expect(isExcludedProspect({ name: "Pat Turner", company: "Acme Realty", email: "pturner@acmerealty.com" })).toBe(false);
   });
   it("requires named verified business contacts with public evidence", () => {
     const candidate = { name: "Jane Doe", title: "Property Manager", company: "North NJ Properties", email: "jane@northnj.com", verificationUrl: "https://northnj.com/team" };

@@ -56,7 +56,8 @@ export function isExcludedProspect(input: { name: string; company: string; email
   if (isPublicBidEntity(input)) return true;
   const combined = `${input.name} ${input.company} ${input.email}`.toLowerCase();
   // Permanent exclusions (by person, company or domain). Onyx Equities stays blocked until removed here.
-  return /gabriel[\s._-]*(?:lopes|lopez)|\bgiga\b|thomas[\s._-]*visaggio|\bviza\b|@onyxequities\.com\b|\bonyx[\s._-]*equities\b|dennis[\s._-]*mcconnell|\bdmcconnell@|jhana[\s._-]*silva|carriage[\s._-]*club/.test(combined)
+  // Ana, Dec 15, 2026: also Ingerman, Turner Construction, OmniBuild and CJS Builders.
+  return /gabriel[\s._-]*(?:lopes|lopez)|\bgiga\b|thomas[\s._-]*visaggio|\bviza\b|@onyxequities\.com\b|\bonyx[\s._-]*equities\b|dennis[\s._-]*mcconnell|\bdmcconnell@|jhana[\s._-]*silva|carriage[\s._-]*club|\bingerman\b|turner[\s._-]*construction|@tcco\.com\b|omni[\s._-]*build|\bcjs[\s._-]*builders?\b|@cjsbuilders\./.test(combined)
     || !isDirectBusinessEmail(input.email);
 }
 
