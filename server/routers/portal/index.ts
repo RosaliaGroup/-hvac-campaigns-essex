@@ -720,6 +720,15 @@ export const portalRouter = router({
         if (!url) throw new TRPCError({ code: "NOT_FOUND", message: "Photo not found." });
         return { url };
       }),
+    estimatePdf: portalProcedure
+      .input(z.object({ propertyId: z.number().int().positive(), estimateId: z.number().int().positive() }))
+      .mutation(async ({ ctx, input }) => {
+        const db = await requireDb();
+        const acct = await workspace.accountForPortalCustomer(db, cid(ctx));
+        const r = acct ? await workspace.estimatePdf(db, acct, input.propertyId, input.estimateId).catch(() => null) : null;
+        if (!r) throw new TRPCError({ code: "NOT_FOUND", message: "The PDF isn't available right now." });
+        return r;
+      }),
     /** The client adds a document to one of their properties. */
     uploadDocument: portalProcedure
       .input(z.object({ propertyId: z.number().int().positive(), title: z.string().trim().min(1).max(255), fileName: z.string().min(1).max(255), mimeType: z.string().max(127).optional(), dataBase64: z.string().min(1) }))

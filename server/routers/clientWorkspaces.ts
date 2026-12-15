@@ -159,6 +159,11 @@ export const clientWorkspacesRouter = router({
       if (!url) throw new TRPCError({ code: "NOT_FOUND", message: "This document is not available." });
       return { url };
     }),
+  estimatePdf: protectedProcedure.input(z.object({ accountId: id, propertyId: id, estimateId: id })).mutation(async ({ input }) => {
+    const r = await ws.estimatePdf(await db(), await account(input.accountId), input.propertyId, input.estimateId).catch(() => null);
+    if (!r) throw new TRPCError({ code: "NOT_FOUND", message: "The PDF isn't available from QuickBooks right now." });
+    return r;
+  }),
   search: protectedProcedure
     .input(z.object({ accountId: id, q: z.string().trim().min(2).max(500), propertyId: id.nullable().optional() }))
     .mutation(async ({ input }) => ws.searchWorkspace(await db(), await account(input.accountId), input.q, input.propertyId ?? null)),

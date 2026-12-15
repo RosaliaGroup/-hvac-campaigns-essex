@@ -61,6 +61,7 @@ export function ProjectHub({
   onSearch,
   onOpenDocument,
   onUploadDocument,
+  onOpenEstimate,
 }: {
   projects: { id: number; name: string; address: string | null }[];
   currentId: number;
@@ -70,6 +71,7 @@ export function ProjectHub({
   onSearch: (q: string) => Promise<{ answer: string; sources: number[] }>;
   onOpenDocument: (doc: HubData["documents"][number]) => void;
   onUploadDocument?: (file: File) => Promise<void>;
+  onOpenEstimate?: (e: HubData["estimates"][number]) => Promise<void>;
 }) {
   const [tool, setTool] = useState<Tool>("home");
   const [q, setQ] = useState("");
@@ -83,7 +85,20 @@ export function ProjectHub({
   const openItems = data.items.filter((i) => i.status !== "done");
   const openPunch = data.punch.filter((p) => p.status === "open");
   const lastVisit = data.visits[0]?.visitDate ?? null;
-  const sentProposals = data.estimates.filter((e) => e.docType !== "invoice" && !/accepted|closed|rejected/i.test(e.status ?? ""));
+  const proposals = data.estimates.filter((e) => e.docType !== "invoice");
+  const [pdfBusy, setPdfBusy] = useState<number | null>(null);
+  const openEstimate = async (e: HubData["estimates"][number]) => {
+    if (!onOpenEstimate) return;
+    setPdfBusy(e.id);
+    try { await onOpenEstimate(e); } finally { setPdfBusy(null); }
+  };
+  const partyName = (raw: string | null) => {
+    const addr = String(raw ?? "").toLowerCase();
+    const c = data.contacts.find((x) => x.email && addr.includes(x.email.toLowerCase()));
+    if (c) return c.name;
+    if (/@mechanicalenterprise\.com/.test(addr)) return "Mechanical Enterprise";
+    return who(raw).split(",")[0] || "Unknown";
+  };
 
   const ask = async () => {
     if (q.trim().length < 2) return;
@@ -162,7 +177,7 @@ export function ProjectHub({
               <div className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
                 {[
                   { n: openItems.length, l: "Open items", t: "items" as Tool },
-                  { n: sentProposals.length, l: "Proposals and estimates", t: "finance" as Tool },
+                  { n: proposals.length, l: "Proposals and estimates", t: "finance" as Tool },
                   { n: openPunch.length, l: "Punch list open", t: "punch" as Tool },
                   { n: lastVisit ? day(lastVisit) : "None yet", l: "Last site visit", t: "visits" as Tool },
                 ].map((k) => (
@@ -285,7 +300,17 @@ export function ProjectHub({
                 <Button size="sm" variant="outline" onClick={() => fileRef.current?.click()}><Upload className="mr-1 h-3 w-3" />Upload</Button>
               </>
             ) : undefined}>
-              {docsByFolder.length === 0 ? <Empty>No documents yet.</Empty> : docsByFolder.map(([folder, docs]) => (
+              {proposals.length && onOpenEstimate ? (
+                <div className="mb-3">
+                  <div className="mb-1 flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground"><FolderOpen className="h-3 w-3" />estimates (PDF)</div>
+                  {proposals.map((e) => (
+                    <button key={`est-${e.id}`} onClick={() => openEstimate(e)} className="flex w-full justify-between gap-3 rounded px-2 py-1.5 text-left hover:bg-muted">
+                      <span>Estimate #{e.docNumber ?? "-"}</span><span className="whitespace-nowrap text-xs text-muted-foreground">{pdfBusy === e.id ? "Opening…" : day(e.date)}</span>
+                    </button>
+                  ))}
+                </div>
+              ) : null}
+              {docsByFolder.length === 0 && !proposals.length ? <Empty>No documents yet.</Empty> : docsByFolder.map(([folder, docs]) => (
                 <div key={folder} className="mb-3">
                   <div className="mb-1 flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground"><FolderOpen className="h-3 w-3" />{folder}</div>
                   {docs.map((d) => (
@@ -319,15 +344,25 @@ export function ProjectHub({
               {msgs.length === 0 ? <Empty>No messages found.</Empty> : msgs.map((m) => {
                 const isOpen = !!open[m.id];
                 return (
-                  <div key={m.id} className="mb-2 rounded-md border p-3">
-                    <button className="flex w-full items-start justify-between gap-3 text-left" onClick={() => setOpen({ ...open, [m.id]: !isOpen })}>
-                      <div>
+                  <div key={m.id} className={`mb-2 rounded-md border ${isOpen ? "border-primary/50 bg-muted/30" : ""}`}>
+                    <button className="flex w-full items-start justify-between gap-3 p-3 text-left hover:bg-muted/40" onClick={() => setOpen({ ...open, [m.id]: !isOpen })} aria-expanded={isOpen}>
+                      <div className="min-w-0">
                         <div className="font-medium">{m.subject || (m.channel === "sms" ? "Text message" : "(no subject)")}</div>
-                        <div className="text-xs text-muted-foreground">{day(m.at)} · {m.channel === "sms" ? "Text" : "Email"} · {m.direction === "outbound" ? `Mechanical Enterprise to ${who(m.to)}` : `${who(m.from)} to Mechanical Enterprise`}</div>
+                        <div className="text-xs text-muted-foreground">{day(m.at)} · {m.channel === "sms" ? "Text" : "Email"} · {partyName(m.from)} to {partyName(m.to)}</div>
+                        {!isOpen ? <div className="mt-1 line-clamp-2 text-muted-foreground">{m.body}</div> : null}
                       </div>
-                      {isOpen ? <ChevronUp className="h-4 w-4 shrink-0" /> : <ChevronDown className="h-4 w-4 shrink-0" />}
+                      <span className="flex shrink-0 items-center gap-1 text-xs text-primary">{isOpen ? "Close" : "Read"}{isOpen ? <ChevronUp className="h-4 w-4" /> : <ChevronDown className="h-4 w-4" />}</span>
                     </button>
-                    <div className={`mt-2 whitespace-pre-wrap text-muted-foreground ${isOpen ? "" : "line-clamp-2"}`}>{m.body}</div>
+                    {isOpen ? (
+                      <div className="border-t px-3 pb-3 pt-2">
+                        <div className="mb-2 space-y-0.5 text-xs text-muted-foreground">
+                          <div><b>From:</b> {who(m.from)}</div>
+                          <div><b>To:</b> {who(m.to)}</div>
+                          <div><b>Date:</b> {m.at ? new Date(m.at).toLocaleString("en-US", { dateStyle: "medium", timeStyle: "short" }) : ""}</div>
+                        </div>
+                        <div className="whitespace-pre-wrap">{m.body || "(no text)"}</div>
+                      </div>
+                    ) : null}
                   </div>
                 );
               })}
@@ -342,7 +377,11 @@ export function ProjectHub({
                     <td className="py-2 pr-2">{e.docType === "invoice" ? "Invoice" : "Estimate"} #{e.docNumber ?? "-"}</td>
                     <td className="py-2 pr-2 text-muted-foreground">{day(e.date)}</td>
                     <td className="py-2 pr-2 text-right font-medium">{money(e.total)}</td>
-                    <td className="py-2 text-right text-xs text-muted-foreground">{e.status ?? ""}</td>
+                    <td className="py-2 text-right">
+                      {e.docType !== "invoice" && onOpenEstimate ? (
+                        <Button size="sm" variant="outline" disabled={pdfBusy === e.id} onClick={() => openEstimate(e)}>{pdfBusy === e.id ? "Opening…" : "View PDF"}</Button>
+                      ) : null}
+                    </td>
                   </tr>
                 ))}</tbody></table>
               )}

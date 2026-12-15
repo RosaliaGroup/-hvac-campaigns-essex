@@ -5,6 +5,7 @@ import { trpc } from "@/lib/trpc";
 import { useToast } from "@/hooks/use-toast";
 import { PortalPageHeader, LoadingState, EmptyState } from "../components/common";
 import { ProjectHub } from "@/components/clientWorkspace/ProjectHub";
+import { openPdfInNewTab } from "@/components/clientWorkspace/openPdf";
 
 const readB64 = (f: File) =>
   new Promise<string>((res, rej) => {
@@ -25,6 +26,7 @@ export default function PortalProperties() {
   const search = trpc.portal.workspace.search.useMutation();
   const docUrl = trpc.portal.workspace.documentUrl.useMutation();
   const upload = trpc.portal.workspace.uploadDocument.useMutation();
+  const estPdf = trpc.portal.workspace.estimatePdf.useMutation();
   const { toast } = useToast();
 
   if (list.isLoading) return <LoadingState label="Loading your projects…" />;
@@ -54,6 +56,13 @@ export default function PortalProperties() {
               window.open(r.url, "_blank", "noopener,noreferrer");
             } catch (e) {
               toast({ variant: "destructive", title: "Download unavailable", description: e instanceof Error ? e.message : "" });
+            }
+          }}
+          onOpenEstimate={async (e) => {
+            try {
+              await openPdfInNewTab(() => estPdf.mutateAsync({ propertyId: current!, estimateId: e.id }));
+            } catch (er) {
+              toast({ variant: "destructive", title: "PDF unavailable", description: er instanceof Error ? er.message : "" });
             }
           }}
           onUploadDocument={async (f) => {
