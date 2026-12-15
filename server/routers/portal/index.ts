@@ -35,6 +35,7 @@ import {
 } from "../../../drizzle/schema";
 import { portalAuthRouter } from "./auth";
 import { portalProcedure, type PortalPrincipal } from "./session";
+import * as workspace from "../../services/clientWorkspace";
 
 // ── helpers ──────────────────────────────────────────────────────────────────
 
@@ -681,5 +682,43 @@ export const portalRouter = router({
       await db.update(portalMessageThreads).set({ customerUnread: 0 }).where(eq(portalMessageThreads.id, input.threadId));
       return { success: true };
     }),
+  }),
+
+  // ── 12. PROPERTIES (client workspace, Dec 2026) ───────────────────────────
+  // Only when the team has linked this customer to a client account AND turned
+  // the account on for the client. Otherwise the section is empty.
+  workspace: router({
+    properties: portalProcedure.query(async ({ ctx }) => {
+      const db = await requireDb();
+      const acct = await workspace.accountForPortalCustomer(db, cid(ctx));
+      if (!acct) return { account: null, properties: [] as workspace.WorkspaceProperty[] };
+      return { account: { id: acct.id, name: acct.name }, properties: await workspace.listProperties(db, acct.id) };
+    }),
+    property: portalProcedure.input(z.object({ id: z.number().int().positive() })).query(async ({ ctx, input }) => {
+      const db = await requireDb();
+      const acct = await workspace.accountForPortalCustomer(db, cid(ctx));
+      const d = acct ? await workspace.propertyDetail(db, acct, input.id) : null;
+      if (!d) throw new TRPCError({ code: "NOT_FOUND", message: "Property not found." });
+      return d;
+    }),
+    search: portalProcedure
+      .input(z.object({ q: z.string().trim().min(2).max(500), propertyId: z.number().int().positive().nullable().optional() }))
+      .mutation(async ({ ctx, input }) => {
+        const db = await requireDb();
+        const acct = await workspace.accountForPortalCustomer(db, cid(ctx));
+        if (!acct) throw new TRPCError({ code: "NOT_FOUND", message: "Nothing to search yet." });
+        return workspace.searchWorkspace(db, acct, input.q, input.propertyId ?? null);
+      }),
+    documentUrl: portalProcedure
+      .input(z.object({ propertyId: z.number().int().positive(), docId: z.number().int().positive(), source: z.enum(["workspace", "crm"]) }))
+      .mutation(async ({ ctx, input }) => {
+        const db = await requireDb();
+        const acct = await workspace.accountForPortalCustomer(db, cid(ctx));
+        const props = acct ? await workspace.listProperties(db, acct.id) : [];
+        if (!acct || !props.some((p) => p.id === input.propertyId)) throw new TRPCError({ code: "NOT_FOUND", message: "Document not found." });
+        const url = await workspace.documentUrl(db, input.propertyId, input.docId, input.source, acct.customerIds);
+        if (!url) throw new TRPCError({ code: "NOT_FOUND", message: "This document is not available for download." });
+        return { url };
+      }),
   }),
 });

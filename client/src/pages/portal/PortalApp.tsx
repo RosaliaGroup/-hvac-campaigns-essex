@@ -15,6 +15,7 @@ import PortalEquipment from "./pages/Equipment";
 import PortalWarranties from "./pages/Warranties";
 import PortalMaintenance from "./pages/Maintenance";
 import PortalDocuments from "./pages/Documents";
+import PortalProperties from "./pages/Properties";
 import PortalMessages from "./pages/Messages";
 import PortalNotFound from "./pages/NotFound";
 
@@ -53,6 +54,7 @@ export default function PortalApp() {
           <PortalLayout me={me}>
             <Switch>
               <Route path="/portal" component={PortalDashboard} />
+              <Route path="/portal/properties" component={PortalProperties} />
               <Route path="/portal/estimates" component={PortalEstimates} />
               <Route path="/portal/invoices" component={PortalInvoices} />
               <Route path="/portal/payments" component={PortalPayments} />
