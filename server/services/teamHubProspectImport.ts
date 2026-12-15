@@ -18,7 +18,7 @@ import { timingSafeEqual } from "node:crypto";
 import { sql } from "drizzle-orm";
 import { prospectWorkflowQueue as queue } from "../../drizzle/schema";
 import { getDb } from "../db";
-import { introduction } from "../../shared/prospectWorkflow";
+import { introduction, OUTREACH_SIGNATURE } from "../../shared/prospectWorkflow";
 import {
   isDirectBusinessEmail, isExcludedProspect, isOutsideServiceArea, isPublicBidEntity, isVerifiedProspect,
 } from "./outreachProspectRules";
@@ -36,7 +36,7 @@ function secretOk(req: Request): boolean {
 
 /** Intro for developers and general contractors. No license number (owner, Dec 5 2026). */
 export function constructionIntroduction(p: { name: string; company: string }): string {
-  return `Hi ${p.name.trim().split(/\s+/)[0]},\n\nI’m Ana, President of Mechanical Enterprise, a Newark-based, minority-owned (WMBE-certified) HVAC contractor, NJ Master HVACR licensed. I’m reaching out to ${p.company} about your upcoming New Jersey projects.\n\nWhen a project moves forward, we’d like to help with:\n• HVAC bid – competitive pricing on the mechanical scope\n• Value engineering – we review the design early and suggest equipment/system options that lower cost without hurting performance\n• Equipment buyout – we can price and buy major equipment directly so you lock in cost and lead times\n\nIf you’re not the right person, could you pass this to whoever handles mechanical bidding? Could we set up a short call, or should I send our capability statement?\n\nAna Haynes\nPresident | Mechanical Enterprise LLC\nsales@mechanicalenterprise.com | 862-419-1763\nCertified SBE | SEBD | WMBE\nIf you prefer no further outreach, reply and I’ll remove you from our list.`;
+  return `Hi ${p.name.trim().split(/\s+/)[0]},\n\nI’m Ana, President of Mechanical Enterprise, a Newark-based, minority-owned (WMBE-certified) HVAC contractor, NJ Master HVACR licensed. I’m reaching out to ${p.company} about your upcoming New Jersey projects.\n\nWhen a project moves forward, we’d like to help with:\n• HVAC bid – competitive pricing on the mechanical scope\n• Value engineering – we review the design early and suggest equipment/system options that lower cost without hurting performance\n• Equipment buyout – we can price and buy major equipment directly so you lock in cost and lead times\n\nIf you’re not the right person, could you pass this to whoever handles mechanical bidding? Could we set up a short call, or should I send our capability statement?\n\n${OUTREACH_SIGNATURE}\n\nIf you prefer no further outreach, reply and I’ll remove you from our list.`;
 }
 
 export type ImportInput = {
