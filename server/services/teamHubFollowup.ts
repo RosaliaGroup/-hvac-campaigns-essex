@@ -16,6 +16,7 @@ import { getDb } from "../db";
 import { callAnthropicModelChain } from "../_core/anthropic";
 import { upsertExternalContact } from "./crmCommunications";
 import { composeGmail } from "./gmailCompose";
+import { checkTarget } from "./teamHubZips";
 
 // The signature is the sales@ mailbox's own Gmail signature (Ana's full signature),
 // added by composeGmail with her personal cell replaced by the business line.
@@ -39,6 +40,28 @@ function secretOk(req: Request): boolean {
   return timingSafeEqual(Buffer.from(got), Buffer.from(want));
 }
 
+
+type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
+/** Find or create the CRM email contact for a hub customer / lead. */
+async function resolveContact(db: Db, crmType: "customer" | "lead", crmId: number, b: Record<string, unknown>) {
+  let contactId: number | null = null;
+  let name = String(b.name ?? ""), company = String(b.company ?? ""), email = String(b.email ?? "");
+  if (crmType === "customer") {
+    const [c] = await db.select().from(customers).where(eq(customers.id, crmId)).limit(1);
+    if (c) { name = [c.firstName, c.lastName].filter(Boolean).join(" ") || c.displayName; company = c.companyName ?? company; email = c.email ?? email; }
+    const [linked] = await db.select().from(crmExternalContacts).where(eq(crmExternalContacts.customerId, crmId)).limit(1);
+    if (linked?.email) contactId = linked.id;
+    else if (email) contactId = (await upsertExternalContact(db, { name: name || email, company: company || null, email, customerId: crmId, source: "crm" })).id;
+  } else {
+    const [l] = await db.select().from(leads).where(eq(leads.id, crmId)).limit(1);
+    if (l) { name = l.name || name; if (l.contactType === "email") email = l.contact; }
+    const [linked] = await db.select().from(crmExternalContacts).where(eq(crmExternalContacts.leadId, crmId)).limit(1);
+    if (linked?.email) contactId = linked.id;
+    else if (email) contactId = (await upsertExternalContact(db, { name: name || email, company: company || null, email, leadId: crmId, source: "crm" })).id;
+  }
+  return { contactId, name, company, email };
+}
+
 export function registerTeamHubFollowupRoute(app: Express) {
   app.post("/api/team-hub/followup-email", async (req: Request, res: Response) => {
     if (!secretOk(req)) return res.status(401).json({ error: "unauthorized" });
@@ -53,22 +76,7 @@ export function registerTeamHubFollowupRoute(app: Express) {
     const db = await getDb();
     if (!db) return res.status(503).json({ error: "Database unavailable" });
 
-    // Find or create the CRM contact for this customer / lead.
-    let contactId: number | null = null;
-    let name = String(b.name ?? ""), company = String(b.company ?? ""), email = String(b.email ?? "");
-    if (crmType === "customer") {
-      const [c] = await db.select().from(customers).where(eq(customers.id, crmId)).limit(1);
-      if (c) { name = [c.firstName, c.lastName].filter(Boolean).join(" ") || c.displayName; company = c.companyName ?? company; email = c.email ?? email; }
-      const [linked] = await db.select().from(crmExternalContacts).where(eq(crmExternalContacts.customerId, crmId)).limit(1);
-      if (linked?.email) contactId = linked.id;
-      else if (email) contactId = (await upsertExternalContact(db, { name: name || email, company: company || null, email, customerId: crmId, source: "crm" })).id;
-    } else {
-      const [l] = await db.select().from(leads).where(eq(leads.id, crmId)).limit(1);
-      if (l) { name = l.name || name; if (l.contactType === "email") email = l.contact; }
-      const [linked] = await db.select().from(crmExternalContacts).where(eq(crmExternalContacts.leadId, crmId)).limit(1);
-      if (linked?.email) contactId = linked.id;
-      else if (email) contactId = (await upsertExternalContact(db, { name: name || email, company: company || null, email, leadId: crmId, source: "crm" })).id;
-    }
+    const { contactId, name, company } = await resolveContact(db, crmType, crmId, b);
     if (!contactId) return res.status(400).json({ error: "This contact has no email address." });
 
     // One automatic follow-up per contact every 3 days.
@@ -100,5 +108,47 @@ export function registerTeamHubFollowupRoute(app: Express) {
       console.warn("[teamHub] follow-up email failed", e);
       return res.status(502).json({ error: e instanceof Error ? e.message : "send failed" });
     }
+  });
+
+  /**
+   * Ana, Dec 15 2026: Mechanical callers (Christine) write their own emails from
+   * the hub, sent from sales@ with the mailbox signature and logged on the contact.
+   * body: { crm_type, crm_id, subject, text, rep, name?, company?, email? }
+   */
+  app.post("/api/team-hub/send-email", async (req: Request, res: Response) => {
+    if (!secretOk(req)) return res.status(401).json({ error: "unauthorized" });
+    const b = req.body ?? {};
+    const crmType = b.crm_type === "lead" ? "lead" : b.crm_type === "customer" ? "customer" : null;
+    const crmId = Number(b.crm_id);
+    const subject = String(b.subject ?? "").replace(/[\r\n]+/g, " ").trim().slice(0, 150);
+    const body = String(b.text ?? "").trim().slice(0, 8000);
+    if (!crmType || !(crmId > 0)) return res.status(400).json({ error: "This contact isn't linked to the CRM, so it can't be emailed from here." });
+    if (!subject || !body) return res.status(400).json({ error: "Write a subject and a message first." });
+    if (/\$\s?\d/.test(body)) return res.status(422).json({ error: "Prices go in a proposal from Ana, not in an email. Take the price out and send again." });
+    const db = await getDb();
+    if (!db) return res.status(503).json({ error: "Database unavailable" });
+    const { contactId } = await resolveContact(db, crmType, crmId, b);
+    if (!contactId) return res.status(400).json({ error: "This contact has no email address." });
+    try {
+      await composeGmail({ externalContactId: contactId, subject, body, action: "send", senderEmail: null, withMailboxSignature: true });
+      return res.json({ ok: true, sent: true, subject });
+    } catch (e) {
+      console.warn("[teamHub] caller email failed", e);
+      return res.status(502).json({ error: "The email didn't send. Try again in a minute." });
+    }
+  });
+
+  /**
+   * Ana, Dec 15 2026: a client who already has proposals pending gets a follow-up
+   * call about them, not a new visit request. body: { crm_type, crm_id }
+   */
+  app.post("/api/team-hub/open-proposals", async (req: Request, res: Response) => {
+    if (!secretOk(req)) return res.status(401).json({ error: "unauthorized" });
+    const b = req.body ?? {};
+    const crmType = b.crm_type === "lead" ? "lead" : b.crm_type === "customer" ? "customer" : null;
+    const crmId = Number(b.crm_id);
+    if (!crmType || !(crmId > 0)) return res.json({ openEstimates: 0, openEstimateTotal: 0, openJob: false });
+    const t = await checkTarget(crmType, crmId).catch(() => null);
+    return res.json({ openEstimates: t?.openEstimates ?? 0, openEstimateTotal: t?.openEstimateTotal ?? 0, openJob: t?.openJob ?? false });
   });
 }
