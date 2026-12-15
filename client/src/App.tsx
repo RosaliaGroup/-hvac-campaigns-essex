@@ -71,6 +71,7 @@ import AppointmentCalendar from "./pages/AppointmentCalendar";
 import Jobs from "./pages/Jobs";
 import Opportunities from "./pages/Opportunities";
 import CommercialOpportunities from "./pages/CommercialOpportunities";
+import ClientWorkspaces from "./pages/ClientWorkspaces";
 import ResidentialOpportunities from "./pages/ResidentialOpportunities";
 import OpportunityDetail from "./pages/OpportunityDetail";
 import JobDetail from "./pages/JobDetail";
@@ -385,6 +386,7 @@ function Router() {
       <Route path={"/jobs/:id"} component={protect(JobDetail)} />
       <Route path={"/opportunities"} component={protect(Opportunities)} />
       <Route path={"/opportunities/commercial"} component={protect(CommercialOpportunities)} />
+      <Route path={"/client-workspaces"} component={protect(ClientWorkspaces)} />
       <Route path={"/opportunities/residential"} component={protect(ResidentialOpportunities)} />
       <Route path={"/opportunities/:id"} component={protect(OpportunityDetail)} />
       <Route path={"/campaign-performance"} component={protect(CampaignPerformance)} />

@@ -54,6 +54,7 @@ import { notificationsRouter } from "./routers/notifications";
 import { opportunitiesRouter } from "./routers/opportunities";
 import { commercialOpportunitiesRouter } from "./routers/commercialOpportunities";
 import { bidAssistantRouter } from "./routers/bidAssistant";
+import { clientWorkspacesRouter } from "./routers/clientWorkspaces";
 import { estimatesRouter } from "./routers/estimates";
 import { seoRouter } from "./routers/seo";
 import { marketIntelRouter } from "./routers/marketIntel";
@@ -148,6 +149,7 @@ export const appRouter = router({
   teamHub: teamHubRouter,
   opportunities: mergeRouters(opportunitiesRouter, router({ commercial: commercialOpportunitiesRouter })),
   bidAssistant: bidAssistantRouter,
+  clientWorkspaces: clientWorkspacesRouter,
   estimates: estimatesRouter,
   seo: seoRouter,
   marketIntel: marketIntelRouter,

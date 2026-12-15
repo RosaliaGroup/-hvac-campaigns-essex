@@ -2,8 +2,8 @@ import { describe, expect, it } from "vitest";
 import { PORTAL_NAV } from "./nav";
 
 describe("portal navigation", () => {
-  it("exposes the dashboard plus 10 sections (11 total)", () => {
-    expect(PORTAL_NAV).toHaveLength(11);
+  it("exposes the dashboard plus 11 sections (12 total)", () => {
+    expect(PORTAL_NAV).toHaveLength(12);
   });
 
   it("starts with the Dashboard at /portal", () => {

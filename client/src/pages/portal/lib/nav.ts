@@ -11,6 +11,7 @@ import {
   BadgeCheck,
   FolderOpen,
   MessagesSquare,
+  Building2,
 } from "lucide-react";
 
 export type PortalNavItem = {
@@ -19,9 +20,10 @@ export type PortalNavItem = {
   icon: LucideIcon;
 };
 
-/** The 11 Customer Portal sections, in display order. */
+/** The 12 Customer Portal sections, in display order. */
 export const PORTAL_NAV: PortalNavItem[] = [
   { label: "Dashboard", path: "/portal", icon: LayoutDashboard },
+  { label: "Projects", path: "/portal/properties", icon: Building2 },
   { label: "Estimates", path: "/portal/estimates", icon: FileText },
   { label: "Invoices", path: "/portal/invoices", icon: ReceiptText },
   { label: "Payments", path: "/portal/payments", icon: CreditCard },
