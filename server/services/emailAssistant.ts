@@ -1228,7 +1228,11 @@ export async function processEmail(db: Db, comm: CommRow, settings: AssistantSet
       if (opportunityId) {
         try {
           const missing = await syncBidDates(db, opportunityId, triage.new_bid);
-          if (missing.length && !answeredAfter) {
+          // Ana, Dec 15, 2026: "I don't want any AI reply to my emails on the sales
+          // email." The assistant no longer sends anything itself; set
+          // EMAIL_ASSISTANT_AUTO_SEND=on to bring back the automatic dates request.
+          const autoSend = String(process.env.EMAIL_ASSISTANT_AUTO_SEND ?? "off").toLowerCase() === "on";
+          if (missing.length && !answeredAfter && autoSend) {
             const r = await requestMissingBidDates(db, comm, opportunityId, triage.new_bid, missing);
             if (r.sent) {
               datesRequested = true;
