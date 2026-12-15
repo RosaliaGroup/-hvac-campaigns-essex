@@ -24,6 +24,7 @@ import { sql } from "drizzle-orm";
 import { getDb } from "../db";
 import { storagePut, storageGet } from "../storage";
 import { callAnthropicModelChain } from "../_core/anthropic";
+import { quickbooksProvider } from "../integrations/accounting/quickbooks";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -557,4 +558,15 @@ export async function savePunch(db: Db, input: { id?: number; propertyId: number
 export async function deletePunch(db: Db, propertyId: number, id: number) {
   await ensureWorkspaceTables(db);
   await db.execute(sql`DELETE FROM clientPropertyPunch WHERE id = ${id} AND propertyId = ${propertyId}`);
+}
+
+/** The QuickBooks PDF of one of the property's estimates (base64), or null if it isn't theirs. */
+export async function estimatePdf(db: Db, account: WorkspaceAccount, propertyId: number, salesDocId: number) {
+  const d = await propertyDetail(db, account, propertyId);
+  const e = d?.estimates.find((x) => x.id === salesDocId);
+  if (!e || e.docType !== "estimate") return null;
+  const [row] = rows<{ quickbooksId: string | null }>(await db.execute(sql`SELECT quickbooksId FROM quickbooksSalesDocuments WHERE id = ${salesDocId} LIMIT 1`));
+  if (!row?.quickbooksId) return null;
+  const base64 = await quickbooksProvider.estimatePdfBase64(String(row.quickbooksId));
+  return { base64, fileName: `Estimate ${e.docNumber ?? e.id}.pdf` };
 }

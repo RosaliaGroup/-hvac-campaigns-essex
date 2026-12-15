@@ -8,6 +8,7 @@ import { Switch } from "@/components/ui/switch";
 import { trpc } from "@/lib/trpc";
 import { useToast } from "@/hooks/use-toast";
 import { ProjectHub } from "@/components/clientWorkspace/ProjectHub";
+import { openPdfInNewTab } from "@/components/clientWorkspace/openPdf";
 
 /**
  * Client project hubs, team side (Ana, Dec 2026). Set up each client's
@@ -79,6 +80,7 @@ export default function ClientWorkspaces() {
     deletePunch: trpc.clientWorkspaces.deletePunch.useMutation(),
     search: trpc.clientWorkspaces.search.useMutation(),
     docUrl: trpc.clientWorkspaces.documentUrl.useMutation(),
+    estPdf: trpc.clientWorkspaces.estimatePdf.useMutation(),
   };
   const preview = trpc.clientWorkspaces.property.useQuery({ accountId: acct?.id ?? 0, propertyId: prop?.id ?? 0 }, { enabled: !!acct && !!prop });
   const d = preview.data;
@@ -274,6 +276,9 @@ export default function ClientWorkspaces() {
                   data={d}
                   clientName={acct.name}
                   onSearch={(q) => m.search.mutateAsync({ accountId: A, q, propertyId: P })}
+                  onOpenEstimate={async (e) => {
+                    try { await openPdfInNewTab(() => m.estPdf.mutateAsync({ accountId: A, propertyId: P, estimateId: e.id })); } catch (er) { fail(er); }
+                  }}
                   onOpenDocument={async (doc) => {
                     try { const r = await m.docUrl.mutateAsync({ accountId: A, propertyId: P, docId: doc.id, source: doc.source }); window.open(r.url, "_blank", "noopener,noreferrer"); } catch (e) { fail(e); }
                   }}
