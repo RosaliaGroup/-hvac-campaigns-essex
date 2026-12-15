@@ -1164,6 +1164,27 @@ export const commercialOpportunitiesRouter = router({
     return { docNumber: result.docNumber ?? num, qbId: result.qbId };
   }),
 
+  /**
+   * Change a bid's number — admin only (Ana, Dec 15 2026: the Salt & Straw card
+   * kept ME-BID-2214 but the proposal that went out was estimate 2232). Refuses a
+   * number another bid already uses, and keeps the "<n> - " title prefix in step.
+   */
+  setBidNumber: adminProcedure
+    .input(z.object({ id: z.number().int().positive(), number: z.number().int().min(1).max(99999) }))
+    .mutation(async ({ input }) => {
+      const db = await getDb();
+      if (!db) throw dbUnavailable();
+      const opp = (await db.select().from(opportunities).where(eq(opportunities.id, input.id)).limit(1))[0];
+      if (!opp || !opp.isBid) throw new TRPCError({ code: "NOT_FOUND", message: "Bid not found" });
+      const number = `ME-BID-${input.number}`;
+      const [taken] = await db.select({ id: opportunities.id }).from(opportunities).where(eq(opportunities.opportunityNumber, number)).limit(1);
+      if (taken && taken.id !== opp.id) throw new TRPCError({ code: "CONFLICT", message: `${number} is already used by another bid.` });
+      const title = `${input.number} - ${String(opp.title ?? "").replace(/^\d+ - /, "")}`.slice(0, 255);
+      await db.update(opportunities).set({ opportunityNumber: number, title }).where(eq(opportunities.id, opp.id));
+      await insertEvent(db, opp.id, "renumbered", `Bid number changed from ${opp.opportunityNumber ?? "none"} to ${number}.`);
+      return { ok: true, opportunityNumber: number, title };
+    }),
+
   /** Delete a bid — admin only. Archives the record and clears its board presence. */
   removeBid: adminProcedure.input(z.object({ id: z.number().int().positive() })).mutation(async ({ input, ctx }) => {
     const db = await getDb();
