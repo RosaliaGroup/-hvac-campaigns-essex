@@ -23,6 +23,7 @@ import {
 import { isExcludedProspect, isOutsideServiceArea, isPublicBidEntity } from "./outreachProspectRules";
 import { GmailIncompleteError, GmailStopError, type ProspectMailbox, type ThreadState } from "./prospectGmail";
 import { CRM_MAILBOX } from "./gmailCrm";
+import { OUTREACH_SIGNATURE, withOutreachSignature } from "../../shared/prospectWorkflow";
 
 export const INTRO_SUBJECT = "HVAC service partnership — Mechanical Enterprise";
 /**
@@ -111,7 +112,7 @@ export function followUpBody(row: Pick<QueueRow, "name" | "company">, step: numb
     `Wanted to share that we often help property teams with seasonal maintenance and equipment replacement planning — happy to be a resource for ${row.company}.`,
     `I'll close the loop here so I don't crowd your inbox. If ${row.company} ever needs HVAC service or a second opinion on equipment, I'm glad to help.`,
   ];
-  return `Hi ${first},\n\n${openers[Math.min(step, openers.length) - 1]}\n\nWould a quick call be useful, or is there someone else who oversees HVAC?\n\nAna Haynes\nPresident | Mechanical Enterprise LLC\nsales@mechanicalenterprise.com | (862) 419-1763\nIf you prefer no further outreach, reply and I'll remove you from our list.`;
+  return `Hi ${first},\n\n${openers[Math.min(step, openers.length) - 1]}\n\nWould a quick call be useful, or is there someone else who oversees HVAC?\n\n${OUTREACH_SIGNATURE}\n\nIf you prefer no further outreach, reply and I'll remove you from our list.`;
 }
 
 /** Legacy + current rows: the intro timestamp is followUpAt − 1 day (set at intro send). */
@@ -337,7 +338,7 @@ export async function runCycle(
           if (!(await store.update(row.id, { state: "email_sending", externalContactId: contactId, leadId, lastError: null }, "queued"))) continue;
           let sent;
           try {
-            sent = await mailbox.send({ to: row.email, subject: INTRO_SUBJECT, body: withMailingAddress(row.emailBody) });
+            sent = await mailbox.send({ to: row.email, subject: INTRO_SUBJECT, body: withMailingAddress(withOutreachSignature(row.emailBody)) });
           } catch (e) {
             if (e instanceof GmailStopError) await store.update(row.id, { state: "queued", lastError: e.message }, "email_sending");
             throw e;

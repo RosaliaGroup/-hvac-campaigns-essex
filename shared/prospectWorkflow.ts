@@ -77,8 +77,38 @@ export function verifiedCandidates(
     })
     .slice(0, 10);
 }
+/**
+ * Ana's Mechanical Enterprise email signature, exactly as in her Gmail (Dec 15, 2026).
+ * Every outreach email (introduction, follow-ups, GC/builder emails) signs with this.
+ */
+export const OUTREACH_SIGNATURE = [
+  "--",
+  "Ana Haynes",
+  "President | Mechanical Enterprise LLC",
+  "sales@mechanicalenterprise.com",
+  "(862) 419-1763",
+  "Certified SBE| SEBD | WMBE | Minority & Woman-Owned Mechanical Contractor",
+  "",
+  "Serving New Jersey | Commercial \u2022 Residential",
+  "",
+  "\u{1F6E0}\uFE0F HVAC | Fabrication | Installations | Service | Compliance",
+].join("\n");
+
+/**
+ * Swap any older typed sign-off (from "Ana Haynes\nPresident | Mechanical Enterprise LLC"
+ * up to the opt-out line) for OUTREACH_SIGNATURE, so emails researched before the change
+ * and still waiting in the queue go out with the current signature too.
+ */
+export function withOutreachSignature(body: string): string {
+  if (body.includes(OUTREACH_SIGNATURE)) return body;
+  return body.replace(
+    /(?:--\n)?Ana Haynes\nPresident \| Mechanical Enterprise LLC\n[\s\S]*?(?=\nIf you prefer no further outreach|$)/,
+    OUTREACH_SIGNATURE,
+  );
+}
+
 export function introduction(
   p: Pick<ResearchedProspect, "name" | "company" | "title">
 ) {
-  return `Hi ${p.name.split(" ")[0]},\n\nI’m Ana, President of Mechanical Enterprise. I’m reaching out to introduce our HVAC team as a potential service partner for ${p.company}. We support property owners and managers across northern and central New Jersey with HVAC service, preventive maintenance, installations, and replacements.\n\nWould you be the right person to discuss your HVAC needs, or could you point me to whoever oversees them?\n\nAna Haynes\nPresident | Mechanical Enterprise LLC\nsales@mechanicalenterprise.com | 862-419-1763\nCertified SBE | SEBD | WMBE\nIf you prefer no further outreach, reply and I’ll remove you from our list.`;
+  return `Hi ${p.name.split(" ")[0]},\n\nI’m Ana, President of Mechanical Enterprise. I’m reaching out to introduce our HVAC team as a potential service partner for ${p.company}. We support property owners and managers across northern and central New Jersey with HVAC service, preventive maintenance, installations, and replacements.\n\nWould you be the right person to discuss your HVAC needs, or could you point me to whoever oversees them?\n\n${OUTREACH_SIGNATURE}\n\nIf you prefer no further outreach, reply and I’ll remove you from our list.`;
 }
