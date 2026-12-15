@@ -340,6 +340,10 @@ export const crmCommunicationsRouter = router({
         body: z.string().trim().min(1).max(20000),
         action: z.enum(["draft", "send"]),
         requestId: z.string().uuid(),
+        /** Optional files (base64), up to 5 and 20 MB total. */
+        attachments: z.array(z.object({ fileName: z.string().min(1).max(200), mimeType: z.string().max(127).nullish(), dataBase64: z.string().min(1).max(28_000_000) })).max(5).optional(),
+        /** Append the sales@ Gmail signature. */
+        withMailboxSignature: z.boolean().optional(),
       })
     )
     .mutation(({ input, ctx }) =>

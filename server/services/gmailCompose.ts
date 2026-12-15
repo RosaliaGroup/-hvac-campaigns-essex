@@ -64,6 +64,47 @@ export function composeMimeWithSignature(to: string, subject: string, body: stri
     `--${boundary}--`, "",
   ].join("\r\n")).toString("base64url");
 }
+export interface MailAttachment { fileName: string; mimeType?: string | null; dataBase64: string }
+const MAX_ATTACH_BYTES = 20 * 1024 * 1024;
+/**
+ * Wrap a message's body part(s) with file attachments (multipart/mixed).
+ * Ana, Dec 15 2026: send files (e.g. a reference form) from sales@ through the CRM.
+ */
+export function composeMimeWithAttachments(
+  to: string, subject: string, body: string, attachments: MailAttachment[], from: string = CRM_MAILBOX, signatureHtml?: string | null,
+) {
+  if (!/^[^\s<>@,;]+@[^\s<>@,;]+\.[^\s<>@,;]+$/.test(to) || /[\r\n]/.test(subject) || /[\r\n]/.test(from))
+    throw new Error("Invalid email headers");
+  const b64 = (v: string | Buffer) => Buffer.from(v).toString("base64").match(/.{1,76}/g)?.join("\r\n") ?? "";
+  const mixed = "mx_" + Math.random().toString(36).slice(2);
+  const alt = "al_" + Math.random().toString(36).slice(2);
+  let total = 0;
+  const files = attachments.map((a) => {
+    const buf = Buffer.from(a.dataBase64, "base64");
+    if (!buf.length) throw new Error(`The attachment ${a.fileName} is empty.`);
+    total += buf.length;
+    const name = a.fileName.replace(/[\r\n"]/g, "").slice(0, 150) || "attachment";
+    const type = (a.mimeType || "application/octet-stream").replace(/[\r\n;]/g, "");
+    const enc = `=?UTF-8?B?${Buffer.from(name).toString("base64")}?=`;
+    return [`--${mixed}`, `Content-Type: ${type}; name="${enc}"`, `Content-Disposition: attachment; filename="${enc}"`, "Content-Transfer-Encoding: base64", "", b64(buf)].join("\r\n");
+  });
+  if (total > MAX_ATTACH_BYTES) throw new Error("Attachments must total 20 MB or less.");
+  const bodyPart = signatureHtml
+    ? [
+        `Content-Type: multipart/alternative; boundary="${alt}"`, "",
+        `--${alt}`, "Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64", "", b64(`${body}\n\n${htmlToText(signatureHtml)}`),
+        `--${alt}`, "Content-Type: text/html; charset=UTF-8", "Content-Transfer-Encoding: base64", "",
+        b64(`<div>${escHtml(body).split(/\n{2,}/).map((p) => `<p style="margin:0 0 12px">${p.replace(/\n/g, "<br>")}</p>`).join("")}</div><br><div class="gmail_signature">${signatureHtml}</div>`),
+        `--${alt}--`,
+      ].join("\r\n")
+    : ["Content-Type: text/plain; charset=UTF-8", "Content-Transfer-Encoding: base64", "", b64(body)].join("\r\n");
+  return Buffer.from([
+    `From: ${from}`, `To: ${to}`, `Subject: =?UTF-8?B?${Buffer.from(subject).toString("base64")}?=`, "MIME-Version: 1.0",
+    `Content-Type: multipart/mixed; boundary="${mixed}"`, "",
+    `--${mixed}`, bodyPart, ...files, `--${mixed}--`, "",
+  ].join("\r\n")).toString("base64url");
+}
+
 export async function composeGmail(
   input: {
     externalContactId: number;
@@ -74,6 +115,8 @@ export async function composeGmail(
     senderEmail?: string | null;
     /** Append the CRM mailbox's Gmail signature (HTML), with the owner's cell swapped for the business line. */
     withMailboxSignature?: boolean;
+    /** Files to attach (base64). */
+    attachments?: MailAttachment[];
   },
   fetchImpl: typeof fetch = fetch
 ) {
@@ -127,6 +170,9 @@ export async function composeGmail(
     const sig = typeof sa?.signature === "string" ? sa.signature.trim() : "";
     if (!sig) throw new Error("No Gmail signature found on the CRM mailbox; not sent.");
     raw = composeMimeWithSignature(to, input.subject, input.body, cleanSignatureHtml(sig), fromHeader(sender));
+    if (input.attachments?.length) raw = composeMimeWithAttachments(to, input.subject, input.body, input.attachments, fromHeader(sender), cleanSignatureHtml(sig));
+  } else if (input.attachments?.length) {
+    raw = composeMimeWithAttachments(to, input.subject, input.body, input.attachments, fromHeader(sender));
   }
   if (input.action === "draft") {
     const draft = await request("drafts", {
