@@ -18,6 +18,7 @@
  * see at a glance that calling is inert until those three vars are set.
  */
 import { getDb } from "../../db";
+import { toE164 } from "../telnyxSms";
 import { createCallLog } from "../../db";
 import { makeOutboundCall, type VapiCredentials } from "../../integrations/vapi";
 import { gateGrowthSend, isTerminalGrowthBlock, type GrowthBlockReason } from "./compliance";
@@ -117,7 +118,11 @@ export async function makeGrowthOutboundCall(args: MakeGrowthCallArgs): Promise<
   }
 
   try {
-    const call = await makeOutboundCall(vapiCredentialsFromEnv(), args.phone as string, args.purpose, {
+    // Vapi rejects anything but E.164 (Dec 14-15, 2026: cadence 33 retried every
+    // minute for 12+ hours on "customer.number must be a valid phone number in the
+    // E.164 format" and the lead never got their call). Normalize 10/11-digit US numbers.
+    const dialNumber = toE164(args.phone) ?? (args.phone as string);
+    const call = await makeOutboundCall(vapiCredentialsFromEnv(), dialNumber, args.purpose, {
       firstMessage: callbackFirstMessage(args),
       variableValues: {
         customerName: (args.firstName ?? "").trim(),
@@ -126,7 +131,7 @@ export async function makeGrowthOutboundCall(args: MakeGrowthCallArgs): Promise<
     });
     const callId: string | undefined = call?.id;
 
-    await createCallLog({ callId: callId ?? `growth-${Date.now()}`, direction: "outbound", phoneNumber: args.phone as string, status: "in_progress" });
+    await createCallLog({ callId: callId ?? `growth-${Date.now()}`, direction: "outbound", phoneNumber: dialNumber, status: "in_progress" });
     await recordGrowthTouch(args.db, {
       channel: CHANNEL, contactPhone: args.phone, leadTable: args.leadTable, leadId: args.leadId,
       campaignType: args.campaignType, cadenceId: args.cadenceId, step: args.step,
