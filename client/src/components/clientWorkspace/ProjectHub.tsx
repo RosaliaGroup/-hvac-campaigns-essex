@@ -313,7 +313,7 @@ export function ProjectHub({
               {docsByFolder.length === 0 && !proposals.length ? <Empty>No documents yet.</Empty> : docsByFolder.map(([folder, docs]) => (
                 <div key={folder} className="mb-3">
                   <div className="mb-1 flex items-center gap-1 text-xs font-semibold uppercase tracking-wide text-muted-foreground"><FolderOpen className="h-3 w-3" />{folder}</div>
-                  {docs.map((d) => (
+                  {docs.map((d: HubData["documents"][number]) => (
                     <button key={`${d.source}-${d.id}`} onClick={() => onOpenDocument(d)} className="flex w-full justify-between gap-3 rounded px-2 py-1.5 text-left hover:bg-muted">
                       <span>{d.title}</span><span className="whitespace-nowrap text-xs text-muted-foreground">{day(d.createdAt)}</span>
                     </button>

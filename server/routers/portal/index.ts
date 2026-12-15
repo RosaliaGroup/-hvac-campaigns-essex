@@ -699,7 +699,8 @@ export const portalRouter = router({
       const acct = await workspace.accountForPortalCustomer(db, cid(ctx));
       const d = acct ? await workspace.propertyDetail(db, acct, input.id) : null;
       if (!d) throw new TRPCError({ code: "NOT_FOUND", message: "Property not found." });
-      return d;
+      // Only what the team approved (Ana, Dec 15 2026: the project manager reviews first).
+      return workspace.clientView(d);
     }),
     search: portalProcedure
       .input(z.object({ q: z.string().trim().min(2).max(500), propertyId: z.number().int().positive().nullable().optional() }))
@@ -707,7 +708,7 @@ export const portalRouter = router({
         const db = await requireDb();
         const acct = await workspace.accountForPortalCustomer(db, cid(ctx));
         if (!acct) throw new TRPCError({ code: "NOT_FOUND", message: "Nothing to search yet." });
-        return workspace.searchWorkspace(db, acct, input.q, input.propertyId ?? null);
+        return workspace.searchWorkspace(db, acct, input.q, input.propertyId ?? null, { clientOnly: true });
       }),
     photoUrl: portalProcedure
       .input(z.object({ propertyId: z.number().int().positive(), id: z.number().int().positive() }))
@@ -716,6 +717,8 @@ export const portalRouter = router({
         const acct = await workspace.accountForPortalCustomer(db, cid(ctx));
         const props = acct ? await workspace.listProperties(db, acct.id) : [];
         if (!acct || !props.some((p) => p.id === input.propertyId)) throw new TRPCError({ code: "NOT_FOUND", message: "Photo not found." });
+        const det = await workspace.propertyDetail(db, acct, input.propertyId);
+        if (!det || !workspace.clientView(det).photos.some((ph) => ph.id === input.id)) throw new TRPCError({ code: "NOT_FOUND", message: "Photo not found." });
         const url = await workspace.photoUrl(db, input.propertyId, input.id);
         if (!url) throw new TRPCError({ code: "NOT_FOUND", message: "Photo not found." });
         return { url };

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Building2 } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { trpc } from "@/lib/trpc";
@@ -17,6 +17,7 @@ const readB64 = (f: File) =>
 
 /** Client project hub: each property as a project (home, directory, open items, visits, punch list, documents, photos, correspondence, proposals). */
 export default function PortalProperties() {
+  useEffect(() => { document.title = "Your projects | Mechanical Enterprise"; }, []);
   const list = trpc.portal.workspace.properties.useQuery(undefined, { retry: false });
   const [selected, setSelected] = useState<number | null>(null);
   const props = list.data?.properties ?? [];

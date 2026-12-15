@@ -34,6 +34,8 @@ export interface WorkspaceAccount {
   domains: string[];
   customerIds: number[];
   clientVisible: boolean;
+  /** CRM team member who runs the account (Ana, Dec 15 2026: Danny reviews and approves before the client sees anything). */
+  projectManagerId: number | null;
 }
 export interface WorkspaceContact { id: number; name: string; company: string | null; role: string | null; phone: string | null; email: string | null; notes: string | null }
 export interface WorkspaceDoc { id: number; title: string; category: string; fileName: string | null; createdAt: string; source: "workspace" | "crm" }
@@ -49,10 +51,12 @@ export interface WorkspaceProperty {
   matchTerms: string[];
 }
 export type ItemStatus = "open" | "waiting" | "urgent" | "done";
-export interface WorkspaceItem { id: number; number: number; title: string; description: string | null; ballInCourt: string | null; status: ItemStatus; matchTerms: string[]; openedAt: string; closedAt: string | null; messageIds: number[] }
+/** Team review before the client sees a record (Ana, Dec 15 2026). */
+export interface Review { approvedAt: string | null; approvedBy: string | null; pmNote: string | null }
+export interface WorkspaceItem extends Review { id: number; number: number; title: string; description: string | null; ballInCourt: string | null; status: ItemStatus; matchTerms: string[]; openedAt: string; closedAt: string | null; messageIds: number[] }
 export interface WorkspacePhoto { id: number; visitId: number | null; itemId: number | null; caption: string | null; createdAt: string; url: string | null }
-export interface WorkspaceVisit { id: number; visitDate: string; title: string; notes: string | null; people: string | null; photos: WorkspacePhoto[] }
-export interface WorkspacePunch { id: number; title: string; location: string | null; status: "open" | "done"; notes: string | null; createdAt: string; closedAt: string | null }
+export interface WorkspaceVisit extends Review { id: number; visitDate: string; title: string; notes: string | null; people: string | null; photos: WorkspacePhoto[] }
+export interface WorkspacePunch extends Review { id: number; title: string; location: string | null; status: "open" | "done"; notes: string | null; createdAt: string; closedAt: string | null }
 export interface WorkspaceActivity { at: string; kind: "email" | "text" | "visit" | "document" | "item"; text: string }
 export interface WorkspacePropertyDetail extends WorkspaceProperty {
   contacts: WorkspaceContact[];
@@ -169,6 +173,18 @@ export function ensureWorkspaceTables(db: Db): Promise<void> {
         createdAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
         KEY clientPropertyDocs_property (propertyId)
       )`);
+      // Added Dec 15 2026: project manager + team review before the client sees a record.
+      const addColumn = async (stmt: ReturnType<typeof sql>) => {
+        try { await db.execute(stmt); } catch (e) {
+          if (!/Duplicate column|ER_DUP_FIELDNAME|1060/i.test(String((e as { message?: string })?.message ?? e) + String((e as { code?: string })?.code ?? ""))) throw e;
+        }
+      };
+      await addColumn(sql`ALTER TABLE clientAccounts ADD COLUMN projectManagerId INT NULL`);
+      for (const t of ["clientPropertyItems", "clientPropertyVisits", "clientPropertyPunch"]) {
+        await addColumn(sql`ALTER TABLE ${sql.raw(t)} ADD COLUMN approvedAt TIMESTAMP NULL`);
+        await addColumn(sql`ALTER TABLE ${sql.raw(t)} ADD COLUMN approvedBy VARCHAR(120) NULL`);
+        await addColumn(sql`ALTER TABLE ${sql.raw(t)} ADD COLUMN pmNote TEXT NULL`);
+      }
     })().catch((e) => {
       ready = null;
       throw e;
@@ -187,8 +203,8 @@ const iso = (v: unknown) => (v instanceof Date ? v.toISOString() : v ? new Date(
 
 export async function listAccounts(db: Db): Promise<WorkspaceAccount[]> {
   await ensureWorkspaceTables(db);
-  const accts = rows<{ id: number; name: string; domains: string | null; clientVisible: number | boolean }>(
-    await db.execute(sql`SELECT id, name, domains, clientVisible FROM clientAccounts ORDER BY name`),
+  const accts = rows<{ id: number; name: string; domains: string | null; clientVisible: number | boolean; projectManagerId: number | null }>(
+    await db.execute(sql`SELECT id, name, domains, clientVisible, projectManagerId FROM clientAccounts ORDER BY name`),
   );
   const links = rows<{ accountId: number; customerId: number }>(await db.execute(sql`SELECT accountId, customerId FROM clientAccountCustomers`));
   return accts.map((a) => ({
@@ -196,6 +212,7 @@ export async function listAccounts(db: Db): Promise<WorkspaceAccount[]> {
     name: a.name,
     domains: splitList(a.domains),
     clientVisible: !!a.clientVisible,
+    projectManagerId: a.projectManagerId == null ? null : Number(a.projectManagerId),
     customerIds: links.filter((l) => l.accountId === a.id).map((l) => l.customerId),
   }));
 }
@@ -242,6 +259,38 @@ export async function upsertAccount(
 export async function setClientVisible(db: Db, accountId: number, visible: boolean): Promise<void> {
   await ensureWorkspaceTables(db);
   await db.execute(sql`UPDATE clientAccounts SET clientVisible = ${visible} WHERE id = ${accountId}`);
+}
+
+export async function setProjectManager(db: Db, accountId: number, userId: number | null): Promise<void> {
+  await ensureWorkspaceTables(db);
+  await db.execute(sql`UPDATE clientAccounts SET projectManagerId = ${userId} WHERE id = ${accountId}`);
+}
+
+const REVIEW_TABLE = { item: "clientPropertyItems", visit: "clientPropertyVisits", punch: "clientPropertyPunch" } as const;
+export type ReviewKind = keyof typeof REVIEW_TABLE;
+/** Approve (or take back) a record for the client, with the project manager's note. */
+export async function reviewRecord(db: Db, input: { kind: ReviewKind; propertyId: number; id: number; approve: boolean; note?: string | null; by: string }) {
+  await ensureWorkspaceTables(db);
+  const t = sql.raw(REVIEW_TABLE[input.kind]);
+  const note = input.note === undefined ? sql`pmNote` : sql`${input.note || null}`;
+  await db.execute(sql`UPDATE ${t} SET approvedAt = ${input.approve ? sql`COALESCE(approvedAt, NOW())` : null},
+    approvedBy = ${input.approve ? input.by : null}, pmNote = ${note}
+    WHERE id = ${input.id} AND propertyId = ${input.propertyId}`);
+}
+
+/** What the client may see: only records the team approved, and photos of approved visits. */
+export function clientView<T extends WorkspacePropertyDetail>(d: T): T {
+  const visits = d.visits.filter((v) => v.approvedAt);
+  const okVisit = new Set(visits.map((v) => v.id));
+  const strip = <R extends Review>(r: R): R => ({ ...r, pmNote: null, approvedBy: null });
+  return {
+    ...d,
+    items: d.items.filter((i) => i.approvedAt).map(strip),
+    visits: visits.map(strip),
+    punch: d.punch.filter((p) => p.approvedAt).map(strip),
+    photos: d.photos.filter((p) => p.visitId != null && okVisit.has(p.visitId)),
+    activity: d.activity.filter((a) => a.kind !== "item" && a.kind !== "visit"),
+  };
 }
 
 export async function listProperties(db: Db, accountId: number): Promise<WorkspaceProperty[]> {
@@ -415,9 +464,10 @@ export async function propertyDetail(db: Db, account: WorkspaceAccount, property
 }
 
 /** Ask a question across one property (or all of the account's properties). Answers only from the records. */
-export async function searchWorkspace(db: Db, account: WorkspaceAccount, question: string, propertyId?: number | null) {
+export async function searchWorkspace(db: Db, account: WorkspaceAccount, question: string, propertyId?: number | null, opts: { clientOnly?: boolean } = {}) {
   const props = (await listProperties(db, account.id)).filter((p) => !propertyId || p.id === propertyId);
-  const details = (await Promise.all(props.map((p) => propertyDetail(db, account, p.id)))).filter(Boolean) as WorkspacePropertyDetail[];
+  const details = ((await Promise.all(props.map((p) => propertyDetail(db, account, p.id)))).filter(Boolean) as WorkspacePropertyDetail[])
+    .map((d) => (opts.clientOnly ? clientView(d) : d));
   const words = question.toLowerCase().split(/[^a-z0-9#]+/).filter((w) => w.length >= 3);
   const score = (t: string) => words.reduce((n, w) => n + (t.toLowerCase().includes(w) ? 1 : 0), 0);
 
@@ -465,19 +515,21 @@ export async function projectRecords(db: Db, propertyId: number, messages: Works
     const signed = p.storageKey ? await storageGet(p.storageKey).catch(() => null) : null;
     return { id: p.id, visitId: p.visitId, itemId: p.itemId, caption: p.caption, createdAt: iso(p.createdAt), url: signed?.url ?? p.url ?? null };
   }));
-  const items = rows<{ id: number; number: number; title: string; description: string | null; ballInCourt: string | null; status: string; matchTerms: string | null; openedAt: Date; closedAt: Date | null }>(
-    await db.execute(sql`SELECT id, number, title, description, ballInCourt, status, matchTerms, openedAt, closedAt FROM clientPropertyItems WHERE propertyId = ${propertyId} ORDER BY (status = 'done'), number`),
+  const rev = (r: { approvedAt?: Date | null; approvedBy?: string | null; pmNote?: string | null }): Review =>
+    ({ approvedAt: r.approvedAt ? iso(r.approvedAt) : null, approvedBy: r.approvedBy ?? null, pmNote: r.pmNote ?? null });
+  const items = rows<{ id: number; number: number; title: string; description: string | null; ballInCourt: string | null; status: string; matchTerms: string | null; openedAt: Date; closedAt: Date | null; approvedAt: Date | null; approvedBy: string | null; pmNote: string | null }>(
+    await db.execute(sql`SELECT id, number, title, description, ballInCourt, status, matchTerms, openedAt, closedAt, approvedAt, approvedBy, pmNote FROM clientPropertyItems WHERE propertyId = ${propertyId} ORDER BY (status = 'done'), number`),
   ).map((i) => {
     const terms = splitList(i.matchTerms).map((t) => t.toLowerCase()).filter((t) => t.length >= 3);
     const messageIds = terms.length ? messages.filter((m) => terms.some((t) => `${m.subject ?? ""}\n${m.body}`.toLowerCase().includes(t))).map((m) => m.id) : [];
-    return { ...i, status: (["open", "waiting", "urgent", "done"].includes(i.status) ? i.status : "open") as ItemStatus, matchTerms: splitList(i.matchTerms), openedAt: iso(i.openedAt), closedAt: i.closedAt ? iso(i.closedAt) : null, messageIds };
+    return { ...i, ...rev(i), status: (["open", "waiting", "urgent", "done"].includes(i.status) ? i.status : "open") as ItemStatus, matchTerms: splitList(i.matchTerms), openedAt: iso(i.openedAt), closedAt: i.closedAt ? iso(i.closedAt) : null, messageIds };
   });
-  const visits = rows<{ id: number; visitDate: Date | string; title: string; notes: string | null; people: string | null }>(
-    await db.execute(sql`SELECT id, visitDate, title, notes, people FROM clientPropertyVisits WHERE propertyId = ${propertyId} ORDER BY visitDate DESC, id DESC`),
-  ).map((v) => ({ ...v, visitDate: iso(v.visitDate).slice(0, 10), photos: photos.filter((p) => p.visitId === v.id) }));
-  const punch = rows<{ id: number; title: string; location: string | null; status: string; notes: string | null; createdAt: Date; closedAt: Date | null }>(
-    await db.execute(sql`SELECT id, title, location, status, notes, createdAt, closedAt FROM clientPropertyPunch WHERE propertyId = ${propertyId} ORDER BY (status = 'done'), createdAt`),
-  ).map((p) => ({ ...p, status: (p.status === "done" ? "done" : "open") as "open" | "done", createdAt: iso(p.createdAt), closedAt: p.closedAt ? iso(p.closedAt) : null }));
+  const visits = rows<{ id: number; visitDate: Date | string; title: string; notes: string | null; people: string | null; approvedAt: Date | null; approvedBy: string | null; pmNote: string | null }>(
+    await db.execute(sql`SELECT id, visitDate, title, notes, people, approvedAt, approvedBy, pmNote FROM clientPropertyVisits WHERE propertyId = ${propertyId} ORDER BY visitDate DESC, id DESC`),
+  ).map((v) => ({ ...v, ...rev(v), visitDate: iso(v.visitDate).slice(0, 10), photos: photos.filter((p) => p.visitId === v.id) }));
+  const punch = rows<{ id: number; title: string; location: string | null; status: string; notes: string | null; createdAt: Date; closedAt: Date | null; approvedAt: Date | null; approvedBy: string | null; pmNote: string | null }>(
+    await db.execute(sql`SELECT id, title, location, status, notes, createdAt, closedAt, approvedAt, approvedBy, pmNote FROM clientPropertyPunch WHERE propertyId = ${propertyId} ORDER BY (status = 'done'), createdAt`),
+  ).map((p) => ({ ...p, ...rev(p), status: (p.status === "done" ? "done" : "open") as "open" | "done", createdAt: iso(p.createdAt), closedAt: p.closedAt ? iso(p.closedAt) : null }));
   return { items, visits, photos, punch };
 }
 
@@ -569,4 +621,31 @@ export async function estimatePdf(db: Db, account: WorkspaceAccount, propertyId:
   if (!row?.quickbooksId) return null;
   const base64 = await quickbooksProvider.estimatePdfBase64(String(row.quickbooksId));
   return { base64, fileName: `Estimate ${e.docNumber ?? e.id}.pdf` };
+}
+
+/**
+ * Email someone on the project from inside the hub (Ana, Dec 15 2026: "we should be
+ * able to email from here"). Sent by the CRM mailbox as the signed-in team member
+ * when their address is a verified "Send mail as" on it (else sales@), with the
+ * mailbox signature, logged on the contact. The subject carries the project's name
+ * so the email and the replies land under this project. Never from a Rosalia address.
+ */
+export async function sendProjectEmail(
+  db: Db,
+  account: WorkspaceAccount,
+  input: { propertyId: number; to: string; name?: string | null; subject: string; body: string; senderEmail: string | null },
+) {
+  const prop = (await listProperties(db, account.id)).find((p) => p.id === input.propertyId);
+  if (!prop) throw new Error("Project not found.");
+  const to = input.to.trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(to)) throw new Error("Enter a valid email address.");
+  if (/@rosaliagroup\.com$/i.test(String(input.senderEmail ?? ""))) throw new Error("Mechanical email can't go out from a Rosalia Group address.");
+  const matches = propertyMatcher(prop);
+  let subject = input.subject.replace(/[\r\n]+/g, " ").trim().slice(0, 200);
+  if (!matches(`${subject}\n${input.body}`)) subject = `${subject} - ${prop.name}`.slice(0, 250);
+  const { upsertExternalContact } = await import("./crmCommunications");
+  const { composeGmail } = await import("./gmailCompose");
+  const contact = await upsertExternalContact(db, { name: input.name || to, company: account.name, email: to, customerId: account.customerIds[0] ?? null, source: "crm" });
+  await composeGmail({ externalContactId: contact.id, subject, body: input.body.trim(), action: "send", senderEmail: input.senderEmail, withMailboxSignature: true });
+  return { subject };
 }

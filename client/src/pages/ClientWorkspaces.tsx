@@ -9,6 +9,7 @@ import { trpc } from "@/lib/trpc";
 import { useToast } from "@/hooks/use-toast";
 import { ProjectHub } from "@/components/clientWorkspace/ProjectHub";
 import { openPdfInNewTab } from "@/components/clientWorkspace/openPdf";
+import { useAuth } from "@/_core/hooks/useAuth";
 
 /**
  * Client project hubs, team side (Ana, Dec 2026). Set up each client's
@@ -48,7 +49,46 @@ const Select = (p: { value: string; onChange: (v: string) => void; options: [str
   </select>
 );
 
+// Only what the team approved reaches the client (same rule as the server's clientView).
+type Reviewable = { approvedAt: string | null };
+function clientSide<T extends { items: Reviewable[]; visits: (Reviewable & { id: number })[]; punch: Reviewable[]; photos: { visitId: number | null }[]; activity: { kind: string }[] }>(d: T): T {
+  const visits = d.visits.filter((v) => v.approvedAt);
+  const ok = new Set(visits.map((v) => v.id));
+  return { ...d, items: d.items.filter((i) => i.approvedAt), visits, punch: d.punch.filter((p) => p.approvedAt),
+    photos: d.photos.filter((p) => p.visitId != null && ok.has(p.visitId)), activity: d.activity.filter((a) => a.kind !== "item" && a.kind !== "visit") };
+}
+
+/** One record waiting for (or past) the project manager's review. */
+function ReviewRow({ label, approvedAt, approvedBy, pmNote, canReview, onReview }: {
+  label: ReactNode; approvedAt: string | null; approvedBy: string | null; pmNote: string | null; canReview: boolean;
+  onReview: (approve: boolean, note: string | null) => Promise<unknown>;
+}) {
+  const [note, setNote] = useState(pmNote ?? "");
+  useEffect(() => setNote(pmNote ?? ""), [pmNote]);
+  return (
+    <div className="space-y-1.5 border-b pb-2 last:border-0">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="min-w-0">{label}</div>
+        {approvedAt
+          ? <span className="text-xs text-emerald-700 dark:text-emerald-300">Client can see it · approved by {approvedBy ?? "team"}</span>
+          : <span className="text-xs text-amber-700 dark:text-amber-300">Waiting for review · client can't see it</span>}
+      </div>
+      <Textarea rows={2} placeholder="Project manager's note (team only)" value={note} disabled={!canReview} onChange={(e) => setNote(e.target.value)} />
+      {canReview ? (
+        <div className="flex flex-wrap gap-2">
+          {approvedAt
+            ? <Button size="sm" variant="outline" onClick={() => onReview(false, note || null)}>Hide from client</Button>
+            : <Button size="sm" onClick={() => onReview(true, note || null)}>Approve for client</Button>}
+          <Button size="sm" variant="ghost" onClick={() => onReview(!!approvedAt, note || null)}>Save note</Button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
 export default function ClientWorkspaces() {
+  useEffect(() => { document.title = "Client projects | Mechanical Enterprise"; }, []);
+  const { user } = useAuth();
   const utils = trpc.useUtils();
   const { toast } = useToast();
   const accounts = trpc.clientWorkspaces.list.useQuery();
@@ -81,7 +121,14 @@ export default function ClientWorkspaces() {
     search: trpc.clientWorkspaces.search.useMutation(),
     docUrl: trpc.clientWorkspaces.documentUrl.useMutation(),
     estPdf: trpc.clientWorkspaces.estimatePdf.useMutation(),
+    setPm: trpc.clientWorkspaces.setProjectManager.useMutation(),
+    review: trpc.clientWorkspaces.review.useMutation(),
+    sendEmail: trpc.clientWorkspaces.sendEmail.useMutation(),
   };
+  const team = trpc.teamAuth.list.useQuery(undefined, { staleTime: 300_000 });
+  const me = user as { id?: number; role?: string; teamRole?: string; name?: string | null; email?: string | null } | null;
+  const isAdmin = me?.role === "admin" || me?.teamRole === "admin";
+  const myMemberId = Number(me?.id) < 0 ? -Number(me?.id) : null; // team sessions: id = -(team member id)
   const preview = trpc.clientWorkspaces.property.useQuery({ accountId: acct?.id ?? 0, propertyId: prop?.id ?? 0 }, { enabled: !!acct && !!prop });
   const d = preview.data;
   const A = acct?.id ?? 0, P = prop?.id ?? 0;
@@ -99,6 +146,23 @@ export default function ClientWorkspaces() {
   const [photoVisit, setPhotoVisit] = useState(""); const [photoCaption, setPhotoCaption] = useState("");
   const [pu, setPu] = useState({ title: "", location: "", notes: "" });
   const [docTitle, setDocTitle] = useState(""); const [docCat, setDocCat] = useState("proposals");
+  const canReview = isAdmin || (!!acct && acct.projectManagerId != null && myMemberId === acct.projectManagerId);
+  const pmName = (team.data ?? []).find((u) => u.id === acct?.projectManagerId);
+  const review = (kind: "item" | "visit" | "punch", id: number) => (approve: boolean, note: string | null) =>
+    run(() => m.review.mutateAsync({ accountId: A, propertyId: P, kind, id, approve, note }), approve ? "Saved. The client can see it." : "Saved. Hidden from the client.");
+  const [em, setEm] = useState({ to: "", subject: "", body: "" });
+  const [site, setSite] = useState({ notes: "", busy: false });
+  const onSite = async (files: File[]) => {
+    if (!files.length && !site.notes.trim()) return;
+    setSite({ ...site, busy: true });
+    const ok1 = await run(async () => {
+      const visitId = (await m.saveVisit.mutateAsync({ accountId: A, propertyId: P, visitDate: today(), title: "Site visit", notes: site.notes || null, people: me?.name ?? null })).id;
+      for (const f of files) {
+        await m.uploadPhoto.mutateAsync({ accountId: A, propertyId: P, visitId, caption: null, fileName: f.name || "photo.jpg", mimeType: f.type || undefined, dataBase64: await readB64(f) });
+      }
+    }, `Saved${files.length ? ` with ${files.length} photo${files.length > 1 ? "s" : ""}` : ""}. The project manager reviews it before the client sees it.`);
+    setSite({ notes: ok1 ? "" : site.notes, busy: false });
+  };
 
   return (
     <DashboardLayout>
@@ -130,6 +194,15 @@ export default function ClientWorkspaces() {
                 }} />
                 {acct.clientVisible ? "Visible to client" : "Hidden from client (team only)"}
               </label>
+              <label className="flex items-center gap-2 text-sm">
+                Project manager
+                <select className="rounded-md border bg-background px-2 py-1.5 text-sm" disabled={!isAdmin} value={acct.projectManagerId ?? ""}
+                  onChange={(e) => run(() => m.setPm.mutateAsync({ accountId: A, userId: e.target.value ? Number(e.target.value) : null }), "Project manager saved")}>
+                  <option value="">None</option>
+                  {(team.data ?? []).filter((u) => u.role !== "sales").map((u) => <option key={u.id} value={u.id}>{u.name}{u.status === "invited" ? " (invite not accepted)" : ""}</option>)}
+                </select>
+              </label>
+              <span className="text-xs text-muted-foreground">Nothing reaches the client until {pmName?.name ?? "the project manager"} approves it below.</span>
             </div>
           </div>
         ) : null}
@@ -144,7 +217,41 @@ export default function ClientWorkspaces() {
         {acct && prop ? (
           <div className="grid gap-5 2xl:grid-cols-[440px_1fr]">
             <div className="space-y-3">
-              <Section title="Project details and access" defaultOpen>
+              <Section title="On site now: photos and notes (works on your phone)" defaultOpen>
+                <p className="text-xs text-muted-foreground">Logs today's visit at {prop.name} under your name. The project manager reviews it before the client sees it.</p>
+                <Textarea rows={3} placeholder="What you found / did" value={site.notes} onChange={(e) => setSite({ ...site, notes: e.target.value })} />
+                <div className="flex flex-wrap gap-2">
+                  <label className="inline-flex cursor-pointer items-center rounded-md bg-primary px-3 py-2 text-sm font-medium text-primary-foreground">
+                    {site.busy ? "Saving…" : "Take or add photos"}
+                    <input type="file" accept="image/*" capture="environment" multiple className="hidden" disabled={site.busy}
+                      onChange={async (e) => { const files = [...(e.target.files ?? [])]; e.target.value = ""; await onSite(files); }} />
+                  </label>
+                  <Button variant="outline" disabled={site.busy || !site.notes.trim()} onClick={() => onSite([])}>Save notes only</Button>
+                </div>
+              </Section>
+
+              <Section title={`Review for the client (${[...(d?.items ?? []), ...(d?.visits ?? []), ...(d?.punch ?? [])].filter((x) => !x.approvedAt).length} waiting)`} defaultOpen={canReview}>
+                {!canReview ? <p className="text-xs text-muted-foreground">Only {pmName?.name ?? "the project manager"} or an admin can approve. You can see what's waiting.</p> : null}
+                {(d?.items ?? []).map((x) => <ReviewRow key={`i${x.id}`} label={<span><b>Open item #{x.number}</b> {x.title}</span>} approvedAt={x.approvedAt} approvedBy={x.approvedBy} pmNote={x.pmNote} canReview={canReview} onReview={review("item", x.id)} />)}
+                {(d?.visits ?? []).map((x) => <ReviewRow key={`v${x.id}`} label={<span><b>Site visit</b> {x.visitDate} · {x.title} <span className="text-muted-foreground">({x.photos.length} photos)</span></span>} approvedAt={x.approvedAt} approvedBy={x.approvedBy} pmNote={x.pmNote} canReview={canReview} onReview={review("visit", x.id)} />)}
+                {(d?.punch ?? []).map((x) => <ReviewRow key={`p${x.id}`} label={<span><b>Punch</b> {x.title}</span>} approvedAt={x.approvedAt} approvedBy={x.approvedBy} pmNote={x.pmNote} canReview={canReview} onReview={review("punch", x.id)} />)}
+                {!(d?.items.length || d?.visits.length || d?.punch.length) ? <p className="text-muted-foreground">Nothing to review yet.</p> : null}
+              </Section>
+
+              <Section title="Email from this project">
+                <p className="text-xs text-muted-foreground">Goes out from {me?.email && /@mechanicalenterprise\.com$/i.test(me.email) ? `${me.email} if it's set up as a "Send mail as" address on sales@, otherwise from sales@` : "sales@"}, with the signature. It and the replies show under Correspondence.</p>
+                <Select value={em.to} onChange={(v2) => setEm({ ...em, to: v2 })} options={[["", "Pick someone…"], ...(d?.contacts ?? []).filter((x) => x.email).map((x) => [x.email!, `${x.name}${x.role ? ` (${x.role})` : ""} · ${x.email}`] as [string, string])]} />
+                <Input placeholder="Or type an email address" value={em.to} onChange={(e) => setEm({ ...em, to: e.target.value })} />
+                <Input placeholder="Subject" value={em.subject} onChange={(e) => setEm({ ...em, subject: e.target.value })} />
+                <Textarea rows={5} placeholder="Message (the signature is added for you)" value={em.body} onChange={(e) => setEm({ ...em, body: e.target.value })} />
+                <Button size="sm" disabled={m.sendEmail.isPending || !em.to.trim() || !em.subject.trim() || !em.body.trim()} onClick={() => {
+                  if (!window.confirm(`Send this email to ${em.to}?`)) return;
+                  const c2 = d?.contacts.find((x) => x.email?.toLowerCase() === em.to.trim().toLowerCase());
+                  run(async () => { await m.sendEmail.mutateAsync({ accountId: A, propertyId: P, to: em.to.trim(), name: c2?.name ?? null, subject: em.subject, body: em.body }); setEm({ to: "", subject: "", body: "" }); }, "Email sent");
+                }}>{m.sendEmail.isPending ? "Sending…" : "Send email"}</Button>
+              </Section>
+
+              <Section title="Project details and access">
                 <Label>Name</Label><Input value={p.name} onChange={(e) => setP({ ...p, name: e.target.value })} />
                 <Label>Address</Label><Input value={p.address} onChange={(e) => setP({ ...p, address: e.target.value })} />
                 <Label>Access</Label><Textarea rows={4} value={p.accessInstructions} onChange={(e) => setP({ ...p, accessInstructions: e.target.value })} />
@@ -267,13 +374,13 @@ export default function ClientWorkspaces() {
             </div>
 
             <div className="min-w-0">
-              <p className="mb-2 text-xs uppercase tracking-wide text-muted-foreground">What the client sees</p>
+              <p className="mb-2 text-xs uppercase tracking-wide text-muted-foreground">What the client sees (approved records only)</p>
               {d ? (
                 <ProjectHub
                   projects={acct.properties}
                   currentId={P}
                   onSelectProject={setPropId}
-                  data={d}
+                  data={clientSide(d)}
                   clientName={acct.name}
                   onSearch={(q) => m.search.mutateAsync({ accountId: A, q, propertyId: P })}
                   onOpenEstimate={async (e) => {
