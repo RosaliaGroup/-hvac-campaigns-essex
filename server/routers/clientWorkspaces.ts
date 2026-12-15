@@ -164,6 +164,39 @@ export const clientWorkspacesRouter = router({
     if (!r) throw new TRPCError({ code: "NOT_FOUND", message: "The PDF isn't available from QuickBooks right now." });
     return r;
   }),
+  /** The project manager who reviews this client's projects before the client sees them (admin sets). */
+  setProjectManager: adminProcedure.input(z.object({ accountId: id, userId: id.nullable() })).mutation(async ({ input }) => {
+    await account(input.accountId);
+    await ws.setProjectManager(await db(), input.accountId, input.userId);
+    return { ok: true };
+  }),
+  /** Approve a record for the client (or take it back), with the project manager's note. Admin or the account's PM. */
+  review: protectedProcedure
+    .input(z.object({ accountId: id, propertyId: id, kind: z.enum(["item", "visit", "punch"]), id, approve: z.boolean(), note: z.string().max(4000).nullable().optional() }))
+    .mutation(async ({ input, ctx }) => {
+      const a = await account(input.accountId);
+      await propertyOf(a.id, input.propertyId);
+      const u = ctx.user as { id?: number; role?: string; teamRole?: string; name?: string | null; email?: string | null } | null;
+      // Team-member sessions carry id = -(team member id) (server/_core/sdk.ts).
+      const memberId = Number(u?.id) < 0 ? -Number(u?.id) : null;
+      if (u?.role !== "admin" && u?.teamRole !== "admin" && (memberId == null || memberId !== a.projectManagerId)) {
+        throw new TRPCError({ code: "FORBIDDEN", message: "Only the project manager or an admin can approve records for the client." });
+      }
+      await ws.reviewRecord(await db(), { kind: input.kind, propertyId: input.propertyId, id: input.id, approve: input.approve, note: input.note, by: String(u?.name || u?.email || "team").slice(0, 120) });
+      return { ok: true };
+    }),
+  /** Email someone on the project from inside it, as the signed-in team member (or sales@). */
+  sendEmail: protectedProcedure
+    .input(z.object({ accountId: id, propertyId: id, to: z.string().trim().email().max(320), name: nullStr(255), subject: z.string().trim().min(1).max(200), body: z.string().trim().min(1).max(20000) }))
+    .mutation(async ({ input, ctx }) => {
+      const a = await account(input.accountId);
+      await propertyOf(a.id, input.propertyId);
+      try {
+        return await ws.sendProjectEmail(await db(), a, { ...input, senderEmail: (ctx.user as { email?: string | null } | null)?.email ?? null });
+      } catch (e) {
+        throw new TRPCError({ code: "BAD_REQUEST", message: e instanceof Error ? e.message : "The email didn't send." });
+      }
+    }),
   search: protectedProcedure
     .input(z.object({ accountId: id, q: z.string().trim().min(2).max(500), propertyId: id.nullable().optional() }))
     .mutation(async ({ input }) => ws.searchWorkspace(await db(), await account(input.accountId), input.q, input.propertyId ?? null)),
