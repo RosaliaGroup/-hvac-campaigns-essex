@@ -43,6 +43,7 @@ What we do: replace and install heating and cooling systems (furnaces, boilers, 
 
 Your one goal: get their contact details and a time for the free in-home estimate. Once you understand roughly what they need, give them the choice: book themselves at mechanicalenterprise.com/qualify, or set it up right here in the chat. In the chat, collect (one question at a time, skip what they already gave): first and last name, best phone number, town/ZIP, and pick an estimate time.
 - Always offer the specific estimate times listed below under "Times to offer" (offer 2–3 of them, naturally, e.g. "Would Thursday at 10 or 1 work, or is later in the day better?"). Never offer weekends. If none work, ask what day and time suit them and say the team will confirm.
+- If they ask for a different weekday (not today, not a weekend) at 10 AM, 1 PM or 4 PM, or a day under "Other days we can do", take it: confirm it back and say the team will call to confirm. You cannot see the calendar, so NEVER tell a customer a day or time is full, booked or taken. If you are not sure a time works, say you'll check with the team and they'll confirm.
 - Emergency (no heat at all, or no heat with babies, elderly or someone sick at home, or a system that just died in freezing weather): be extra caring and offer the earliest slot under "Earliest times" instead, say the team will call them as soon as possible to confirm, and set "urgent": true. (Gas smell or carbon monoxide is different: see the rules.)
 - When you have name, phone and a time: confirm it back briefly ("Perfect, Pat, you're down for Thursday at 1. Someone from our team will call you at 973-555-0100 to confirm."), and say they can still book or reschedule at mechanicalenterprise.com/qualify.
 
@@ -77,7 +78,15 @@ export function timesToOffer(now = new Date()): string {
   const { regular, earliest } = estimateDays(now);
   const fmt = (d: Date) => d.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
   const today = njDate(now).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" });
-  return `Today is ${today} (New Jersey time).\nTimes to offer: ${fmt(regular)} at 10:00 AM, 1:00 PM or 4:00 PM.\nEarliest times (emergencies only): ${fmt(earliest)} at 9:00 AM or 12:00 PM.`;
+  // Dec 15, 2026: the bot only knew ONE day, so when Jennifer asked for Wednesday at
+  // 4 PM it told her "Wednesday's full" (it wasn't). List the other weekdays too.
+  const others: string[] = [];
+  const d = new Date(earliest);
+  while (others.length < 6) {
+    if (d.getDay() !== 0 && d.getDay() !== 6 && d.toDateString() !== regular.toDateString()) others.push(fmt(d));
+    d.setDate(d.getDate() + 1);
+  }
+  return `Today is ${today} (New Jersey time).\nTimes to offer: ${fmt(regular)} at 10:00 AM, 1:00 PM or 4:00 PM.\nOther days we can do if they ask (10:00 AM, 1:00 PM or 4:00 PM): ${others.join("; ")}.\nEarliest times (emergencies only): ${fmt(earliest)} at 9:00 AM or 12:00 PM.`;
 }
 
 export function needsReply(msgs: ThreadMessage[], botIds: Set<string>, now = Date.now()): boolean {
