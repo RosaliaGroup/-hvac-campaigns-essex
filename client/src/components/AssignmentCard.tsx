@@ -20,6 +20,8 @@ const RESULT_LABEL: Record<string, string> = {
   not_interested: "Not interested",
   dnc: "Do not call",
   bad_number: "Wrong / bad number",
+  out_of_area: "Outside service area (20 mi)",
+  owner_followup: "Has an open estimate · Ana follows up",
 };
 
 export function AssignmentCard({ type, id, label, phone }: { type: "customer" | "lead"; id: number; label?: string | null; phone?: string | null }) {

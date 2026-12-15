@@ -140,6 +140,23 @@ export function registerTeamHubAnswerRoute(app: Express) {
     }
   });
 
+  // "Ask Jhon" (Dec 11): visit requests from callers. Recipients are fixed here, never taken
+  // from the request: residential installs → Jhon, service/repair calls → Ana (sales@).
+  app.post("/api/team-hub/visit-email", async (req: Request, res: Response) => {
+    if (!secretOk(req)) return res.status(401).json({ error: "unauthorized" });
+    const to = ({ jhon: "jhon@mechanicalenterprise.com", ana: "sales@mechanicalenterprise.com" } as Record<string, string>)[String(req.body?.to ?? "")];
+    const subject = String(req.body?.subject ?? "").replace(/[\r\n]+/g, " ").trim().slice(0, 150);
+    const html = String(req.body?.html ?? "").slice(0, 60_000);
+    if (!to || !subject || !html) return res.status(400).json({ error: "to, subject and html required" });
+    try {
+      const sent = await sendEmail({ to, subject, html });
+      return sent ? res.json({ ok: true }) : res.status(502).json({ error: "send failed" });
+    } catch (e) {
+      console.warn("[teamHub] visit-email failed", e);
+      return res.status(502).json({ error: "send failed" });
+    }
+  });
+
   app.post("/api/team-hub/answer", async (req: Request, res: Response) => {
     if (!secretOk(req)) return res.status(401).json({ error: "unauthorized" });
     const question = String(req.body?.question ?? "").trim().slice(0, 2000);

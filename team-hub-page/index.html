@@ -1,0 +1,1602 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="claude:viewport-fit-sides" content="cover">
+<title>Daily Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;800&family=Inter:wght@400;500;600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+/* Layout: a shift board. Sticky status bar on top (clock state + actions), then day tabs, task rows,
+   reports and a tutorial library. Manager mode swaps the body for a live board of the whole team. */
+:root{
+  --bg:#f2f4f6; --surface:#fff; --ink:#15202b; --muted:#5b6876; --line:#d8dee5;
+  --accent:#c2541c; --accent-soft:#f6e4d9; --steel:#1f5f8b; --steel-soft:#e1ecf5;
+  --ok:#2e7d4f; --ok-soft:#e2f2e8; --warn:#a86b00; --warn-soft:#fbf0d9; --bad:#b3261e; --bad-soft:#fbe5e3;
+  --display:"Archivo","Helvetica Neue",Arial,sans-serif; --body:"Inter",system-ui,-apple-system,"Segoe UI",sans-serif; --mono:"IBM Plex Mono",ui-monospace,Menlo,monospace;
+  color-scheme:light;
+}
+@media (prefers-color-scheme: dark){:root{
+  --bg:#0f151b; --surface:#172029; --ink:#e6ecf2; --muted:#9aa7b4; --line:#2a3642;
+  --accent:#ec7a3e; --accent-soft:#3a2418; --steel:#6fb0dd; --steel-soft:#15283a;
+  --ok:#5cc28a; --ok-soft:#173226; --warn:#e3b04b; --warn-soft:#352a12; --bad:#f08079; --bad-soft:#3b1d1b; color-scheme:dark}}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.6 var(--body);padding-bottom:env(safe-area-inset-bottom,0px)}
+.gut{padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1180px;margin:0 auto}
+h1,h2,h3{font-family:var(--display);margin:0;text-wrap:balance}
+h2{font-size:20px;font-weight:800}
+h3{font-size:16px;font-weight:600}
+a{color:var(--steel)}
+button,input,textarea,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--steel);outline-offset:2px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}
+.muted{color:var(--muted)}
+.small{font-size:13px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--surface)}
+/* status bar */
+.bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--surface);border-bottom:1px solid var(--line)}
+.bar .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding-block:12px}
+.brand{display:flex;flex-direction:column;min-width:0;flex:1 1 200px}
+.brand small{font:500 11px var(--mono);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.brand b{font:800 18px var(--display)}
+.pill{display:inline-flex;align-items:center;gap:6px;font:600 13px var(--body);padding:5px 10px;border-radius:999px;background:var(--line);white-space:nowrap}
+.pill i{width:8px;height:8px;border-radius:50%;background:var(--muted)}
+.pill.on{background:var(--ok-soft);color:var(--ok)} .pill.on i{background:var(--ok)}
+.pill.brk{background:var(--warn-soft);color:var(--warn)} .pill.brk i{background:var(--warn)}
+.actions{display:flex;gap:8px;flex-wrap:wrap}
+.btn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:8px 14px;font-weight:600}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.sm{padding:5px 10px;font-size:13px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+main{padding-block:20px 60px;display:grid;gap:22px;grid-template-columns:minmax(0,1fr)}
+main>*{min-width:0}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:18px}
+.lede{margin:6px 0 0;color:var(--muted);max-width:65ch}
+/* progress */
+.prog{display:flex;gap:18px;flex-wrap:wrap;margin-top:12px}
+.prog div{display:grid;gap:4px;min-width:140px;flex:1}
+.track{height:8px;background:var(--line);border-radius:4px;overflow:hidden}
+.track i{display:block;height:100%;background:var(--accent);width:0}
+/* tabs */
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px}
+.tab{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:7px 12px;white-space:nowrap;font-weight:600;font-size:14px}
+.tab[aria-selected="true"]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.tab .cnt{font:500 12px var(--mono);opacity:.75;margin-left:6px}
+/* tasks */
+.tasks{display:grid;gap:10px;margin-top:14px}
+.task{border:1px solid var(--line);border-left:4px solid var(--line);border-radius:10px;padding:16px 18px;background:var(--surface);display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px 24px;align-items:start}
+.task .main,.task .side{display:grid;gap:10px;min-width:0}
+.task .side textarea{min-height:120px;font-size:15px}
+.task .side .lbl{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}
+@media (max-width:760px){.task{grid-template-columns:minmax(0,1fr)}}
+.task[data-s="doing"]{border-left-color:var(--steel)}
+.task[data-s="done"]{border-left-color:var(--ok)}
+.task[data-s="blocked"]{border-left-color:var(--bad)}
+.task .top{display:flex;gap:10px;align-items:flex-start;justify-content:space-between;flex-wrap:wrap}
+.task .t{font-weight:700;font-size:17px;min-width:0;flex:1 1 200px}
+.task[data-s="done"] .t{color:var(--muted)}
+.task .d{margin:0;color:var(--ink);font-size:15.5px;line-height:1.6;max-width:62ch}
+.st{font:500 12px var(--mono);padding:2px 8px;border-radius:6px;background:var(--line);text-transform:uppercase;letter-spacing:.04em}
+.st.doing{background:var(--steel-soft);color:var(--steel)} .st.done{background:var(--ok-soft);color:var(--ok)} .st.blocked{background:var(--bad-soft);color:var(--bad)}
+.task .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+textarea,input[type=text],input[type=number],select{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:8px 10px}
+textarea{min-height:64px;resize:vertical}
+form[data-report] textarea{min-height:110px}
+.linkish{background:none;border:0;padding:0;color:var(--steel);font-weight:600;text-decoration:underline;font-size:14px}
+/* forms */
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px}
+label{display:grid;gap:4px;font-size:13px;font-weight:600;color:var(--muted)}
+label span{color:var(--ink)}
+.formfoot{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:12px}
+.report{border-top:1px solid var(--line);padding-top:12px;margin-top:12px;display:grid;gap:6px}
+.fb{background:var(--accent-soft);border-left:4px solid var(--accent);padding:10px 12px;border-radius:0 8px 8px 0}
+.kv{display:grid;grid-template-columns:minmax(120px,max-content) 1fr;gap:2px 12px;font-size:14px}
+.kv dt{color:var(--muted)} .kv dd{margin:0;white-space:pre-wrap;min-width:0;overflow-wrap:anywhere}
+/* tutorials */
+.tuts{display:grid;gap:8px;margin-top:12px}
+details.tut{border:1px solid var(--line);border-radius:10px;background:var(--surface)}
+details.tut summary{padding:12px 14px;font-weight:600;cursor:pointer}
+details.tut .body{padding:0 16px 14px;max-width:70ch}
+details.tut ol,details.tut ul{padding-left:20px;margin:6px 0}
+details.tut li{margin:4px 0}
+.vid{margin:4px 0 14px;max-width:100%}
+.vid video{width:100%;max-width:760px;aspect-ratio:16/9;background:#111827;border-radius:10px;display:block}
+.vid .vlabel{font-size:12px;font-weight:600;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);margin-bottom:6px}
+details.tut .body{max-width:780px}
+
+/* scorecard */
+.sc-head{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:14px}
+.sc-intro{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center}
+.sc-intro p{flex:1 1 320px;margin:0!important}
+.period{border:1px solid var(--line);border-radius:10px;padding:10px 14px;background:var(--bg)}
+.period small{display:block;color:var(--muted);font-size:12px}
+.period b{font-size:16px}
+.sc-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px}
+.sc{border:1px solid var(--line);border-radius:14px;padding:16px;background:var(--surface);box-shadow:0 4px 14px rgba(15,23,42,.06);display:flex;flex-direction:column;gap:4px;min-height:170px}
+.sc .src{font:600 10.5px var(--mono);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.sc .big{font:700 28px/1.1 var(--body);margin-top:4px}
+.sc .lbl{font-weight:600;font-size:14.5px}
+.sc .crit{font-size:12.5px;color:var(--muted)}
+.sc .stat{margin-top:auto;padding-top:10px;font-size:13px;font-weight:600;display:flex;gap:6px;align-items:center}
+.sc .stat i{width:16px;height:16px;border-radius:50%;display:inline-grid;place-items:center;font-style:normal;font-size:11px;color:#fff}
+.sc .stat.ok i{background:var(--ok)} .sc .stat.warn i{background:var(--warn)} .sc .stat.wait i{background:var(--line);color:var(--muted)}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:14px;font-size:13.5px}
+.flow span{border:1px solid var(--line);border-radius:999px;padding:5px 12px;background:var(--bg)}
+.flow b{color:var(--muted)}
+.review{margin-top:14px;border-left:4px solid var(--steel);background:var(--steel-soft);border-radius:0 10px 10px 0;padding:12px 14px;font-size:14.5px}
+.idea{border-top:1px solid var(--line);padding-top:10px;margin-top:10px;display:grid;gap:4px}
+
+/* goals + contacts */
+.goals{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:12px;margin-top:12px}
+.goal{border:1px solid var(--line);border-radius:12px;padding:14px;background:var(--surface);display:grid;gap:6px}
+.goal .gl{font-weight:600;font-size:14px}
+.goal .gv{font:700 22px/1.1 var(--body)}
+.goal .gv small{font:500 13px var(--body);color:var(--muted)}
+.goal .ok{color:var(--ok);font-size:13px;font-weight:600}
+.ctabs{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0;align-items:center}
+.ctabs .tab{font-size:17px;padding:11px 22px;border-radius:10px}
+.ctabs input{font-size:16px;padding:11px 14px}
+.split{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+.split>*{min-width:0;display:grid;gap:16px}
+.split .goals{grid-template-columns:minmax(0,1fr)!important}
+.rsplit{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:16px;align-items:start}
+.rsplit>*{min-width:0;display:grid;gap:16px}
+@media (max-width:980px){.split,.rsplit{grid-template-columns:minmax(0,1fr)}}
+.mtabs{display:flex;gap:6px;overflow-x:auto;margin:0 0 16px;padding:4px;background:var(--surface);border:1px solid var(--line);border-radius:12px;position:sticky;top:0;z-index:5}
+.mtab{border:0;background:transparent;border-radius:8px;padding:10px 16px;white-space:nowrap;font-weight:600;font-size:15px;color:var(--muted);cursor:pointer}
+.mtab[aria-selected="true"]{background:var(--ink);color:var(--bg)}
+.mtab .cnt{font:500 12px var(--mono);opacity:.75;margin-left:6px}
+.chat{display:flex;flex-direction:column;gap:8px;max-height:60vh;overflow-y:auto;padding:4px 2px;margin-bottom:10px}
+.msg{max-width:78%;padding:8px 12px;border-radius:14px;white-space:pre-wrap;word-break:break-word;font-size:14px;line-height:1.4}
+.msg.me{align-self:flex-end;background:var(--accent);color:#fff;border-bottom-right-radius:4px}
+.msg.them{align-self:flex-start;background:var(--steel-soft);border:1px solid var(--line);border-bottom-left-radius:4px}
+.msg small{display:block;opacity:.7;font-size:11px;margin-top:3px}
+.chatform{display:flex;gap:8px;align-items:flex-end}.chatform textarea{flex:1;min-height:44px}
+.chatpeople{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+a.crmbtn{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:10px 16px;border-radius:8px;background:var(--steel);color:#fff;font-weight:700;font-size:15px;text-decoration:none}
+a.crmbtn:hover{filter:brightness(1.1)}
+.crow{border-top:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:10px 20px;align-items:start}
+@media (max-width:760px){.crow{grid-template-columns:minmax(0,1fr)}}
+.crow .cn{font-weight:600}
+.crow .meta{font-size:13px;color:var(--muted);overflow-wrap:anywhere}
+.crow .todo{font-size:14px;margin-top:4px}
+.crow .act{display:grid;gap:6px}
+.crow .act .row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+/* Ask Jhon: visit requests on a contact (Dec 11) */
+.vr{margin-top:10px;border:1px solid var(--line);border-left:4px solid var(--steel);border-radius:8px;padding:10px 12px;display:grid;gap:8px;background:var(--surface)}
+.vr.ok{border-left-color:#1f8a4c}.vr.wait{border-left-color:#b7791f}
+.vr .vh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;font-weight:600}
+.vr .vs{font-size:13px;font-weight:600;border-radius:999px;padding:2px 10px;background:var(--steel-soft);color:var(--steel);white-space:nowrap}
+.vr.ok .vs{background:#e3f4ea;color:#1f6b3e}.vr.wait .vs{background:#fbf0dc;color:#8a5a12}
+.vr .vm{font-size:14px;border:1px solid var(--line);border-radius:8px;padding:6px 10px}
+.vr .vm small{display:block;color:var(--muted);font-size:12px}
+.vr .vm.them{border-color:var(--steel)}
+.vr .vt{font-size:13px;color:var(--muted)}
+.vr .g2{display:grid;grid-template-columns:repeat(auto-fit,minmax(11em,1fr));gap:8px}
+.vr .g3{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:6px}
+.vr label{font-size:13px;font-weight:600;display:grid;gap:3px}
+.vr input[type=date]{width:100%;border:1px solid var(--line);background:var(--bg);border-radius:8px;padding:7px 8px;color:inherit;font:inherit}
+.vr .err{color:#b42318;font-size:13px}
+.seg{font:500 11px var(--mono);text-transform:uppercase;letter-spacing:.04em;background:var(--steel-soft);color:var(--steel);padding:2px 7px;border-radius:6px;margin-left:6px}
+.res-done{color:var(--ok);font-weight:600;font-size:13px}
+.callout{background:var(--steel-soft);padding:10px 12px;border-radius:8px;font-size:14px}
+pre.tpl{white-space:pre-wrap;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:10px;font:13px/1.5 var(--mono)}
+/* manager */
+.people{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:12px}
+.person{display:grid;gap:8px}
+.person .now{font-size:14px}
+.feed{display:grid;gap:6px;max-height:420px;overflow:auto;font-size:14px}
+.feed div{display:grid;grid-template-columns:70px 80px 1fr;gap:8px;border-bottom:1px solid var(--line);padding-bottom:6px}
+.feed div>*{min-width:0;overflow-wrap:anywhere}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:8px;font-weight:600;z-index:20}
+.err{background:var(--bad-soft);color:var(--bad);padding:12px;border-radius:8px}
+@media (max-width:560px){.feed div{grid-template-columns:60px 1fr}.feed div>:nth-child(2){display:none}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+
+body.contractor .noc{display:none!important} body:not(.contractor) .onlyc{display:none!important}
+</style>
+</head>
+<body>
+<div class="bar gut"><div class="wrap">
+  <div class="brand"><small id="org">Daily Hub</small><b id="who">Loading…</b></div>
+  <span class="pill" id="pill"><i></i><span id="pilltxt">Not clocked in</span></span>
+  <div class="actions" id="clock"></div>
+</div></div>
+<div class="gut"><div class="wrap"><main id="app"><div class="card muted">Loading your hub…</div></main></div></div>
+<div class="toast" id="toast" hidden></div>
+
+<template id="tutorials">
+<section class="card" id="tutsec">
+  <h2>Tutorials</h2>
+  <p class="lede">Step-by-step guides for every task. Each task has a "How to" link that opens the right one.</p>
+  <div class="tuts">
+  <details class="tut" id="t-hub" data-for="setter marketing"><summary>How this hub works</summary><div class="body">
+    <ol>
+      <li class="noc"><b>Clock in</b> when you start work and <b>Clock out</b> when you finish. Use <b>Break</b> and <b>Back</b> for breaks. The team sees your status live.</li><li class="onlyc">You set your own hours. Call homeowners between 9 AM and 8 PM their time, and businesses between 9 AM and 5 PM, Monday to Friday.</li>
+      <li>The hub has six tabs: <b>Daily</b>, <b>My contacts</b>, <b>Scorecard</b>, <b>Reports</b>, <b>Training</b> and <b>Feedback</b>.</li>
+      <li><b>Daily</b> shows only today's tasks. When you begin a task, press <b>Start</b>. When it's finished, press <b>Done</b>. Stuck? Press <b>Blocked</b> and write why in the note. The team sees it right away. <b>Can't work for more than 15 minutes</b> (no login, no contacts, nothing loads)? Press Blocked and write to the team in Messages right away. Never mark a task Done unless the work was done. Then move to the next task.</li>
+      <li>Use the note box on the right of each task for counts, links and answers the task asks for. Press <b>Save note</b>.</li>
+      <li><b>My contacts</b> lists the people assigned to you, top to bottom: new leads first, then people who contacted us before, then prospects. Each one shows <b>what to do</b>, <b>what to say</b> and the <b>goal</b>. Press <b>Open in CRM</b> to open the contact. Contacts come in batches of 50; the next batch opens by itself when you have fewer than 10 left to work.</li>
+      <li>After every call, pick the <b>Result</b>, write a short note and press <b>Save</b>. The contact moves from <b>To do</b> to <b>Worked</b>.</li>
+      <li><b>Scorecard</b> shows how you're doing: system numbers, the team's input and your feedback make your review at day 30, 60 and 90. Your training progress and this week's goals are on the right.</li>
+      <li class="noc">Before you clock out, fill in the <b>End-of-day report</b> (on the Daily tab or under <b>Reports</b>). On Friday, also fill in the <b>End-of-week report</b>. Team feedback appears under each report in <b>Reports</b>. Read it at the start of the next day.</li><li class="onlyc">Log every call with its result and a note, and keep your tasks up to date: your daily summary is built automatically from them. Every Friday, send your <b>weekly report</b> (under <b>Reports</b>).</li>
+      <li><b>Training</b> has every tutorial with its video, and the HVAC knowledge check. <b>Feedback</b> is where you tell us what slows you down or what would help.</li>
+    </ol>
+    <p class="callout">Keep this link private. It is your personal key to the hub. If you lose it, ask the team for a new one.</p>
+  </div></details>
+<details class="tut" id="t-r-hub" data-for="rosalia"><summary>How this hub works</summary><div class="body">
+    <ol>
+      <li><b>Clock in</b> when you start work and <b>Clock out</b> when you finish. Use <b>Break</b> and <b>Back</b> for breaks (breaks don't count as work time). The team sees your status live.</li>
+      <li><b>Daily</b> shows only today's tasks. When you begin a task, press <b>Start</b>; when it's finished, press <b>Done</b>. Stuck? Press <b>Blocked</b> and write why in the note. <b>Can't work for more than 15 minutes</b> (no login, no contacts, nothing loads)? Press Blocked and write to the team in Messages right away. Never mark a task Done unless the work was done.</li>
+      <li>Use the note box next to each task for counts, links and answers the task asks for, then press <b>Save note</b>.</li>
+      <li><b>My contacts</b> is your contact list for Rosalia Group and Abrevo: international partners, NJ agents, property managers and local businesses. Each one shows what to do, what to say and the goal. Work from the top. After each contact, pick the <b>Result</b>, write a short note and press <b>Save</b>. Contacts come in batches of 50; the next batch opens by itself.</li>
+      <li><b>Messages</b>: write here if you have a question or a problem. You get an answer in a minute or two; anything else goes to Ana.</li>
+      <li><b>Scorecard</b> shows how you're doing; it makes your review at day 30, 60 and 90.</li>
+      <li>Before you clock out, fill in the <b>End-of-day report</b>. On Friday, also the <b>End-of-week report</b>. Feedback appears under each report in <b>Reports</b>.</li>
+      <li><b>Training</b> has every tutorial with its video. <b>Feedback</b> is where you tell us what slows you down or what would help.</li>
+    </ol>
+    <p class="callout">Keep your link private. It is your personal key to the hub. If you lose it, ask the team for a new one.</p>
+  </div></details>
+<details class="tut" id="t-tracker" data-for="all"><summary>The work tracker (install on day 1)</summary><div class="body">
+    <p>The work tracker is a small browser extension. While you're clocked in, it records which website you're on (name only, like linkedin.com) each minute you're active at the computer. It never records full links, page content, screenshots or keystrokes, and nothing is recorded while you're clocked out. It shows the time you work on other sites (Google, LinkedIn, Facebook), so all your work counts.</p>
+    <ol>
+      <li><b>Download</b>: paste <b>https://me-team-hub-4q8z2w.netlify.app/work-tracker.zip</b> in Chrome's address bar. If Chrome warns about the download, click the download icon (top right) and choose <b>Keep</b>.</li>
+      <li>Right-click the file and choose <b>Extract All</b>.</li>
+      <li>Type <b>chrome://extensions</b> in the address bar (Edge: edge://extensions) and turn on <b>Developer mode</b> (top right).</li>
+      <li>Click <b>Load unpacked</b> and choose the unzipped <b>work-tracker</b> folder.</li>
+      <li>Click the puzzle icon next to the address bar and pin <b>Daily Hub Work Tracker</b>.</li>
+      <li>Click the tracker icon in the toolbar (not the file), paste your personal code from your Messages tab, and press <b>Connect</b>.</li>
+    </ol>
+    <p class="callout">Green <b>ON</b> = tracking while you're clocked in. <b>OFF</b> = clocked out. "Checking…" or "Not installed yet" means the file was opened directly: install it with Load unpacked and open it from the toolbar icon. Use this browser for all your work.</p>
+  </div></details>
+
+  <details class="tut" id="t-r-who" data-for="rosalia"><summary>Who we are: Rosalia Group and Abrevo</summary><div class="body">
+    <p>You work for two sister companies, both founded by Ana Haynes, a woman-run, family business (SBE and MWBE certified).</p>
+    <ol>
+      <li><b>Rosalia Group</b> (rosaliagroup.com): real estate services in New Jersey and New York. Apartment rentals (Iron 65, The Ballantine, 10 Prospect, The Distrikt, Iron Pointe in Newark), buying and selling, property management (200+ units, 98% occupancy), tenant placement, asset management, acquisitions, commercial real estate and relocation.</li>
+      <li><b>Rosalia Group International</b> (rosaliagroup.com/partners): we market properties abroad (Caribbean, Latin America, Europe) to buyers in the US, including the Dominican, Colombian, Mexican and Brazilian communities of New Jersey and New York. We are a marketing company for these partners, not their broker.</li>
+      <li><b>Abrevo</b> (abrevo.co): AI assistants backed by a real human operator that answer calls, reply to emails, follow up with every lead, book appointments and post on social media for small businesses. Built first inside our own businesses: a real estate brokerage, an HVAC company and a service business.</li>
+      <li>The number and email you give contacts: main line (862) 437-9019 and inquiries@rosaliagroup.com (the inbox you work from). Never give out anyone's personal cell.</li>
+    </ol>
+    <p class="callout">Your job: start conversations, find the decision-maker, explain the offer simply, and close the yes. Once they say yes, the team follows up to finish the setup.</p>
+  </div></details>
+<details class="tut" id="t-r-partners" data-for="rosalia"><summary>International agents and developers: the partner program</summary><div class="body">
+    <p>Who: real-estate agencies, developers (new construction) and vacation-rental managers abroad. Write to Spanish-speaking partners in Spanish, and to everyone else (including Brazil) in English.</p>
+    <ol>
+      <li><b>Free, always:</b> a partner profile (logo, bio, languages, licence) and <b>unlimited listings</b> on rosaliagroup.com, with no listing fees. Their properties are promoted to buyers and travelers in NJ, NY and the US.</li>
+      <li><b>How it works:</b> they fill in the form at rosaliagroup.com/partners (2 minutes). Our team builds the profile. We send them interested buyers; they close the deal locally.</li>
+      <li><b>Optional paid services:</b> a 24/7 AI assistant that answers calls and chats in Spanish, Portuguese and English and books showings; automatic follow-up by SMS, WhatsApp and email; marketing to US buyers (featured placement, diaspora ad campaigns, social content, project launch webinars); and a referral program.</li>
+      <li><b>What to say:</b> "Hi, this is Jassenia from Rosalia Group International in New Jersey. We wrote to you about listing your properties for free on our site, in front of buyers in the US. Did you see it? It takes two minutes."</li>
+      <li><b>Goal:</b> the partner form submitted. The form also asks about the optional services and their referral fee.</li>
+      <li>Most partners have email only. Reply by email or WhatsApp, in Spanish or English, and log what you sent.</li>
+    </ol>
+    <p class="callout">Never quote prices for the paid services. Say the team sends a proposal. Never promise sales or a number of buyers.</p>
+  </div></details>
+<details class="tut" id="t-r-agents" data-for="rosalia"><summary>NJ agents: listing marketing with Abrevo</summary><div class="body">
+    <p>Who: listing agents in New Jersey (Montclair, Hoboken, Jersey City, Maplewood, Newark, Elizabeth).</p>
+    <ol>
+      <li><b>The offer (Abrevo for Real Estate):</b> every listing gets a branded landing page, a chatbot that answers buyer questions 24/7, showings booked straight to the agent's calendar with automatic reminders, a "Just Listed" email and social posts.</li>
+      <li><b>Plans (from abrevo.co/realtors):</b> Single listing $299 for 30 days; 5-listing pack $1,299 for 60 days; Agency $2,499 a month for every listing. Add-ons: Google Ads $299, social media $199 a month, open house promo $149.</li>
+      <li><b>What to say:</b> "Hi [name], this is Jassenia with Abrevo. I saw your listing at [address]. We build a page for each listing that answers buyers day and night and books showings to your calendar. Could I send you an example?"</li>
+      <li><b>Goal:</b> they agree to see an example or a 15-minute call with the team.</li>
+    </ol>
+  </div></details>
+<details class="tut" id="t-r-showings" data-for="rosalia"><summary>Showings: listing agents, buyers and commercial clients</summary><div class="body">
+    <p>Four kinds of calls: commercial listing agents, residential listing agents (homes for sale), buyers of homes for sale, and commercial clients. <b>Never call residential renters.</b> Cards are in My contacts, marked showing, buyer or commercial client. Priority cards first.</p>
+    <p><b>Open:</b> "Hi, this is Jazmin with Rosalia Group." Agents: "We have a client interested in [address]. Can I ask a few quick questions and set up a showing?" Clients and buyers: "You contacted us about [property]. I'd like to make sure we find you the right fit."</p>
+    <ol>
+      <li><b>Commercial listing agent:</b> still available and from when; size, can it be split; allowed use and zoning for our client's business; rent or price, NNN/CAM, lease term, free rent, build-out; commission to the cooperating broker and who pays it; showings (lockbox or appointment, who opens, times); parking, signage, outdoor space; agent's direct email and cell.</li>
+      <li><b>Residential listing agent:</b> still active, any offers or deadline; access (showing service, lockbox, appointment, occupied or vacant, notice needed); commission to the buyer's agent; HOA, taxes, condition, what's included, days on market, open houses; seller needs proof of funds or pre-approval?</li>
+      <li><b>Buyer:</b> when do they want to buy; cash or financing; pre-approved, which lender, how much; budget, areas, must-haves; need to sell first; working with another agent; best showing times.</li>
+      <li><b>Commercial client:</b> type of business and use; size; budget (rent or price); when needed; lease or buy, term, areas; ready to move (financials, lender or cash, guarantor); who decides and when they can tour.</li>
+    </ol>
+    <p><b>Log:</b> answers on the card, word for word. Agent confirmed → write CONFIRMED + the time and message Ana now. Voicemail → name, Rosalia Group, reason, (201) 426-9354 twice. Up to 3 tries about every 3 hours, then mark "no answer".</p>
+    <p class="callout">You ask questions and schedule. No negotiating, advice or promises. Price, terms, zoning advice or applications: "Ana will follow up with you on that." Only listing agents and people who contacted us. No cold calls.</p>
+  </div></details>
+<details class="tut" id="t-r-pm" data-for="rosalia"><summary>Property managers, owners and developers</summary><div class="body">
+    <ol>
+      <li><b>Rosalia Group can help with:</b> leasing and marketing their units, tenant placement (sourcing and screening), full property management, asset management, consulting for developers, and commercial real estate.</li>
+      <li><b>Abrevo can help with:</b> answering every tenant and prospect call, replying to emails, booking tours and following up with every inquiry.</li>
+      <li><b>What to say:</b> "Hi, this is Jassenia with Rosalia Group in Newark. We lease and market apartment buildings in Essex and Hudson County. Who handles leasing and marketing for your buildings?"</li>
+      <li>Ask: how many units, any vacancies now, how they find tenants today, and what slows them down.</li>
+      <li><b>Goal:</b> their yes to a proposal call with our team, booked on a day and time while you are still on the phone.</li>
+    </ol>
+  </div></details>
+<details class="tut" id="t-r-abrevo" data-for="rosalia"><summary>Local businesses: offering Abrevo</summary><div class="body">
+    <p>Who: contractors and local service businesses (plumbers, electricians, roofers, cleaners, movers, landscapers and more).</p>
+    <ol>
+      <li><b>The problem we solve:</b> missed calls, slow email replies, leads that go cold, appointments nobody confirmed.</li>
+      <li><b>Six assistants:</b> calls, email, support, social, sales follow-up and marketing, with a dedicated human operator who reviews the work.</li>
+      <li><b>Plans:</b> Starter $299 a month, Growth $699, Empire $2,499. Add-ons include reviews and Google profile ($149), social media ($199 a month), website and booking page ($499).</li>
+      <li><b>What to say:</b> "Hi, this is Jassenia with Abrevo. How many calls do you miss when you're on a job? We answer every call, follow up with every lead and book the appointment for you. It starts at $299 a month. Can I set up a free 15-minute assessment?"</li>
+      <li><b>Goal:</b> a plan started, or the free assessment done (see "The Abrevo free assessment").</li>
+    </ol>
+  </div></details>
+<details class="tut" id="t-r-rules" data-for="rosalia"><summary>Rules, objections and recording results</summary><div class="body">
+    <ol>
+      <li>"Don't contact me": mark it, note the date, and never contact them again.</li>
+      <li>Call only during the contact's business hours, in their time zone (check the country for international partners).</li>
+      <li>No legal, tax or investment advice. No promises of sales, tenants or returns.</li>
+      <li>"How much?" (Rosalia services): "It depends on the property; the team sends a written proposal." For Abrevo you may give the published plan prices.</li>
+      <li>"Send me information": send the right page (rosaliagroup.com/partners, abrevo.co or abrevo.co/realtors) and ask for a time to follow up.</li>
+      <li>"We already have someone": "Great. Many partners use us on top of that, for extra exposure in the US." Then ask one question about what's not working.</li>
+      <li>After every contact, pick the <b>Result</b>, write a short note and press <b>Save</b>. When someone is interested or says yes, follow the tutorial "Closing and onboarding someone who says yes" and "Where your updates go".</li>
+    </ol>
+  </div></details>
+<details class="tut" id="t-r-assess" data-for="rosalia"><summary>The Abrevo free assessment: how it works</summary><div class="body">
+    <p>The assessment is free and takes about 5 minutes. It shows a business owner, in dollars, what missed calls and slow follow-up are costing them. Use it when someone is interested but not ready to pick a plan.</p>
+    <ol>
+      <li><b>Where:</b> abrevo.co, the <b>Get Your Assessment</b> button (the "Tell Us About Your Business" section).</li>
+      <li><b>About the business:</b> business name, what they do, the biggest trouble right now, what a good outcome looks like, and where they want to be in five years.</li>
+      <li><b>The numbers</b> (0 if it doesn't apply): enquiries a month, average job value, how many become customers, how many get no reply, how many more customers they could handle, money unpaid, days to get paid, and team size.</li>
+      <li><b>Optional:</b> what would make calls, email, follow-up, support, social media, marketing and lead generation work better, and whether they want help finding an accountant, bookkeeper, attorney, insurance or financing.</li>
+      <li><b>Where to send it:</b> their name, email and mobile. Always fill these in: with an email they also get the full analysis by email and a short personalised demo video.</li>
+      <li>Press <b>Get My Assessment</b>. In about 30 seconds the screen shows what they told us, what it is costing them each month, a 90-day plan and the yearly number. A calculator opens below it, and <b>Send Me The Full Analysis</b> emails it.</li>
+      <li><b>A copy comes to the inquiries inbox</b> with the subject "Your Abrevo assessment" and the business name. That's how you know they finished it.</li>
+      <li><b>Two ways to use it:</b> send them the link and let them fill it in (follow up later that day), or ask them the questions on the phone and type the answers in yourself.</li>
+      <li><b>Then close:</b> call them back, read them the line about what it's costing them, and ask: "Starter covers exactly that for $299 a month. Shall we get you started?" They press <b>Start Now</b> on abrevo.co.</li>
+    </ol>
+    <p class="callout">Record it as "Interested · follow-up set" with a note saying the assessment was sent or done, and the day you'll follow up.</p>
+  </div></details>
+<details class="tut" id="t-r-close" data-for="rosalia"><summary>Closing and onboarding someone who says yes</summary><div class="body">
+    <p>Closing is your job. Don't end a good conversation with "someone will call you". Get a clear yes first: which service, which plan, and when they want to start.</p>
+    <ol>
+      <li><b>Ask for the yes:</b> "Based on what you told me, the best fit is [plan or service]. Shall we get you started today?"</li>
+      <li><b>Confirm their details</b>: full name, company, role, phone, WhatsApp and email. You don't need to stay on the call while they sign up: send the link, let them finish, and follow up later that day if they haven't.</li>
+      <li><b>International partner:</b> send them rosaliagroup.com/partners by WhatsApp or email. The form also asks which paid services they want and what referral fee they offer, so you don't need to ask. They can fill it in after the call; if it isn't submitted by the end of the day, follow up.</li>
+      <li><b>NJ agent:</b> send abrevo.co/realtors. Have them pick the plan (single listing $299, 5-listing pack $1,299, or Agency $2,499 a month) and the first listing address.</li>
+      <li><b>Local business:</b> have them pick a plan on abrevo.co (Starter $299, Growth $699 or Empire $2,499 a month) and press <b>Start Now</b>. If they want to see it first, send them the free assessment (see "The Abrevo free assessment").</li>
+      <li><b>Property manager, owner or developer:</b> get the number of units, the addresses and what they need, then book the proposal call with our team on a day and time that works for them.</li>
+      <li><b>Only after the yes, say:</b> "Perfect, you're all set. Someone from our team will follow up within one business day to finish the setup."</li>
+      <li><b>Same day,</b> send a short confirmation email from inquiries@rosaliagroup.com: what they chose, what happens next, and your name.</li>
+      <li><b>Record it:</b> Result "Closed · said yes" (or "Meeting booked for the team"), a note with everything they chose, and press Save. Then send the team the update below in your <b>Messages</b> tab.</li>
+    </ol>
+    <pre>Message to the team (Messages tab):
+CLOSED: [name], [company], [country/city]
+Chose: [plan or service]
+Phone / WhatsApp: [number] · Email: [email]
+Next step: [what they expect and when]</pre>
+    <p class="callout">Never quote prices for Rosalia Group services (the proposal does that) and never promise sales, tenants or buyers. Abrevo plan prices you may give.</p>
+  </div></details>
+<details class="tut" id="t-r-updates" data-for="rosalia"><summary>Where your updates go</summary><div class="body">
+    <ol>
+      <li><b>Every contact:</b> in <b>My contacts</b>, pick the Result, write a short note and press Save. This is the record. The team sees it live, so nothing else is needed for no answers, voicemails or "not interested".</li>
+      <li><b>Interested, meeting booked or closed:</b> Save the Result and note, and also send the team the update in your <b>Messages</b> tab (the template is in "Closing and onboarding").</li>
+      <li><b>Replies you get</b> (WhatsApp, email or a call back): answer the same day and add a line to that contact's note so the team knows what was said.</li>
+      <li><b>New people who aren't in your list:</b> send them to the team in your <b>Messages</b> tab with name, company, phone and email.</li>
+      <li><b>End of day:</b> fill in the <b>End-of-day report</b> on the Reports tab (calls, conversations, messages, profiles, meetings). On Friday, the weekly report.</li>
+      <li><b>Questions or problems:</b> write in your <b>Messages</b> tab (or the Questions box on the Daily tab). You get an answer within a minute or two; anything else goes straight to Ana. Ideas for the hub go in the <b>Feedback</b> tab.</li>
+    </ol>
+  </div></details>
+<details class="tut" id="t-who" data-for="setter marketing"><summary>Who we are and what we do</summary><div class="body">
+    <p>Mechanical Enterprise LLC is a licensed New Jersey heating and cooling contractor (NJ Master HVACR Contractor). We install and replace HVAC systems for homes and commercial buildings, and we run maintenance programs.</p>
+    <ol>
+      <li><b>What we sell:</b> installations and replacements of heat pumps, central air, ductless mini-splits, furnaces, boilers, ductwork and VRF/VRV systems, plus maintenance programs for commercial buildings and property managers.</li>
+      <li><b>What we don't sell:</b> small repairs, 24/7 or same-day emergency service. If someone asks, say we focus on replacements, installations and maintenance, and pass the request to the team.</li>
+      <li><b>Who we serve:</b> property managers and condo associations, building and business owners (offices, retail, restaurants, warehouses), developers and general contractors, and homeowners near Newark who want quality work.</li>
+      <li><b>Our specialty:</b> VRF/VRV systems and smart-building controls (BMS). Our team brings over 20 years of combined HVAC experience across industry, food production, restaurants, hospitality, healthcare and residential buildings.</li>
+      <li><b>What you can say about us:</b> licensed NJ Master HVACR contractor, EPA-certified technicians, WMBE/SBE certified (minority and small business), free assessment with a written proposal before the client decides.</li>
+      <li><b>Optional 10-year parts and labor coverage</b> on new installations, with no deductible on covered repairs. Existing systems may qualify after an eligibility inspection. It is optional and priced separately.</li>
+      <li><b>Comfort Membership:</b> one monthly payment that includes coverage, two maintenance visits a year and priority scheduling. Pricing is given at the consultation, never by you.</li>
+      <li><b>Our message:</b> premium service for an affordable cost. Lead with quality and work done right. Never say "cheapest".</li>
+    </ol>
+    <p class="callout">Main phone (862) 419-1763. Texts (551) 600-7027. We work in New Jersey only, never New York.</p>
+  </div></details>
+
+  <details class="tut" id="t-hvac101" data-for="setter marketing"><summary>HVAC basics: the equipment you'll hear about</summary><div class="body">
+    <p>You don't need to be a technician. You need to recognize the words a client uses, so you can ask good questions and write accurate notes.</p>
+    <ol>
+      <li><b>Heat pump:</b> an outdoor unit that heats in winter and cools in summer by moving heat. No burner. Very common in new installs.</li>
+      <li><b>Central air (AC):</b> cools the whole home through ducts. Usually paired with a furnace for heat.</li>
+      <li><b>Furnace:</b> heats air (usually with gas) and blows it through the ducts.</li>
+      <li><b>Boiler:</b> heats water or steam for radiators or baseboards. Very common in older New Jersey apartment buildings.</li>
+      <li><b>Ductless mini-split:</b> an outdoor unit plus wall or ceiling units inside, with no ducts. Good for homes without ducts, additions and single rooms.</li>
+      <li><b>RTU (rooftop unit):</b> a packaged heating and cooling unit on the roof of stores, offices, restaurants and warehouses.</li>
+      <li><b>VRF / VRV:</b> one outdoor system feeding many indoor units, each zone at its own temperature. Used in hotels, offices and larger buildings. This is our specialty.</li>
+      <li><b>PTAC:</b> a through-the-wall unit in hotel rooms and apartments. Property managers often replace many at once.</li>
+      <li><b>BMS:</b> a building management system that controls and monitors the HVAC from one place.</li>
+      <li><b>Tons and BTU:</b> cooling size. 1 ton = 12,000 BTU per hour. A house might have a 2 to 5 ton system. Write down what the client says; never guess the size.</li>
+      <li><b>R-22:</b> an old refrigerant that is no longer produced in the US. Systems that use it are usually old, and replacement often makes sense. Note it; don't diagnose.</li>
+    </ol>
+    <p class="callout">Never diagnose, compare brands or guess a size or price. Say: "Our team will look at it during the visit and prepare options for you."</p>
+  </div></details>
+
+  <details class="tut" id="t-signs" data-for="setter"><summary>Signs a system may need replacing (what to listen for)</summary><div class="body">
+    <p>Clients rarely say "I need a replacement." Listen for these signs and write them down in their own words. They tell the team a visit is worth it.</p>
+    <ol>
+      <li><b>Age:</b> air conditioners and heat pumps around 12 to 15 years or older; furnaces and boilers that are decades old. Ask: "Do you know roughly how old the equipment is?"</li>
+      <li><b>Repeated repairs:</b> "We keep calling someone to fix it." Ask: "How many repairs in the last year or two?"</li>
+      <li><b>Comfort complaints:</b> uneven heat or cooling, hot or cold rooms, tenants complaining.</li>
+      <li><b>Rising energy bills</b> with no change in use.</li>
+      <li><b>Old refrigerant (R-22)</b> or equipment the client calls "original to the building".</li>
+      <li><b>Changes coming:</b> renovation, new tenants, buying or selling the building, a new building or addition.</li>
+      <li>Then ask about timing and budget planning ("Is this something you're planning for this year or next?") and who decides.</li>
+    </ol>
+    <p class="callout">You note signs. You don't say "it will fail" or "it needs replacing". The technician decides that at the visit.</p>
+  </div></details>
+
+  <details class="tut" id="t-buyers" data-for="setter"><summary>Who buys from us and what they care about</summary><div class="body">
+    <ol>
+      <li><b>Property managers and condo associations:</b> many units, tenant complaints and budgets. They care about fewer emergency calls, predictable costs and clear reporting. Talk about maintenance programs, planned replacements (PTACs, boilers, RTUs) and portfolio planning.</li>
+      <li><b>Building and business owners</b> (offices, retail, restaurants, warehouses): downtime costs them money. They care about work done right, minimal disruption and scheduling around business hours.</li>
+      <li><b>Developers and general contractors:</b> new buildings and retrofits. They care about drawings, bid coordination and schedule. Ask for the mechanical drawings and set a plan-review meeting. Never promise a finish date.</li>
+      <li><b>Homeowners near Newark:</b> comfort, quality and a clean, professional job. Offer the free in-home assessment and a written proposal.</li>
+      <li>For every type: find the <b>decision-maker</b> (owner, property manager, facilities manager), the <b>building</b> and the <b>timing</b>.</li>
+    </ol>
+  </div></details>
+
+  <details class="tut" id="t-objections" data-for="setter"><summary>Common questions and objections: what to say</summary><div class="body">
+    <ol>
+      <li><b>"How much does it cost?"</b> "Every building is different, so our team looks at it during the visit and sends you a written proposal. Would Tuesday at 10 or Wednesday at 2 work?"</li>
+      <li><b>"We already have a contractor."</b> "That's great. Many of our clients like a second set of eyes on planned replacements. Are any systems getting close to replacement? Could I check back with you in a few months?"</li>
+      <li><b>"Just send me information."</b> "Happy to. So I send the right thing, is this for one building or several, and what equipment do you have?" Then offer a visit.</li>
+      <li><b>"Not now, maybe next year."</b> "Understood. When do you usually plan next year's budget? May I follow up then?" Write the date in your note.</li>
+      <li><b>"Is my system going to fail?"</b> "I can't tell from here. Our technician will check it at the visit and explain the options."</li>
+      <li><b>"Which system is cheaper?"</b> "Our team reviews your drawings or building and prepares options with costs. Can you send the mechanical drawings?"</li>
+      <li><b>"Do you do 24/7 or emergency repairs?"</b> "We focus on installations, replacements and maintenance programs. I'll pass your request to our team."</li>
+      <li><b>"Don't call me again."</b> Thank them, add the DO NOT CALL note with the date and their words, and never contact them again.</li>
+    </ol>
+    <p class="callout">No prices, no diagnoses, no promises, no competitor names. Rebates and financing: yes, but no dollar amounts, percentages or monthly payments. Always end with one clear next step.</p>
+  </div></details>
+
+  <details class="tut" id="t-value" data-for="setter"><summary>How to explain our value without prices</summary><div class="body">
+    <ol>
+      <li><b>Lead with quality:</b> "We do heating and cooling installations and replacements done right, with a written proposal before you decide."</li>
+      <li><b>Free assessment:</b> "Our team comes out, looks at the equipment and the building, and prepares options. There's no obligation."</li>
+      <li><b>Peace of mind:</b> "New installations can include optional 10-year parts and labor coverage, with no deductible on covered repairs." It's optional and priced separately.</li>
+      <li><b>For property managers:</b> "We run maintenance programs that reduce emergency calls and give you clear reporting."</li>
+      <li><b>For larger buildings:</b> "VRF systems and building controls are our specialty."</li>
+      <li><b>Credentials you can mention:</b> NJ Master HVACR license, EPA-certified technicians, WMBE/SBE certified.</li>
+      <li><b>Close with one step:</b> two specific times for the visit, then confirm by email.</li>
+    </ol>
+  </div></details>
+
+  <details class="tut" id="t-hvacquiz" data-for="setter marketing"><summary>HVAC knowledge check</summary><div class="body">
+    <p>18 questions on who we are, the equipment and how to talk to clients. Pass mark: 15 of 18 (80%). You can retake it after reviewing the tutorials. Your score shows on your scorecard.</p>
+    <ol>
+      <li>Watch "Who we are and what we do", "HVAC basics", "Signs a system may need replacing", "Who buys from us" and "Common questions and objections".</li>
+      <li>Open the knowledge check below the tutorials, answer every question and press Check my answers.</li>
+      <li>Review any question you missed, then retake until you pass.</li>
+    </ol>
+  </div></details>
+
+  <details class="tut" id="t-crm-login" data-for="setter"><summary>Set your CRM password and log in</summary><div class="body">
+    <ol>
+      <li>Open the CRM invite link the team sent you on WhatsApp (it also comes by email; check Spam and Promotions).</li>
+      <li>Press the link (open it in an incognito window if someone else is signed in on that computer). It opens a page where you choose your own password. Use at least 12 characters and don't reuse a password from another site.</li>
+      <li>After you save it, go to <b>mechanicalenterprise.com/team-login</b>, enter your email and the password you chose, and sign in.</li>
+      <li>You land on your <b>Daily Hub</b>. Bookmark this page.</li>
+      <li>Never share your password, and never sign in for someone else. Nobody on the team will ever ask for your password.</li>
+    </ol>
+    <p class="callout">The invite link expires after 7 days. If it says expired, mark the task Blocked and tell the team.</p>
+  </div></details>
+
+  <details class="tut" id="t-crm-tour" data-for="setter"><summary>Tour the CRM: Daily Hub, Communications, Contacts</summary><div class="body">
+    <p>Your CRM access shows three areas in the left menu: Daily Hub, Communications and Contacts. You can view and update your contacts, email and text them, write notes, and book appointments. Prices, proposals and invoices are hidden on purpose.</p>
+    <ol>
+      <li><b>Daily Hub</b>: today's tasks, your contacts (new leads first) with what to do and what to say, your scorecard and reports. Press <b>Open in CRM</b> on a contact to open it.</li>
+      <li><b>Communications</b>: every email to and from your contacts. Press <b>New email</b> to write to one, or open a contact to see the whole conversation.</li>
+      <li><b>Contacts</b>: our full list of people and companies (about 1,800). Use the search box to find a company by name. Open a contact.</li>
+      <li>On a contact, look at each tab: <b>Activities</b> (calls, texts, emails, notes over time), <b>Overview</b> (phone, email, address) and <b>Properties</b> (the buildings).</li>
+      <li>The <b>Edit</b> button on a contact lets you fix a name, phone, email, company or notes. You'll use it from Tuesday.</li>
+      <li>When you book a visit, the appointment form shows which times the team has open.</li>
+    </ol>
+    <p class="callout">On Monday, look only. Change nothing until Tuesday.</p>
+  </div></details>
+<details class="tut" id="t-leadscore" data-for="setter"><summary>Use Lead Scoring to pick who to call first</summary><div class="body">
+    <p>Lead Scoring is in your left menu in the CRM. It gives every lead a score from 0 to 100+ so you know who is most likely to book.</p>
+    <ol>
+      <li><b>Hot (80+)</b>: call first, today. <b>Warm (40–79)</b>: call after the hot leads. <b>Cold (under 40)</b>: work them when the hot and warm leads are done.</li>
+      <li>Points come from what the lead has done: calls with us (more if they called us, or the call was long), texts and replies, website visits and forms, and social media.</li>
+      <li>Recent activity counts most: activity in the last 24 hours adds the most points, and it drops after 3 days, 1 week and 2 weeks.</li>
+      <li>The type of job adds points: VRF and commercial projects the most, then new installations, then replacements. A bigger budget and a sooner timeline add more.</li>
+      <li>Use the <b>Hot</b>, <b>Warm</b> and <b>Cold</b> tabs to filter. Each lead shows its <b>score breakdown</b>: which of these gave it points. Use it to know what to talk about.</li>
+      <li>After you talk to a lead, press <b>Recalc</b> on that lead so the score is up to date.</li>
+    </ol>
+    <p class="callout">The score helps you choose the order. Your Daily Hub list and tasks still come first, and the rules never change: no prices, no diagnosis, no calls to DO NOT CALL contacts.</p>
+  </div></details>
+
+  <details class="tut" id="t-precall" data-for="setter"><summary>Check a contact before any call</summary><div class="body">
+    <ol>
+      <li>Open the contact and read the <b>Activities</b> tab first. Look for any note that says <b>DO NOT CALL</b>, "remove me", "stop" or "not interested until…". If you see one, don't call. Move on.</li>
+      <li>Check the contact hasn't been called in the last 7 days by you, Heidi or Gabriel.</li>
+      <li>Decision-maker: is there a name and a title (owner, property manager, facilities manager)? If not, the job on this contact is research, not a call.</li>
+      <li>Phone: does it look complete (10 digits, US area code)? Email: does it look complete (name@company.com)?</li>
+      <li>Building: is there an address in Properties? Do we know the type (office, retail, apartments, warehouse)?</li>
+      <li>Business numbers are our main list. A personal or home number must be checked against our Do Not Call list before any call.</li>
+      <li>Call only on weekdays, 9:00 AM to 5:00 PM in New Jersey time. Always show the caller ID.</li>
+    </ol>
+    <p class="callout">How we mark Do Not Call: add a note that starts with <b>DO NOT CALL</b>, today's date and the person's words, for example "DO NOT CALL 11/18/2026: asked to be removed". Then never contact them again by phone, text or email.</p>
+  </div></details>
+
+  <details class="tut" id="t-script" data-for="setter"><summary>Your call script, in one minute</summary><div class="body">
+    <p>Your full script is on your onboarding page. Keep this order:</p>
+    <ol>
+      <li><b>Open</b>: your name, Mechanical Enterprise, a heating and cooling contractor in New Jersey. "Do you have a quick minute?"</li>
+      <li><b>Why you're calling</b>: upgrades, replacements and maintenance contracts for their buildings.</li>
+      <li><b>Discovery</b>: number of buildings or units, equipment and age, problems, current contract, plans, who decides.</li>
+      <li><b>Decision-maker details</b>: name and title, building address, direct phone, email. Read them back.</li>
+      <li><b>Next step</b>: a site visit with our team at a time the team has confirmed.</li>
+      <li><b>Lock it in</b> and tell them you'll confirm by email.</li>
+    </ol>
+    <p><b>Never</b> give a price, diagnose equipment, compare brands, promise a date, or offer 24/7 or same-day service. Say: "Our team will look at it during the visit and prepare a proposal."</p>
+    <p><b>Rebates and financing (use this):</b> "Many New Jersey homeowners qualify for rebates on a new heat pump or high-efficiency system. We check what you qualify for and do the paperwork, and we also offer financing so you can pay over time. Our team goes over the numbers at the free visit." Never give a rebate amount, a percentage, a monthly payment or an interest rate, and never promise they will qualify.</p>
+  </div></details>
+
+  <details class="tut" id="t-clean" data-for="setter"><summary>Research and clean a contact</summary><div class="body">
+    <ol>
+      <li>Open the contact. Note what's missing: decision-maker name, title, phone, email, building address, building type.</li>
+      <li>Search the company's own website first (About, Team, Contact pages). Then Google the company name with the town. Then LinkedIn for the owner, property manager or facilities manager.</li>
+      <li>Only use a detail you can see on a real source. <b>Never guess</b> an email pattern or a name.</li>
+      <li>Press <b>Edit</b> and fill in what you found. Fix anything wrong.</li>
+      <li>Add a note: "Researched 11/17: decision-maker [name, title] from [source]. Building: [type, address]. Phone verified on [source]."</li>
+      <li>If the business closed or the number is dead, add a note saying so with the date. Don't delete contacts.</li>
+      <li>Count your completed contacts. Put the count in your end-of-day report.</li>
+    </ol>
+    <p><b>Residential contacts (homeowners)</b> are different. Skip the company website, LinkedIn and decision-maker title: the homeowner is the decision-maker. Instead:</p>
+    <ol>
+      <li>Confirm the name matches the property owner (public property records, Zillow).</li>
+      <li>Check the phone and email look valid.</li>
+      <li>Confirm the home address and town.</li>
+      <li>Note the home type (single-family or multi-family) and the year built if you can find it.</li>
+      <li>Note the heating type (gas, oil or electric) if it's listed.</li>
+      <li>Add a note: "Researched 11/17: homeowner [name] confirmed on [source]. Home: [type, year, address]."</li>
+    </ol>
+    <p><b>Role and title:</b> the "Contact role" line on the contact page fills in by itself and can't be edited. Write the role in the note instead, for example "Role: property manager (LinkedIn, not yet confirmed)". You can use what you find on a real source online; say where it came from, and confirm it on the call.</p>
+    <p><b>Address:</b> on the contact, open the <b>Properties</b> tab and press <b>Add Property</b> (address, city, zip, building type). Also mention it in your note.</p>
+    <p class="callout">Aim for quality: 25 complete contacts beat 60 half-done ones.</p>
+  </div></details>
+
+  <details class="tut" id="t-inbox" data-for="setter"><summary>Work your new leads</summary><div class="body">
+    <ol>
+      <li>Open <b>My contacts</b> in your Daily Hub. New leads are at the top. Every new lead gets a call as soon as you see it during work hours.</li>
+      <li>Press <b>Open in CRM</b> on each lead. Read every field and the notes.</li>
+      <li><b>Duplicates</b>: same person, same phone or email? Keep one lead, copy every detail from the other into it, and note "merged duplicate from [date/source]".</li>
+      <li><b>Incomplete</b> phone or email: add a note "Needs correct phone/email" and, if there's an email, draft a short message asking for the right details (the team approves it in weeks 1–2).</li>
+      <li><b>Status</b>: New until you've spoken to them, then Contacted.</li>
+      <li>"Don't contact me": add the DO NOT CALL note with the date.</li>
+      <li>Homeowner leads become <b>in-home assessments</b>; business leads become <b>walkthroughs</b>.</li>
+    </ol>
+  </div></details>
+
+  <details class="tut" id="t-email" data-for="setter"><summary>Text and email a client from the CRM as Mechanical</summary><div class="body">
+    <ol>
+      <li>Open <b>Communications</b> in the left menu. It's the CRM's email inbox.</li>
+      <li>Find the contact in the list (or search). Their emails and calls show as one timeline.</li>
+      <li>To answer an email, open it and press <b>Reply</b>. To start a new one, choose the contact and write a new email.</li>
+      <li>To text, press <b>Send text message</b> (or <b>Text</b> on a lead or contact), write a short message and press <b>Send</b>. It goes from our business number. Anyone who replied STOP is blocked automatically.</li>
+      <li>Your emails go out as Mechanical Enterprise, and replies come back into the CRM. Sign every email with your first name.</li>
+      <li>Weeks 1 and 2: paste your draft in the task note or send it to the team first. Send only after it's approved.</li>
+      <li>No prices, diagnoses or promises in any email. You may say we help with rebates and offer financing, with no amounts, percentages or monthly payments. Friendly, short, one next step.</li>
+    </ol>
+  </div></details>
+
+  <details class="tut" id="t-practice" data-for="setter"><summary>Practice calls (three scenarios)</summary><div class="body">
+    <p>Record each one as a phone voice note, playing both sides or with a friend reading the customer's lines. 1 to 3 minutes each.</p>
+    <ol>
+      <li><b>Property manager, 6 apartment buildings, boilers, tenants complaining about heat.</b> She asks "How much for a maintenance contract?" and "Is my boiler going to fail?" Goal: no price, no diagnosis, book a site visit.</li>
+      <li><b>Office building owner who already has a contractor.</b> He says "We're fine, we have someone." Goal: stay friendly, ask about planned replacements, offer a short visit or ask permission to check back in a few months.</li>
+      <li><b>Developer starting a 24-unit building next year.</b> He asks "Which system is cheaper?" and "Can you guarantee you'll finish before move-in?" Goal: ask for the mechanical drawings, no comparison, no promise, set a plan-review meeting.</li>
+    </ol>
+    <p>The team scores each one: opening, discovery questions, no price/diagnosis/promise, handles the objection, confirms details, books a time.</p>
+  </div></details>
+
+  <details class="tut" id="t-notes" data-for="setter"><summary>The call-note template</summary><div class="body">
+    <p>Write a note on the contact after every call, even a voicemail. Use this template:</p>
+<pre class="tpl">Call 11/19 10:15 AM — spoke with [name, title]
+Job type: [upgrade / replacement / repair / maintenance]
+Buildings/units: [ ]   Equipment & age: [ ]
+Problems mentioned (their words): [ ]
+Drawings available: [yes / no / will send]
+Current contractor or contract: [ ]
+Decision-maker: [name, title, phone, email] — verified: [yes/updated]
+Outcome: [booked / call back / info sent / not interested / voicemail / DO NOT CALL]
+Next step + date: [ ]</pre>
+    <p>Write only what they said. If something wasn't said, leave it blank.</p>
+  </div></details>
+
+  <details class="tut" id="t-followups" data-for="setter"><summary>Follow-up messages (templates)</summary><div class="body">
+    <p>Friendly, no deadlines, no prices, one easy next step. In weeks 1 and 2, every message goes to the team as a draft first.</p>
+    <p><b>Email after a call</b></p>
+<pre class="tpl">Subject: Your buildings — next step with Mechanical Enterprise
+Hi [name],
+Thanks for your time today. As we discussed, the next step is a short site visit so our team can see the equipment and prepare options for you.
+Would [day] at [time] or [day] at [time] work?
+Best regards,
+[Your name]
+Mechanical Enterprise · (862) 419-1763</pre>
+    <p><b>Text after a voicemail</b></p>
+<pre class="tpl">Hi [name], this is [your name] with Mechanical Enterprise. I left you a voicemail about heating and cooling for your buildings. Is there a good time this week for a quick call?</pre>
+    <p><b>Text on an open proposal</b></p>
+<pre class="tpl">Hi [name], this is [your name] with Mechanical Enterprise. Just checking you received our proposal for [building]. Any questions I can help with?</pre>
+    <p class="callout">Text only people who have agreed to receive texts or who texted us first. If anyone says stop, mark DO NOT CALL.</p>
+  </div></details>
+
+  <details class="tut" id="t-calllist" data-for="setter"><summary>Build your call list</summary><div class="body">
+    <ol>
+      <li>Start from the contacts you cleaned this week.</li>
+      <li>Keep only contacts with a verified decision-maker, a working phone and no DO NOT CALL note.</li>
+      <li>Order: new leads and people who contacted us before first, then property managers, then building owners and developers.</li>
+      <li>Paste the list in the task note: name, company, phone, one line on why (e.g. "contacted us in May, 3 RTUs").</li>
+      <li>Heidi and Gabriel never share a contact. If you see the same company on both lists, tell the team.</li>
+    </ol>
+  </div></details>
+
+  <details class="tut" id="t-booking" data-for="setter"><summary>Book a walkthrough or in-home assessment</summary><div class="body">
+    <ol>
+      <li>Before offering a time, check the <b>Calendar</b> for that day. Offer only times the team has confirmed are open. If you're not sure, tell the customer you'll confirm the time by email, and ask the team.</li>
+      <li>On the contact, press <b>Schedule</b>. Choose the date and time, the property (building) and the visit type.</li>
+      <li>In the description write: who will be there, the job type, the equipment, access details (where to park, who has the key), and the decision-maker's phone.</li>
+      <li>Save. Then write the call note.</li>
+      <li>Draft the confirmation email (day, time, address, what the visit is for) and send it to the team to approve.</li>
+    </ol>
+    <p class="callout">This week, write practice bookings in your task note only. Don't create practice appointments in the real calendar.</p>
+  </div></details>
+
+  <details class="tut" id="t-call" data-for="setter"><summary>Supervised calls: how they run</summary><div class="body">
+    <ol>
+      <li>The team tells you "go" on WhatsApp once the calling setup is ready.</li>
+      <li>Check every contact first (see "Check a contact before any call").</li>
+      <li>Call from the CRM: open the lead or contact, press <b>Call</b>, wait for "Ready to call", then press <b>Call</b> with your headset on. Our business number shows as caller ID.</li>
+      <li>Follow your script. Write the call note right after each call.</li>
+      <li><b>Every call is recorded and reviewed.</b> A few minutes after you hang up, "Your call reviews" on the Daily tab shows your score, what went well and what to try on the next call. Read it before your next call. Only calls made with the CRM's Call button are recorded, so never use your own phone.</li>
+      <li>The CRM records your calls automatically; just log each result in My contacts.</li>
+    </ol>
+  </div></details>
+
+  <details class="tut" id="t-eod" data-for="all"><summary>End-of-day report: what to write</summary><div class="body">
+    <ol>
+      <li>Fill it in before you clock out, every workday.</li>
+      <li>Count honestly. Zero is a fine answer on a training day.</li>
+      <li>"Blockers" means anything that stopped you or slowed you down.</li>
+      <li>"Plan for tomorrow" is 2 or 3 lines.</li>
+      <li>The team adds feedback under your report. Read it first thing the next day.</li>
+    </ol>
+  </div></details>
+  <details class="tut" id="t-eow" data-for="all"><summary>End-of-week report: what to write</summary><div class="body">
+    <p>The totals fill in from your daily reports. Add your best win, what was hard, what you need from us, and your goals for next week. Be specific.</p>
+  </div></details>
+
+  <details class="tut" id="t-m-access" data-for="marketing"><summary>Accounts and access checklist</summary><div class="body">
+    <ol>
+      <li>Mechanical CRM (view-only): invite email → choose your password → mechanicalenterprise.com/team-login.</li>
+      <li>Google Ads, Google Analytics, Google Business Profile: you'll get invitations from Google to the email you gave us. Accept each one.</li>
+      <li>Meta Business (Facebook/Instagram) and LinkedIn: invitations from the team.</li>
+      <li>For each account, write in the task note: works / not received / no permission to see campaigns.</li>
+      <li>Never change a budget, pause or launch anything this week. Week 1 is review and planning.</li>
+    </ol>
+  </div></details>
+
+  <details class="tut" id="t-m-brands" data-for="marketing"><summary>The three brands</summary><div class="body">
+    <p><b>Mechanical Enterprise</b>: New Jersey heating and cooling contractor. Sells installations, replacements and maintenance contracts, mostly to commercial buildings (property managers, building and facility owners, developers), plus higher-end homes near Newark. Positioning: premium service for an affordable cost. Main phone (862) 419-1763. Not marketed: small repairs, 24/7 or same-day service. We help customers apply for rebates and offer financing (no amounts quoted).</p>
+    <p><b>Rosalia Group</b>: marketing services for real estate agents and brokerages (listing exposure, international and local) and for landlords, property owners and developers.</p>
+    <p><b>Abrevo</b>: a system backed by human operators that handles a small business's calls, email replies, lead follow-up, booking and social media.</p>
+    <p class="callout">One brand per piece: separate ads, pages, posts, accounts and reports.</p>
+  </div></details>
+
+  <details class="tut" id="t-m-rules" data-for="marketing"><summary>Rules for every ad, page and post</summary><div class="body">
+    <ul>
+      <li>No prices, rebate or savings amounts, monthly payments, guarantees, "best" or "cheapest". Saying we help with rebates and offer financing is fine.</li>
+      <li>Mechanical Enterprise: no repair, 24/7 or same-day claims; no PSE&amp;G On-Bill Repayment; no phone number in Google ad text.</li>
+      <li>Never call stock photos "our work". Real job photos only when the crew sends them.</li>
+      <li>Rosalia property ads: Housing special ad category; describe the property, never who should live there.</li>
+      <li>Email: working unsubscribe and our mailing address. Texts only to people who agreed.</li>
+      <li>The team approves every plan, budget, offer and anything published.</li>
+    </ul>
+  </div></details>
+
+  <details class="tut" id="t-m-social" data-for="marketing"><summary>Follow our contacts on social media</summary><div class="body">
+    <ol>
+      <li>In the CRM, open <b>Contacts</b>. Use the <b>Social</b> filter: "Has social profiles". About 450 contacts have verified profiles. The Social column links to each one.</li>
+      <li>Follow only from the <b>company's own accounts</b> (Mechanical Enterprise's Facebook Page, Instagram and LinkedIn Page; Rosalia Group's for Rosalia contacts). Never from a personal profile.</li>
+      <li>Business profiles first (the company page), then the decision-maker's professional profile on LinkedIn.</li>
+      <li>Follow only. No messages, comments or connection notes unless the team approves the wording.</li>
+      <li>Pace: about 25–30 a day per platform, spread out. Platforms limit fast following.</li>
+      <li>Log each day in the task note: platform, number followed, any profile that was wrong or belongs to someone else.</li>
+    </ol>
+    <p class="callout">Mechanical contacts are followed only from Mechanical accounts and Rosalia contacts only from Rosalia accounts. Never mix them.</p>
+  </div></details>
+
+  <details class="tut" id="t-m-brandkit" data-for="marketing"><summary>Brand kit template</summary><div class="body">
+<pre class="tpl">1. Who we serve (2 lines) and what we sell
+2. Voice: 3 words + do / don't examples
+3. Positioning: 3 one-line options for the team to pick
+4. Bios: Facebook, Instagram (150 chars), LinkedIn, Google Business Profile
+5. Logo files, colors (hex), fonts
+6. Photo rules: real job photos only when the crew sends them; stock = equipment only, never "our work"
+7. Words we never use (best, cheapest, guaranteed, 24/7, same-day, rebate amounts…)
+8. Hashtags and locations we use</pre>
+    <p>Mechanical Enterprise's positioning today: "premium service for an affordable cost."</p>
+  </div></details>
+
+  <details class="tut" id="t-m-content" data-for="marketing"><summary>Content calendar and draft posts</summary><div class="body">
+    <ol>
+      <li>Two weeks, per company: day, platform, topic, goal (awareness / lead), call to action.</li>
+      <li>Mechanical mix: replacement signs, maintenance contract value for property managers, project spotlights (real photos only), FAQs, team/local posts.</li>
+      <li>Rosalia mix: listing exposure for agents, marketing for owners and developers (Fair Housing rules), Abrevo kept on its own accounts.</li>
+      <li>Each draft: post text, image idea, link with UTMs, and which rule-check you did.</li>
+      <li>Nothing is published until the team approves.</li>
+    </ol>
+  </div></details>
+
+  <details class="tut" id="t-m-seo" data-for="marketing"><summary>SEO and lead-gen review</summary><div class="body">
+    <ol>
+      <li><b>Google Business Profile</b>: categories, description, services, photos, reviews (count and replies), posts, phone.</li>
+      <li><b>Website</b>: run the website audit checklist below on the key pages.</li>
+      <li><b>Search</b>: which searches we should show up for (commercial HVAC replacement, maintenance contracts, by town); which pages target them; gaps.</li>
+      <li><b>Blog</b>: posts go out Mon/Wed/Fri automatically. List 10 topics our buyers search for that we haven't covered.</li>
+      <li><b>Lead gen</b>: where leads come from today (CRM lead source), cost per lead per channel, and the 3 changes with the biggest likely impact.</li>
+      <li>Then write the 30-day plan (template below).</li>
+    </ol>
+  </div></details>
+
+  <details class="tut" id="t-m-site" data-for="marketing"><summary>Website and landing page audit checklist</summary><div class="body">
+    <p>Mechanical pages to review: mechanicalenterprise.com (home), /commercial/property-managers, /lp/fb-residential, /qualify, /warranty, /contact.</p>
+    <ol>
+      <li>Message match: does the headline say what the ad promised?</li>
+      <li>Within 5 seconds on a phone: is it clear what we do, for whom, and what to do next?</li>
+      <li>Call button works on mobile and shows (862) 419-1763.</li>
+      <li>Form: how many fields, does it submit, does the thank-you page load? Use "TEST, please delete" as the name.</li>
+      <li>Speed: run Google PageSpeed Insights on mobile. Write the score.</li>
+      <li>Claims: flag any price, rebate or savings amount, monthly payment, 24/7, same-day or "best" wording.</li>
+      <li>Trust: reviews, license number, real photos.</li>
+    </ol>
+    <p>Write findings as: page → problem → fix → priority (high/medium/low).</p>
+  </div></details>
+
+  <details class="tut" id="t-m-ads" data-for="marketing"><summary>Ads, Business Profile and tracking checklist</summary><div class="body">
+    <ol>
+      <li>Google Ads: which campaigns are live, daily budget, keywords, search terms, cost per click, conversions. Note anything pointing to a broken page.</li>
+      <li>Facebook/Instagram: live campaigns, budget, cost per lead, which ad performs best.</li>
+      <li>Google Business Profile: categories, description, photos, reviews, posts, phone.</li>
+      <li>Tracking: form conversions fire? Phone calls from ads tracked? (Known gap: calls are not tracked yet.) UTMs on every link? Lead source saved in the CRM?</li>
+      <li>Summarize: top 5 problems and top 5 opportunities, with the numbers.</li>
+    </ol>
+  </div></details>
+
+  <details class="tut" id="t-m-utm" data-for="marketing"><summary>UTM naming</summary><div class="body">
+<pre class="tpl">utm_source   = google | facebook | instagram | linkedin | gbp | email
+utm_medium   = cpc | paid_social | organic_social | email | referral
+utm_campaign = brand_audience_offer_yyyymm   e.g. me_propmgr_sitevisit_202611
+utm_content  = ad or creative name           e.g. carousel_rtus_v1
+lowercase, underscores, no spaces</pre>
+    <p>One Google Sheet: the rules above plus 10 example links you'd actually use.</p>
+  </div></details>
+
+  <details class="tut" id="t-m-plan" data-for="marketing"><summary>30-day plan template</summary><div class="body">
+<pre class="tpl">1. Goal (numbers): qualified leads, booked site visits/meetings
+2. Audience + offer (approved offers only)
+3. Channels and the job of each
+4. Landing page: headline, sections, form fields, call to action
+5. Tracking: UTMs, conversion events, CRM source and stage
+6. Budget split + expected results per channel (math must add up)
+7. First test: one variable, the metric that decides, the date
+8. Weekly checkpoints</pre>
+  </div></details>
+
+  <details class="tut" id="t-m-weekly" data-for="marketing"><summary>Weekly report template (Friday)</summary><div class="body">
+<pre class="tpl">[Company] — week of [date]
+1. Spend $__ · leads __ · qualified __ · booked __
+2. Cost per lead $__ · cost per booked $__
+3. Best performer: __ (why)
+4. Problem found: __ → fix: __
+5. Next week: __</pre>
+    <p>Numbers must match the ad accounts and the CRM.</p>
+  </div></details>
+  </div>
+</section>
+</template>
+
+<script id="videos">window.VIDEOS={"hub":"hub","r-who":"r-who","r-partners":"r-partners","r-agents":"r-agents","r-showings":"r-showings","r-pm":"r-pm","r-abrevo":"r-abrevo","r-rules":"r-rules","r-close":"r-close","r-assess":"r-assess","r-updates":"r-updates","leadscore":"leadscore","who":"who","hvac101":"hvac101","signs":"signs","buyers":"buyers","objections":"objections","value":"value","hvacquiz":"hvacquiz","crm-login":"crm-login","crm-tour":"crm-tour","precall":"precall","script":"script","clean":"clean","inbox":"inbox","email":"email","practice":"practice","notes":"notes","followups":"followups","calllist":"calllist","booking":"booking","call":"call","eod":"eod","eow":"eod","m-access":"m-access","m-brands":"m-brands","m-rules":"m-rules","m-social":"m-social","m-brandkit":"m-brandkit","m-content":"m-content","m-seo":"m-seo","m-site":"m-site","m-ads":"m-ads","m-utm":"m-utm","m-plan":"m-plan","m-weekly":"m-weekly"};</script>
+<script>
+const API = "https://luznebxgkqglxtkpyksb.supabase.co/functions/v1/team-hub";
+// The work week (Mon–Fri) that contains today in New York; on weekends, the coming week.
+const DAYS = (()=>{ const ny=new Date().toLocaleDateString("en-CA",{timeZone:"America/New_York"}); const d=new Date(ny+"T12:00:00Z"); const w=d.getUTCDay();
+  d.setUTCDate(d.getUTCDate() + (w===0?1:w===6?2:1-w)); const out=[];
+  for(let i=0;i<5;i++){ const x=new Date(d.getTime()+i*864e5); out.push([x.toISOString().slice(0,10), ["Mon","Tue","Wed","Thu","Fri"][i]+" "+(x.getUTCMonth()+1)+"/"+x.getUTCDate()]); }
+  return out; })();
+const $ = (s, r=document) => r.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const fmtTime = iso => new Date(iso).toLocaleTimeString("en-US",{hour:"numeric",minute:"2-digit",timeZone:"America/New_York"});
+const fmtDay = iso => new Date(iso).toLocaleDateString("en-US",{weekday:"short",month:"numeric",day:"numeric",timeZone:"America/New_York"});
+const ago = iso => { const m = Math.round((Date.now()-new Date(iso))/60000); return m<1?"just now":m<60?m+" min ago":Math.round(m/60)+" h ago"; };
+
+function getKey(){
+  const h = new URLSearchParams(location.hash.slice(1)).get("k");
+  if (h) { try{ localStorage.setItem("me-hub-key", h); }catch{} return h; }
+  try{ return localStorage.getItem("me-hub-key") || ""; }catch{ return ""; }
+}
+const KEY = getKey();
+let S = null, DAY = null, timer = null;
+let MTAB = (()=>{ try{ return sessionStorage.getItem("me-hub-tab")||"daily"; }catch{ return "daily"; } })();
+function saveTab(){ try{ sessionStorage.setItem("me-hub-tab",MTAB); }catch{} }
+
+function toast(t){ const el=$("#toast"); el.textContent=t; el.hidden=false; clearTimeout(toast._t); toast._t=setTimeout(()=>el.hidden=true,2500); }
+const VIDEOS = window.VIDEOS || {};
+async function loadVideo(d){
+  const vid = VIDEOS[d.id.replace(/^t-/,"")]; if(!vid || d.querySelector(".vid")) return;
+  const box=document.createElement("div"); box.className="vid"; box.innerHTML='<div class="vlabel">Watch first · then follow the steps below</div><p class="small muted">Loading video…</p>';
+  d.querySelector(".body").prepend(box);
+  try{ const r=await call("video",{id:vid}); box.innerHTML='<div class="vlabel">Watch first · then follow the steps below</div>';
+    const v=document.createElement("video"); v.controls=true; v.preload="metadata"; v.playsInline=true; v.src=r.url; if(r.poster) v.poster=r.poster; box.append(v);
+  }catch(e){ box.remove(); }
+}
+document.addEventListener("toggle",e=>{ const d=e.target; if(d.matches&&d.matches("details.tut")&&d.open) loadVideo(d); },true);
+async function call(action, extra={}){
+  const r = await fetch(API,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({key:KEY,action,...extra})});
+  const j = await r.json().catch(()=>({error:"Network error"}));
+  if (!r.ok || j.error) throw new Error(j.error || "Something went wrong");
+  return j;
+}
+
+function clockState(events){
+  const last = events.find(e => ["clock_in","clock_out","break","back"].includes(e.kind));
+  if (!last || last.kind==="clock_out") return {state:"off", since:last?.at};
+  if (last.kind==="break") return {state:"break", since:last.at};
+  const inEv = events.find(e=>e.kind==="clock_in");
+  return {state:"on", since:inEv?.at || last.at};
+}
+function renderBar(){
+  $("#who").textContent = S.me.manager ? "Team board" : S.me.name;
+  { const o=document.getElementById("org"); if(o) o.textContent = S.me.manager ? "Mechanical Enterprise · Rosalia Group · Daily Hub" : ORG(); }
+  document.title = (S.me.manager ? "Team board" : S.me.name) + " · Daily Hub";
+  const pill=$("#pill"), c=$("#clock");
+  document.body.classList.toggle("contractor", /contractor/i.test(S.me.role||""));
+  if (!S.me.manager && /contractor/i.test(S.me.role||"")){ pill.className="pill"; $("#pilltxt").textContent="Independent contractor · your own hours"; c.innerHTML=""; return; }
+  if (S.me.manager){ pill.hidden=true; c.innerHTML=`<button class="btn sm" id="refresh">Refresh</button>`; $("#refresh").onclick=loadBoard; return; }
+  const cs = clockState(S.events);
+  pill.className="pill"+(cs.state==="on"?" on":cs.state==="break"?" brk":"");
+  const dm = dayMinutes(S.today);
+  $("#pilltxt").textContent = cs.state==="on" ? `Working since ${fmtTime(cs.since)}` : cs.state==="break" ? `On break since ${fmtTime(cs.since)}` : dm.any ? `Clocked out · ${hm(dm.work)} clocked today · true worked time is in Scorecard` : "Clocked out";
+  const btns = cs.state==="off" ? [["clock_in","Clock in","primary"]] : cs.state==="break" ? [["back","Back from break","primary"],["clock_out","Clock out",""]] : [["break","Break",""],["clock_out","Clock out",""]];
+  c.innerHTML = btns.map(([k,l,cls])=>`<button class="btn ${cls}" data-ev="${k}">${l}</button>`).join("");
+  c.querySelectorAll("[data-ev]").forEach(b=>b.onclick=async()=>{
+    b.disabled=true;
+    try{
+      const k=b.dataset.ev, label=b.textContent;
+      S = {...S, ...(await call("event",{kind:k}))}; renderMember();
+      if(k==="clock_out"){ const d=dayMinutes(S.today); toast(`Clocked out ✓ Clocked today: ${hm(d.work)}. Only true worked time is paid. See Scorecard → Your time.`); clearTimeout(toast._t); toast._t=setTimeout(()=>$("#toast").hidden=true,9000); }
+      else toast(label+" ✓");
+    }catch(e){ toast(e.message); b.disabled=false; }
+  });
+}
+
+function taskHTML(t){
+  const btn = (s,l)=>`<button class="btn sm${s==="done"?" primary":""}" data-st="${s}" data-id="${t.id}" ${t.status===s?"disabled":""}>${l}</button>`;
+  return `<article class="task" data-s="${t.status}">
+    <div class="main">
+      <div class="top"><div class="t">${esc(t.title)}</div><span class="st ${t.status}">${t.status==="todo"?"to do":t.status}</span></div>
+      <p class="d">${esc(t.detail||"")}</p>
+      <div class="row small muted">${t.minutes?`<span class="mono">~${t.minutes} min</span>`:""}${t.tutorial?` · <button class="linkish" data-tut="${esc(t.tutorial)}">${VIDEOS[t.tutorial]?"▶ How to: watch the video":"How to: open the tutorial"}</button>`:""}${t.done_at?` · done ${fmtTime(t.done_at)}`:t.started_at?` · started ${fmtTime(t.started_at)}`:""}</div>
+      <div class="row">${btn("doing","Start")}${btn("done","Done")}${btn("blocked","Blocked")}</div>
+    </div>
+    <div class="side">
+      <span class="lbl">Your note</span>
+      <textarea id="note-${t.id}" placeholder="Counts, links, answers, or why it's blocked">${esc(t.note||"")}</textarea>
+      <div class="row"><button class="btn sm" data-save="${t.id}">Save note</button></div>
+    </div>
+  </article>`;
+}
+
+const EOD_FIELDS = {
+  setter: [["hours","Hours worked","number"],["researched","Contacts researched & cleaned","number"],["dm_verified","Decision-makers verified","number"],["calls","Calls made","number"],["conversations","Conversations","number"],["voicemails","Voicemails","number"],["visits","Site visits booked","number"],["followups","Follow-ups drafted","number"],["dnc","Do Not Call marked","number"]],
+  rosalia: [["hours","Hours worked","number"],["calls","Calls made","number"],["conversations","Conversations","number"],["messages","WhatsApp / emails sent","number"],["profiles","Partner profiles started","number"],["meetings","Demos or calls booked for the team","number"]],
+  marketing: [["hours","Hours worked","number"],["follows","Profiles followed","number"],["posts","Posts drafted","number"],["deliverables","Deliverables finished (with links)","text"]],
+};
+const TEXT_FIELDS = [["done","What I finished today"],["blockers","Blockers / what slowed me down"],["questions","Questions or ideas for the team"],["tomorrow","Plan for tomorrow"]];
+const EOW_TEXT = [["win","Best win this week"],["hard","What was hard"],["need","What I need from the team"],["goals","My goals for next week"],["suggest","One suggestion to improve how we work"]];
+const kind = () => { const r=S.me.role.toLowerCase(); return r.includes("rosalia")||r.includes("abrevo") ? "rosalia" : r.includes("market") ? "marketing" : "setter"; };
+const ORG = () => kind()==="rosalia" ? "Rosalia Group · Abrevo · Daily Hub" : "Mechanical Enterprise · Daily Hub";
+
+function nyDay(iso){ return new Date(iso).toLocaleDateString("en-CA",{timeZone:"America/New_York"}); }
+function workedHours(day){
+  const ev=[...S.events].filter(e=>nyDay(e.at)===day && ["clock_in","clock_out","break","back"].includes(e.kind)).sort((a,b)=>a.at<b.at?-1:1);
+  let ms=0, from=null;
+  for(const e of ev){
+    if(e.kind==="clock_in"||e.kind==="back"){ if(from===null) from=new Date(e.at).getTime(); }
+    else if(from!==null){ ms+=new Date(e.at).getTime()-from; from=null; }
+  }
+  if(from!==null && day===S.today) ms+=Date.now()-from;
+  return ms ? Math.round(ms/36e5*4)/4 : "";
+}
+// Minutes worked today (breaks and time off not counted) and minutes of breaks.
+function dayMinutes(day){
+  const ev=[...S.events].filter(e=>nyDay(e.at)===day && ["clock_in","clock_out","break","back"].includes(e.kind)).sort((a,b)=>a.at<b.at?-1:1);
+  let work=0, brk=0, from=null, bfrom=null;
+  for(const e of ev){
+    const t=new Date(e.at).getTime();
+    if(e.kind==="clock_in"||e.kind==="back"){ if(bfrom!==null){ brk+=t-bfrom; bfrom=null; } if(from===null) from=t; }
+    else { if(from!==null){ work+=t-from; from=null; } if(e.kind==="break") bfrom=t; else if(bfrom!==null){ brk+=t-bfrom; bfrom=null; } }
+  }
+  if(from!==null && day===S.today) work+=Date.now()-from;
+  return { work: Math.round(work/6e4), brk: Math.round(brk/6e4), any: ev.length>0 };
+}
+const hm = m => `${Math.floor(m/60)} h ${String(m%60).padStart(2,"0")} min`;
+// Paid hours per day (part-time social follow role: 4 h).
+const PAID_MAX = () => ((S.me && ["moses","adedoyin"].includes(S.me.id)) ? 4 : 8) * 60;
+const paidText = w => w > PAID_MAX() ? `${hm(w)} clocked; paid hours count up to ${PAID_MAX()/60} h a day, so ${hm(PAID_MAX())} counts` : hm(w);
+function autoEod(day){
+  const tasks=S.tasks;
+  const done=tasks.filter(t=>t.status==="done" && t.done_at && nyDay(t.done_at)===day);
+  const blocked=tasks.filter(t=>t.status==="blocked");
+  const i=DAYS.findIndex(d=>d[0]===day); const next=i>=0&&i<4?DAYS[i+1][0]:null;
+  const nextTasks=next?tasks.filter(t=>t.day===next&&t.status!=="done"):[];
+  const line=t=>`• ${t.title}${t.note?` — ${t.note}`:""}`;
+  return {
+    hours: workedHours(day),
+    done: done.map(line).join("\n"),
+    blockers: blocked.map(line).join("\n"),
+    tomorrow: nextTasks.map(t=>`• ${t.title}`).join("\n"),
+  };
+}
+async function fillCrmStats(){
+  const f=document.querySelector('form[data-report="eod"]'); if(!f || kind()!=="setter") return;
+  if(S.reports.find(r=>r.kind==="eod"&&r.day===f.dataset.day)) return;
+  try{
+    const r=await call("crmstats",{day:f.dataset.day}); if(!r.found) return;
+    const set=(k,val)=>{ const el=f.querySelector(`[name="${k}"]`); if(el && el.value==="" && val!=null) el.value=val; };
+    set("calls",r.calls); set("conversations",r.conversations); set("visits",r.visits);
+  }catch(e){}
+}
+
+function reportForm(type){
+  const f = type==="eod" ? EOD_FIELDS[kind()] : [];
+  const tf = type==="eod" ? TEXT_FIELDS : EOW_TEXT;
+  const day = type==="eod" ? (S.today>=DAYS[0][0] && S.today<=DAYS[4][0] ? S.today : DAY) : DAYS[4][0];
+  const ex = S.reports.find(r=>r.kind===type && r.day===day);
+  const auto = (!ex && type==="eod") ? autoEod(day) : {};
+  const v = k => esc(ex?.data?.[k] ?? auto[k] ?? "");
+  let sums = "";
+  if (type==="eow"){
+    const eods = S.reports.filter(r=>r.kind==="eod");
+    const keys = EOD_FIELDS[kind()].filter(x=>x[2]==="number");
+    sums = `<dl class="kv" style="margin-bottom:12px">${keys.map(([k,l])=>`<dt>${l}</dt><dd class="mono">${eods.reduce((a,r)=>a+(Number(r.data?.[k])||0),0)}</dd>`).join("")}<dt>Daily reports sent</dt><dd class="mono">${eods.length} of 5</dd></dl>`;
+  }
+  return `<form data-report="${type}" data-day="${day}">
+    ${sums}
+    ${(!ex && type==="eod" && kind()==="setter")?`<p class="callout small" style="margin:0 0 12px">Filled in automatically from your clock, your tasks and the CRM (calls, conversations, texts, visits booked). Check every number, add what's missing, then send.</p>`:""}
+    ${f.length?`<div class="grid2">${f.map(([k,l,t])=>`<label>${l}<input id="${type}-${k}" name="${k}" type="${t}" ${t==="number"?'min="0" step="any" inputmode="decimal"':""} value="${v(k)}"></label>`).join("")}</div>`:""}
+    <div class="grid2" style="margin-top:12px">${tf.map(([k,l])=>`<label>${l}<textarea id="${type}-${k}" name="${k}">${v(k)}</textarea></label>`).join("")}</div>
+    <label style="margin-top:12px;max-width:260px">How did today go? (1–5)<select id="${type}-rating" name="rating">${["","1","2","3","4","5"].map(n=>`<option ${String(ex?.data?.rating??"")===n?"selected":""}>${n}</option>`).join("")}</select></label>
+    <div class="formfoot"><button class="btn primary" type="submit">${ex?"Update":"Send"} ${type==="eod"?"end-of-day":"end-of-week"} report for ${fmtDay(day+"T12:00:00")}</button>${ex?`<span class="small muted">Sent ${fmtDay(ex.submitted_at)} ${fmtTime(ex.submitted_at)}</span>`:""}</div>
+  </form>`;
+}
+
+function pastReports(){
+  if (!S.reports.length) return `<p class="muted small">No reports yet.</p>`;
+  return S.reports.map(r=>`<div class="report">
+    <b>${r.kind==="eod"?"End of day":"End of week"} · ${fmtDay(r.day+"T12:00:00")}</b>
+    ${r.feedback?`<div class="fb"><b>Team feedback:</b><br>${esc(r.feedback).replace(/\n/g,"<br>")}</div>`:`<span class="small muted">Waiting for feedback.</span>`}
+  </div>`).join("");
+}
+
+
+// ── Scorecard (like a "Superhost" card): system numbers + team input + your feedback → your review ──
+const TRIAL = {start:"2026-11-16", end:"2027-02-13", checks:[["2026-12-16","Day 30"],["2027-01-15","Day 60"],["2027-02-13","Day 90"]]};
+// Per-person trial start (people who joined after Nov 16). Day 30/60/90 counted from their own start.
+const TRIAL_START = {eugene:"2026-12-07"};
+function addDays(a,n){ const d=new Date(a+"T12:00:00Z"); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); }
+function trialFor(pid){ const st=TRIAL_START[pid]; if(!st) return TRIAL; const c=[[addDays(st,30),"Day 30"],[addDays(st,60),"Day 60"],[addDays(st,90),"Day 90"]]; return {start:st, end:c[2][0], checks:c}; }
+function shortDay(a){ return new Date(a+"T12:00:00Z").toLocaleDateString("en-US",{month:"short",day:"numeric",timeZone:"UTC"}); }
+function workdaysBetween(a,b){ let n=0; for(let d=new Date(a+"T12:00:00Z"); d<=new Date(b+"T12:00:00Z"); d.setUTCDate(d.getUTCDate()+1)){ const w=d.getUTCDay(); if(w>0&&w<6) n++; } return n; }
+function scoreData(D, k, pid){
+  const TRIAL=trialFor(pid), D30=TRIAL.checks[0][0], D60=TRIAL.checks[1][0], SD=shortDay(TRIAL.start);
+  const today=D.today, started=today>=TRIAL.start;
+  const eods=D.reports.filter(r=>r.kind==="eod");
+  const lastDay = eods.some(r=>r.day===today)? today : new Date(new Date(today+"T12:00:00Z").getTime()-864e5).toISOString().slice(0,10);
+  const wd = started? workdaysBetween(TRIAL.start,lastDay) : 0;
+  const repPct = wd? Math.min(100,Math.round(100*eods.length/wd)) : null;
+  const due=D.tasks.filter(t=>t.day<today); const tPct = due.length? Math.round(100*due.filter(t=>t.status==="done").length/due.length) : null;
+  const sum=key=>eods.reduce((a,r)=>a+(Number(r.data?.[key])||0),0);
+  const rat=D.ratings||[]; const team = rat.length? Math.round(10*rat.reduce((a,r)=>a+r.rating,0)/rat.length)/10 : null;
+  const selfR=eods.map(r=>Number(r.data?.rating)).filter(n=>n>0); const self = selfR.length? Math.round(10*selfR.reduce((a,b)=>a+b,0)/selfR.length)/10:null;
+  const ideas=(D.ideas||[]).length;
+  const next=TRIAL.checks.find(c=>c[0]>=today)||TRIAL.checks[2];
+  const st=(v,ok)=> v===null? ["wait","–", started?"Not enough data yet":"Starts "+SD] : ok? ["ok","✓","Doing great!"] : ["warn","!","Keep going"];
+  const cards=[
+    {src:"System", big:repPct===null?"–":repPct+"%", lbl:"Daily reports sent", crit:"Criteria: 90% of workdays", s:st(repPct,repPct>=90)},
+    {src:"System", big:tPct===null?"–":tPct+"%", lbl:"Tasks done on time", crit:"Criteria: 90%", s:st(tPct,tPct>=90)},
+    k==="rosalia"
+      ? {src:"System", big:String(sum("profiles")+sum("meetings")), lbl:"Partners and demos", crit:`${sum("profiles")} partner profiles · ${sum("meetings")} demos booked · ${sum("calls")} calls. Criteria: set at Day 30`, s: today<D30 ? ["wait","–","Training period"] : st(sum("profiles")+sum("meetings"), sum("profiles")+sum("meetings")>=8)}
+      : k==="setter"
+      ? {src:"System · CRM", big:String(sum("visits")), lbl:`Site visits booked`, crit:`${sum("calls")} calls · ${sum("conversations")} conversations. Criteria: 6+ a month from Day 60`, s: today<D60 ? ["wait","–","Training period"] : st(sum("visits"), sum("visits")>=6)}
+      : {src:"System", big:String(sum("posts")), lbl:"Posts drafted", crit:`${sum("follows")} profiles followed. Criteria: set in your 30-day plan`, s:["wait","–","Tracked"]},
+    k==="rosalia" ? {src:"System", big:String(sum("conversations")), lbl:"Conversations", crit:`${sum("messages")} WhatsApp/emails sent. Criteria: 15+ a week from Day 30`, s: today<D30 ? ["wait","–","Training period"] : st(sum("conversations"), sum("conversations")>=15)} :
+    (()=>{ const best=(D.quiz||[]).filter(q=>q.quiz==="hvac1").reduce((m,q)=>Math.max(m,q.score),-1); return {src:"System", big:best<0?"–":best+"/18", lbl:"HVAC knowledge check", crit:"Criteria: 15 of 18", s: best<0? ["wait","–","Not taken yet"] : best>=15? ["ok","✓","Passed"] : ["warn","!","Retake"]}; })(),
+    {src:"Team input", big:team===null?"–":"★ "+team, lbl:"Team rating", crit:"Criteria: 4.0 of 5", s: team===null? ["wait","–","First rating "+fmtDay(next[0]+"T12:00:00")] : st(team, team>=4)},
+    {src:"Your feedback", big:String(ideas), lbl:"Ideas shared", crit:`Your day rating: ${self??"–"} of 5. Criteria: 1+ idea a month`, s: started? st(ideas, ideas>=1) : ["wait","–","Starts "+SD]},
+  ];
+  return {cards, next, started, TRIAL};
+}
+function scorecardHTML(D,k,{compact=false,pid=null}={}){
+  const {cards,next,started,TRIAL}=scoreData(D,k,pid);
+  const good=cards.filter(c=>c.s[0]==="ok").map(c=>c.lbl.toLowerCase()), work=cards.filter(c=>c.s[0]==="warn").map(c=>c.lbl.toLowerCase());
+  const review = !started ? `Your first review is on ${fmtDay(next[0]+"T12:00:00")} (${next[1]}). It starts counting on ${fmtDay(TRIAL.start+"T12:00:00")}.`
+    : `${next[1]} review on ${fmtDay(next[0]+"T12:00:00")}. ${good.length?`Doing great: ${good.join(", ")}. `:""}${work.length?`To work on: ${work.join(", ")}. `:""}${!good.length&&!work.length?"Not enough data yet. ":""}The team adds its rating and comments, and you add your feedback, before the review.`;
+  const grid=`<div class="sc-grid">${cards.map(c=>`<div class="sc"><span class="src">${c.src}</span><div class="big">${c.big}</div><div class="lbl">${c.lbl}</div><div class="crit">${c.crit}</div><div class="stat ${c.s[0]}"><i>${c.s[1]}</i>${c.s[2]}</div></div>`).join("")}</div>`;
+  if(compact) return grid+`<div class="review small">${esc(review)}</div>`;
+  return `<div class="sc-head">
+      <div class="sc-intro"><div class="period"><small>Assessment period</small><b>90-day trial · ${shortDay(TRIAL.start)} – ${shortDay(TRIAL.end)}</b></div>
+      <p class="small muted">Every 30 days (Day 30, 60 and 90) we review your scorecard together. Meet the criteria to move from trial to the team, with options for additional perks and incentives.</p></div>
+      ${grid}
+    </div>
+    <div class="flow"><span>System numbers</span><b>+</b><span>Team input</span><b>+</b><span>Your feedback</span><b>=</b><span><strong>Your review</strong></span></div>
+    <div class="review">${esc(review)}</div>`;
+}
+const VERDICT={pass:"Pass",coach:"Coaching",fail:"Needs work",not_scored:"Not scored"};
+function reviewHTML(r,who){
+  const li=a=>(a||[]).map(x=>`<li>${esc(x)}</li>`).join("");
+  return `<div class="idea"><span class="small muted">${who?`<b>${esc(who)}</b> · `:""}${fmtDay(r.called_at)} ${fmtTime(r.called_at)} · ${esc(r.contact||"call")} · ${Math.max(1,Math.round((r.seconds||0)/60))} min</span>
+    <div><b>${r.score??"–"}/100 · ${esc(VERDICT[r.verdict]||r.verdict||"")}</b>${r.outcome?` <span class="small muted">· ${esc(r.outcome.replace(/_/g," "))}</span>`:""}</div>
+    ${(r.flags||[]).length?`<div class="fb small" style="border-color:var(--bad)"><b>Fix right away:</b><ul>${li(r.flags)}</ul></div>`:""}
+    ${r.summary?`<div class="small" style="white-space:pre-wrap">${esc(r.summary)}</div>`:""}
+    ${(r.strengths||[]).length?`<div class="small"><b>What went well</b><ul>${li(r.strengths)}</ul></div>`:""}
+    ${(r.coaching||[]).length?`<div class="small"><b>Try on your next call</b><ul>${li(r.coaching)}</ul></div>`:""}</div>`;
+}
+function callReviewsHTML(){
+  const rs=S.callReviews||[];
+  if(!rs.length) return `<p class="small muted">No reviewed calls yet. Every call you make with the CRM's browser dialer is recorded, reviewed against the script, and shows up here a few minutes later with what went well and what to try next time.</p>`;
+  const td=rs.filter(r=>nyDay(r.called_at)===S.today), sc=td.filter(r=>r.score!=null);
+  const avg=sc.length?Math.round(sc.reduce((a,r)=>a+r.score,0)/sc.length):null;
+  return `<p class="small">Today: <b>${td.length}</b> reviewed call${td.length===1?"":"s"}${avg!=null?` · average <b>${avg}/100</b>`:""}.</p>${rs.slice(0,8).map(r=>reviewHTML(r)).join("")}`;
+}
+let FF={f:"todo",q:"",kind:"",show:25};
+const FSTAT=[["todo","To do"],["followed","Followed"],["liked","Followed + liked"],["no_profile","No social profile"],["lead","Lead: tell Ana"]];
+function followsHTML(){
+  const all=S.follows||[];
+  const kinds=[...new Set(all.map(f=>f.kind).filter(Boolean))];
+  const worked=all.filter(f=>f.status!=="todo"&&f.status!=="skip").length;
+  const q=FF.q.toLowerCase();
+  const list=all.filter(f=>{
+    if(FF.f==="todo"&&f.status!=="todo") return false;
+    if(FF.f==="like"&&f.status!=="followed") return false;
+    if(FF.f==="done"&&(f.status==="todo"||f.status==="skip")) return false;
+    if(FF.kind&&f.kind!==FF.kind) return false;
+    return !q||[f.organization,f.contact,f.kind].join(" ").toLowerCase().includes(q);
+  });
+  const enc=encodeURIComponent;
+  const rows=list.slice(0,FF.show).map(f=>{
+    const name=f.organization||f.contact||"";
+    const links=`<a href="https://www.linkedin.com/search/results/all/?keywords=${enc(name)}" target="_blank" rel="noopener">LinkedIn</a> · <a href="https://www.google.com/search?q=${enc(name+" facebook OR instagram")}" target="_blank" rel="noopener">Facebook / Instagram</a>`;
+    return `<div class="idea"><div><b>${esc(name)}</b>${f.contact&&f.contact!==f.organization?` · ${esc(f.contact)}`:""} <span class="small muted">· ${esc(f.kind||"")} · ${esc(f.brand||"")}</span></div>
+      ${f.summary?`<div class="small">${esc(f.summary)}</div>`:""}${f.task?`<div class="small"><b>Do:</b> ${esc(f.task)}</div>`:""}
+      <div class="small">Find them: ${links}</div>
+      ${f.status==="skip"?`<div class="small" style="color:var(--bad)"><b>Do not contact.</b></div>`:`<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center"><select id="fs-${f.id}">${FSTAT.map(([k,l])=>`<option value="${k}" ${f.status===k?"selected":""}>${l}</option>`).join("")}</select><input id="fn-${f.id}" placeholder="Note: profile link, what you liked" value="${esc(f.note||"")}" style="flex:1;min-width:180px"><button class="btn sm primary" data-fsave="${f.id}">Save</button></div>`}</div>`;
+  }).join("");
+  return `<p class="small"><b>${worked}</b> of ${all.length} done. Every other day, open <b>To like</b> and like the latest post of everyone you followed.</p>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;margin:8px 0">${[["todo","To do"],["like","To like"],["done","Done"]].map(([k,l])=>`<button class="btn sm ${FF.f===k?"primary":""}" data-ff="${k}">${l}</button>`).join("")}
+    <select id="ffkind"><option value="">All types</option>${kinds.map(k=>`<option ${FF.kind===k?"selected":""}>${esc(k)}</option>`).join("")}</select>
+    <input id="ffq" placeholder="Search name or company" value="${esc(FF.q)}"></div>
+    ${rows||`<p class="muted small">Nothing here.</p>`}${list.length>FF.show?`<button class="btn sm" id="ffmore">Show more (${list.length-FF.show} left)</button>`:""}`;
+}
+let CHATP=null, BCHAN="mechanical";
+const MYCHAN=()=>kind()==="rosalia"?"rosalia":"mechanical";
+const myMsgs=()=>(S.messages||[]).filter(m=>(m.channel||"mechanical")===MYCHAN());
+function chatThreadHTML(msgs, mine){
+  if(!msgs.length) return `<p class="small muted">No messages yet. Say hi!</p>`;
+  return msgs.map(m=>{ const me=mine(m); return `<div class="msg ${me?"me":"them"}">${esc(m.body)}<small>${me?"You":esc(m.sender_name||"")} · ${fmtDay(m.at)} ${fmtTime(m.at)}</small></div>`; }).join("");
+}
+function scrollChat(){ const c=$(".chat"); if(c) c.scrollTop=c.scrollHeight; }
+function guideText(){
+  const parts=[];
+  const tpl=$("#tutorials"); if(tpl) tpl.content.querySelectorAll("details.tut").forEach(d=>{ const f=(d.dataset.for||"").split(" "); if(f.includes("all")||f.includes(kind())) parts.push("## "+(d.querySelector("summary")?.textContent||"").trim()+"\n"+d.textContent.replace(/\s+/g," ").trim()); });
+  const tasks=(S.tasks||[]).map(t=>`- ${t.day} · ${t.title}: ${t.detail||""}`).join("\n");
+  return (`# Your tasks this week\n${tasks}\n\n# Your tutorials\n`+parts.join("\n\n")).slice(0,80000);
+}
+function ownerGuide(){
+  const parts=[];
+  const tpl=$("#tutorials"); if(tpl) tpl.content.querySelectorAll("details.tut").forEach(d=>parts.push("## "+(d.querySelector("summary")?.textContent||"").trim()+" (for: "+(d.dataset.for||"")+")\n"+d.textContent.replace(/\s+/g," ").trim()));
+  const people=(B?.people||[]).map(p=>`- ${p.id}: ${p.name}, ${p.role}`).join("\n");
+  const tasks=(B?.tasks||[]).map(t=>`- ${t.person} · ${t.day} · ${t.status} · ${t.title}: ${t.detail||""}`).join("\n");
+  return (`# Team\n${people}\n\n# Everyone's tasks this week\n${tasks}\n\n# All tutorials\n`+parts.join("\n\n")).slice(0,80000);
+}
+function ownerAskHTML(){
+  const list=(S?.questions||[]).slice(0,5).map(q=>`<div class="idea"><span class="small muted">${fmtDay(q.at)} ${fmtTime(q.at)}</span><div><b>${esc(q.body)}</b></div>${q.answer?`<div class="fb small" style="white-space:pre-wrap">${esc(q.answer)}</div>`:`<span class="small muted">The tutorials and task plans don't cover this one.</span>`}</div>`).join("");
+  return `<form id="ownerask" style="display:grid;gap:8px"><label>Your question<textarea name="text" placeholder="Anything about the team's tasks, tutorials or how the hub works…"></textarea></label><div><button class="btn primary" type="submit">Ask</button></div></form>${list}`;
+}
+function questionsHTML(){
+  const list=(S.questions||[]).slice(0,10).map(q=>{
+    let ans="";
+    if(q.answer) ans=`<div class="fb small"><b>${esc(q.answered_by||"Team")}:</b> <span style="white-space:pre-wrap">${esc(q.answer)}</span></div>`;
+    let foot="";
+    if(q.status==="auto"&&q.helpful==null) foot=`<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn sm" data-qh="${q.id}" data-v="1">That answered it</button><button class="btn sm" data-qh="${q.id}" data-v="0">I still need help</button></div>`;
+    else if(q.status==="open") foot=`<span class="small muted">${q.helpful===false?"Sent to the team. ":""}The team will answer here.</span>`;
+    return `<div class="idea"><span class="small muted">${fmtDay(q.at)} ${fmtTime(q.at)}</span><div style="white-space:pre-wrap"><b>${esc(q.body)}</b></div>${ans}${foot}</div>`;
+  }).join("");
+  return `<form id="askform" style="display:grid;gap:8px;margin-top:10px"><label>Your question<textarea name="text" placeholder="Anything that isn't clear: a task, a tutorial, the CRM, what to say to a contact…"></textarea></label><div><button class="btn primary" type="submit">Submit question</button></div></form>${list}`;
+}
+function ideasHTML(){
+  const list=(S.ideas||[]).map(i=>`<div class="idea"><span class="small muted">${fmtDay(i.at)} ${fmtTime(i.at)}</span><div style="white-space:pre-wrap">${esc(i.body)}</div>${i.reply?`<div class="fb small"><b>Team reply:</b> ${esc(i.reply)}</div>`:`<span class="small muted">The team will reply here.</span>`}</div>`).join("");
+  return `<form id="ideaform" style="display:grid;gap:8px;margin-top:12px"><label>Your idea or feedback<textarea name="text" placeholder="Something that slowed you down, a step we could skip, a tool or script that would help…"></textarea></label><div><button class="btn primary" type="submit">Share with the team</button></div></form>${list}`;
+}
+
+
+const QUIZ = [
+ ["What does Mechanical Enterprise mainly sell?",["Small repairs and 24/7 emergency calls","Installations, replacements and maintenance programs","Plumbing","Appliance repair"]],
+ ["Which system heats and cools a home with one outdoor unit and no burner?",["Boiler","Furnace","Heat pump","Water heater"]],
+ ["A building has no ducts. Which system is usually the best fit?",["Ductless mini-split","Central AC with a furnace","Boiler","Rooftop unit"]],
+ ["An RTU is:",["A thermostat","A packaged heating and cooling unit on the roof of a commercial building","A type of boiler","A duct-cleaning tool"]],
+ ["VRF/VRV systems are:",["Window units","One outdoor system feeding many indoor units, each zone at its own temperature","Gas furnaces","Water heaters"]],
+ ["PTACs are most common in:",["Single-family basements","Hotel rooms and apartments, through the wall","Warehouse rooftops","Cars"]],
+ ["One “ton” of cooling equals:",["1,000 BTU per hour","12,000 BTU per hour","2,000 pounds of refrigerant","1 kilowatt"]],
+ ["A client says “Our AC is from 2008 and uses R-22.” What do you do?",["Tell them it will fail soon","Quote a price for a new unit","Note their words and book a visit so our team can assess it","Tell them to call a repair company"]],
+ ["A property manager asks “How much for a maintenance contract?” Best answer:",["“About $2,000 a year.”","“Every building is different; our team will see it during the visit and send a written proposal. Does Tuesday at 10 or Wednesday at 2 work?”","“We're the cheapest in New Jersey.”","“I'll text you a price tonight.”"]],
+ ["A homeowner asks “Do you offer 24/7 emergency service?”",["“Yes, always.”","“We focus on installations, replacements and maintenance programs. I'll pass your request to our team.”","“Yes, same-day guaranteed.”","End the call."]],
+ ["What is our 10-year coverage?",["Free and included in every job","Optional parts and labor coverage for new installations; existing systems may qualify after an inspection","A 10-year price lock","A rebate"]],
+ ["Our positioning in one line:",["The cheapest HVAC in New Jersey","Premium service for an affordable cost","Same-day repairs","Discount installs"]],
+ ["Which is a sign a commercial building may need replacement planning?",["Tenants complain about uneven heat and the units are about 18 years old","The thermostat is new","The lobby was painted","The parking lot is full"]],
+ ["Who should you ask for on a commercial call?",["Whoever answers","The decision-maker: owner, property manager or facilities manager","The tenants","Security"]],
+ ["A developer asks “Which is cheaper, VRF or mini-splits?”",["“Mini-splits, always.”","“VRF, always.”","“Our team reviews your drawings and prepares options. Can you send the mechanical drawings?”","Give your best guess"]],
+ ["A contact says “Don't call me again.”",["Call back next week","Add a DO NOT CALL note with the date and never contact them again","Text instead","Email instead"]],
+ ["Which credentials can you mention?",["Licensed NJ Master HVACR contractor, EPA-certified technicians, WMBE/SBE certified","“Voted #1 in NJ”","Factory-authorized for every brand","50 years in business"]],
+ ["Where do we work?",["New York City","New Jersey","Pennsylvania only","Nationwide"]],
+];
+function quizHTML(){
+  const best=(S.quiz||[]).filter(q=>q.quiz==="hvac1").sort((a,b)=>b.score-a.score)[0];
+  return `${best?`<p class="callout">Your best score: <b>${best.score} of ${best.total}</b> ${best.score>=15?"· Passed ✓":"· Pass mark is 15. Review the tutorials and try again."}</p>`:""}
+  <form id="quizform" style="display:grid;gap:14px;margin-top:12px">${QUIZ.map(([q,opts],i)=>`<fieldset class="qz" id="qz-${i}" style="border:1px solid var(--line);border-radius:10px;padding:12px 14px;margin:0"><legend style="font-weight:600;padding:0 6px">${i+1}. ${esc(q)}</legend>${opts.map((o,j)=>`<label style="display:flex;gap:8px;align-items:flex-start;font-weight:400;color:var(--ink);font-size:15px;margin:6px 0"><input type="radio" name="q${i}" value="${j}" style="width:auto;margin-top:4px"> <span>${esc(o)}</span></label>`).join("")}<div class="qres small"></div></fieldset>`).join("")}
+  <div><button class="btn primary" type="submit">Check my answers</button></div></form>`;
+}
+
+let MGR=null;
+function lockIfReadonly(){
+  if(!S?.me?.readonly) return;
+  document.querySelectorAll('#app button:not(.tab):not(.linkish):not(.keep), #app input:not(.keep), #app textarea, #app select, .bar [data-ev]').forEach(el=>{ el.disabled=true; });
+  if(!document.getElementById('ro-note')){ const n=document.createElement('div'); n.id='ro-note'; n.className='callout'; n.style.margin='0 0 4px'; n.style.display='flex'; n.style.gap='10px'; n.style.alignItems='center'; n.style.flexWrap='wrap';
+    n.innerHTML=`<span>Viewing <b>${esc(S.me.name)}</b>'s hub exactly as they see it. Read-only: nothing can be changed here.</span>`;
+    if(MGR){ const bk=document.createElement('button'); bk.className='btn sm keep'; bk.textContent='← Back to team board'; bk.disabled=false; bk.onclick=()=>{ S=MGR; MGR=null; renderBar(); loadBoard(); timer=setInterval(()=>{ if(!document.querySelector("textarea:focus,input:focus")) loadBoard(); },30000); setInterval(async()=>{ try{ const r=await call("chat_board"); const n=(r.messages||[]).length; if(n!==(B?.messages||[]).length){ B.messages=r.messages||[]; if(!document.querySelector("textarea:focus,input:focus")||document.activeElement?.closest("#bchatform")&&!$("#bchatform textarea").value) renderBoard(); } }catch{} },12000); }; n.append(bk); }
+    $('#app').prepend(n); }
+}
+
+const RESULTS_SETTER=[["todo","Not started"],["researched","Researched & cleaned"],["no_answer","Called · no answer"],["voicemail","Voicemail left"],["conversation","Conversation"],["follow_up","Follow-up set"],["visit_booked","Visit booked"],["not_interested","Not interested"],["dnc","Do not call"],["bad_number","Wrong / bad number"]];
+const RESULTS_ROSALIA=[["todo","Not started"],["researched","Researched & cleaned"],["no_answer","Called · no answer"],["voicemail","Voicemail left"],["conversation","Conversation"],["follow_up","Interested · follow-up set"],["visit_booked","Meeting booked for the team"],["closed","Closed · said yes"],["not_interested","Not interested"],["dnc","Do not contact"],["bad_number","Wrong / bad number"]];
+const RESULTS_FOR=()=>kind()==="rosalia"?RESULTS_ROSALIA:RESULTS_SETTER;
+const RES_LABEL=new Proxy({},{get:(_,k)=>Object.fromEntries(RESULTS_FOR())[k]});
+const SEG_LABEL={new_lead:"New lead",past_customer:"Contacted us before",past_commercial:"Commercial prospect",prior_inquiry:"Contacted us before",commercial_prospect:"Commercial prospect",warm_commercial:"Email contact",warm_contact:"Email contact",pm_prospect:"Property / real estate",intl_partner:"International partner",nj_agent:"NJ agent",rg_pm:"Property manager",abrevo_biz:"Abrevo · local business",owner_prospect:"Business owner"};
+function weekStartOf(day){ const d=new Date(day+"T12:00:00Z"); const w=d.getUTCDay(); d.setUTCDate(d.getUTCDate()-((w+6)%7)); return d.toISOString().slice(0,10); }
+function addDays(day,n){ const d=new Date(day+"T12:00:00Z"); d.setUTCDate(d.getUTCDate()+n); return d.toISOString().slice(0,10); }
+function goalProgress(D, g){
+  const ws=g.week_start, we=addDays(ws,6), inW=day=>day>=ws&&day<=we;
+  const eods=(D.reports||[]).filter(r=>r.kind==="eod"&&inW(r.day));
+  const sum=k=>eods.reduce((a,r)=>a+(Number(r.data?.[k])||0),0);
+  switch(g.metric){
+    case "worked": return (D.assignments||[]).filter(a=>a.worked_at&&inW(nyDay(a.worked_at))).length;
+    case "reports": return eods.length;
+    case "quiz": return (D.quiz||[]).some(q=>q.quiz==="hvac1"&&q.score>=15)?1:0;
+    default: return sum(g.metric);
+  }
+}
+function goalsHTML(D, ws){
+  const gs=(D.goals||[]).filter(g=>g.week_start===ws);
+  if(!gs.length) return `<p class="muted small">No goals set for this week yet.</p>`;
+  return `<div class="goals">${gs.map(g=>{ const v=goalProgress(D,g), t=Number(g.target), pct=t?Math.min(100,Math.round(100*v/t)):0;
+    return `<div class="goal"><span class="gl">${esc(g.label)}</span><div class="gv">${g.metric==="quiz"?(v?"Passed":"Not yet"):v}${g.metric==="quiz"?"":` <small>of ${t}</small>`}</div><div class="track"><i style="width:${g.metric==="quiz"?(v?100:0):pct}%"></i></div>${(g.metric==="quiz"?v:v>=t)?`<span class="ok">✓ Goal reached</span>`:""}</div>`;}).join("")}</div>`;
+}
+let CFILTER="todo", CSHOW=25, CQ="";
+function contactsHTML(){
+  const all=S.assignments||[];
+  const q=CQ.toLowerCase();
+  const list=all.filter(a=>(CFILTER==="todo"?a.result==="todo":a.result!=="todo")).filter(a=>!q||[a.label,a.company,a.phone,a.email].join(" ").toLowerCase().includes(q));
+  const done=all.filter(a=>a.result!=="todo").length;
+  const rows=list.slice(0,CSHOW).map(a=>{
+    const href=a.crm_type==="lead"?`/leads/${a.crm_id}`:`/customers/${a.crm_id}`;
+    return `<div class="crow">
+      <div><div class="cn">${esc(a.label||"Contact")}<span class="seg">${esc(SEG_LABEL[a.segment]||a.segment||"")}</span></div>
+        <div class="meta">${[a.company,a.phone,a.email].filter(Boolean).map(esc).join(" · ")}</div>
+        <div class="todo"><b>What to do:</b> ${esc(a.action||"")}</div>
+        ${a.talk?`<div class="callout" style="margin-top:6px;font-size:14px"><b>What to say:</b> ${esc(a.talk)}</div>`:""}
+        ${a.goal?`<div class="todo"><b>Goal:</b> ${esc(a.goal)}</div>`:""}
+        ${(a.crm_type==="lead"||a.crm_type==="customer")?`<a class="crmbtn" href="${href}" target="_top">Open in CRM →</a>`:""}
+        ${kind()==="setter"&&(a.crm_type==="lead"||a.crm_type==="customer")?visitHTML(a):""}</div>
+      <div class="act"><label>Result<select data-ares="${a.id}">${RESULTS_FOR().map(([k,l])=>`<option value="${k}" ${a.result===k?"selected":""}>${l}</option>`).join("")}</select></label>
+        <input type="text" id="anote-${a.id}" placeholder="Short note (what happened, next step)" value="${esc(a.note||"")}">
+        ${(a.email&&(a.crm_type==="lead"||a.crm_type==="customer"))?`<label class="small" style="display:flex;gap:6px;align-items:center;font-weight:400"><input type="checkbox" id="amail-${a.id}" style="width:auto"> Send follow-up email (written from your note)</label>`:""}
+        <div class="row"><button class="btn sm" data-asave="${a.id}">Save</button>${a.worked_at?`<span class="res-done">✓ ${esc(RES_LABEL[a.result]||"")} · ${fmtDay(a.worked_at)}</span>`:""}</div></div>
+    </div>`;}).join("");
+  return `<p class="lede">${all.length} contacts assigned to you · ${done} worked. ${kind()==="rosalia" ? "Work them top to bottom: international partners first, then NJ agents, property managers and local businesses. Record the result on each one." : "Work them top to bottom: new leads first, then people who contacted us before, then prospects. Record the result on each one."}</p>
+    <div class="ctabs">${[["todo","To do"],["worked","Worked"]].map(([k,l])=>`<button class="tab" data-cf="${k}" aria-selected="${CFILTER===k}">${l}</button>`).join("")}
+      <input type="text" class="keep" id="csearch" placeholder="Search name, company, phone" value="${esc(CQ)}" style="max-width:280px"></div>
+    ${rows||`<p class="muted small">Nothing here.</p>`}
+    ${list.length>CSHOW?`<div style="margin-top:10px"><button class="btn sm keep" id="cmore">Show ${Math.min(25,list.length-CSHOW)} more (${list.length-CSHOW} left)</button></div>`:""}`;
+}
+function wireContacts(){
+  document.querySelectorAll("[data-cf]").forEach(b=>b.onclick=()=>{CFILTER=b.dataset.cf; CSHOW=25; rerenderContacts();});
+  const cs=$("#csearch"); if(cs) cs.oninput=()=>{ CQ=cs.value; clearTimeout(cs._t); cs._t=setTimeout(()=>{rerenderContacts(); const n=$("#csearch"); n.focus(); n.setSelectionRange(n.value.length,n.value.length);},300); };
+  const m=$("#cmore"); if(m) m.onclick=()=>{CSHOW+=25; rerenderContacts();};
+  document.querySelectorAll("[data-asave]").forEach(b=>b.onclick=async()=>{ const id=b.dataset.asave; b.disabled=true;
+    try{ S={...S,...(await call("assignresult",{id:Number(id),result:document.querySelector(`[data-ares="${id}"]`).value,note:$("#anote-"+id).value,send_email:!!($("#amail-"+id)||{}).checked}))}; const em=S.email_status; delete S.email_status; delete DRAFTS["anote-"+id]; rerenderContacts(); const g=$("#goals"); if(g) g.innerHTML=goalsHTML(S,weekStartOf(DAY||S.today)); renderTabCounts(); toast(em?("Saved. "+em):"Saved"); }catch(e){ toast(e.message); b.disabled=false; } });
+  wireVisits();
+  lockIfReadonly();
+}
+function renderTabCounts(){}
+
+// ── Ask Jhon (Dec 11): every visit is confirmed with the team before the client ──
+// Residential installs → Jhon; service/repair calls → Ana. Mon–Fri, starts 9 AM–5 PM, never same day.
+const VOPEN=new Set();
+const VHOURS=[9,10,11,12,13,14,15,16,17];
+const hLabel=h=>((h+11)%12+1)+":00 "+(h<12?"AM":"PM");
+function nextWeekdays(n){ const out=[]; const d=new Date((S.today||nyDay(new Date().toISOString()))+"T12:00:00Z"); while(out.length<n){ d.setUTCDate(d.getUTCDate()+1); const w=d.getUTCDay(); if(w>0&&w<6) out.push(d.toISOString().slice(0,10)); } return out; }
+function visitHTML(a){
+  const r=(S.visitRequests||[]).find(x=>x.assignment_id===a.id&&x.status!=="cancelled");
+  if(r){
+    const who=r.reviewer||"Jhon", ok=r.status==="confirmed", last=(r.messages||[]).slice(-1)[0];
+    const st=ok?`Confirmed: ${esc(r.confirmed_label)}`:r.status==="answered"?`${esc(who)} replied`:`Waiting for ${esc(who)}`;
+    return `<div class="vr ${ok?"ok":r.status==="answered"?"":"wait"}">
+      <div class="vh"><span>Visit request · ${r.kind==="service"?"service call (Ana)":"install estimate (Jhon)"}</span><span class="vs">${st}</span></div>
+      ${(r.messages||[]).map(m=>`<div class="vm ${m.who!=="caller"?"them":""}"><small>${esc(m.name)} · ${fmtDay(m.at)} ${fmtTime(m.at)}</small>${esc(m.body)}</div>`).join("")}
+      ${ok&&r.crm_appointment_id?`<div class="callout" style="font-size:14px"><b>Booked:</b> ${esc(r.confirmed_label)} is on the CRM calendar. The team has the invite and the client got the confirmation text.</div>`
+        :ok?`<div class="callout" style="font-size:14px"><b>Next:</b> call the client and confirm <b>${esc(r.confirmed_label)}</b>. Then set Result to <b>Visit booked</b> and press Save: it goes on the CRM calendar for the team, and the client gets the confirmation text.</div>`
+        :`<div class="vt">Times sent: ${(r.times||[]).map(t=>esc(t.label)).join(" · ")}</div>
+      <p class="vt">Tell the client: “Let me confirm with our team and I'll get right back to you.” Don't confirm a time until ${esc(who)} does.</p>`}
+      <input type="text" id="vrr-${r.id}" placeholder="${ok?"Add a note for "+esc(who):"Reply to "+esc(who)+" (answer a question, other times…)"}">
+      <div class="row"><button class="btn sm" data-vreply="${r.id}">Send to ${esc(who)}</button>${ok?"":`<button class="btn sm" data-vcancel="${r.id}">Cancel request</button>`}</div>
+    </div>`;
+  }
+  if(!VOPEN.has(a.id)) return `<div class="row" style="margin-top:10px"><button class="btn sm primary" data-vopen="${a.id}">Ask Jhon for a time</button><span class="vt">Needed before booking any visit</span></div>`;
+  const days=nextWeekdays(3), pre=[10,14,9];
+  return `<div class="vr" data-vform="${a.id}">
+    <div class="vh"><span>Ask the team to confirm a visit</span></div>
+    <div class="g2">
+      <label>Type of visit<select id="vk-${a.id}"><option value="install">Install / replacement estimate</option><option value="service">Service or repair call</option></select></label>
+      <label>ZIP code<input type="text" id="vz-${a.id}" inputmode="numeric" maxlength="5" value="${esc(a.zip||"")}" placeholder="Ask first"></label>
+    </div>
+    <p class="vt" id="vroute-${a.id}">Goes to Jhon. Service or repair calls go to Ana instead.</p>
+    <div class="g2">
+      <label>Current system<input type="text" id="vs-${a.id}" placeholder="e.g. central AC + gas furnace"></label>
+      <label>Age<input type="text" id="va-${a.id}" placeholder="e.g. about 15 years"></label>
+    </div>
+    <label>What they need / what's wrong<textarea id="vsc-${a.id}" rows="2" placeholder="Scope: what to replace, what's not working, who decides, anything Jhon should know"></textarea></label>
+    <label>Visit address<input type="text" id="vad-${a.id}" placeholder="Street, town, NJ ZIP"></label>
+    <label>3 times that work for the client (Mon–Fri, not today)</label>
+    ${[0,1,2].map(i=>`<div class="g3"><input type="date" id="vd${i}-${a.id}" value="${days[i]}" aria-label="Day ${i+1}"><select id="vh${i}-${a.id}" aria-label="Time ${i+1}">${VHOURS.map(h=>`<option value="${h}" ${h===pre[i]?"selected":""}>${hLabel(h)}</option>`).join("")}</select></div>`).join("")}
+    <label>Note for the team (optional)<input type="text" id="vn-${a.id}" placeholder="e.g. prefers mornings"></label>
+    <div class="err" id="verr-${a.id}" hidden></div>
+    <div class="row"><button class="btn sm primary" data-vsend="${a.id}">Send to Jhon</button><button class="btn sm" data-vclose="${a.id}">Cancel</button></div>
+  </div>`;
+}
+function wireVisits(){
+  document.querySelectorAll("[data-vopen]").forEach(b=>b.onclick=()=>{ VOPEN.add(Number(b.dataset.vopen)); rerenderContacts(); });
+  document.querySelectorAll("[data-vclose]").forEach(b=>b.onclick=()=>{ VOPEN.delete(Number(b.dataset.vclose)); rerenderContacts(); });
+  document.querySelectorAll("[id^=vk-]").forEach(sel=>{ const id=sel.id.slice(3); const upd=()=>{ const svc=sel.value==="service"; $("#vroute-"+id).textContent=svc?"Service and repair calls go to Ana first, to see if we can take it.":"Goes to Jhon. Service or repair calls go to Ana instead."; const sb=document.querySelector(`[data-vsend="${id}"]`); if(sb) sb.textContent=svc?"Send to Ana":"Send to Jhon"; }; sel.onchange=upd; upd(); });
+  document.querySelectorAll("[data-vsend]").forEach(b=>b.onclick=async()=>{ const id=b.dataset.vsend, v=k=>($("#"+k+"-"+id)||{}).value||"", err=$("#verr-"+id);
+    const times=[0,1,2].map(i=>({date:v("vd"+i),hour:Number(v("vh"+i))}));
+    b.disabled=true; err.hidden=true;
+    try{ S={...S,...(await call("visit_request",{assignment_id:Number(id),kind:v("vk"),zip:v("vz").trim(),system:v("vs"),age:v("va"),scope:v("vsc"),address:v("vad"),times,note:v("vn")}))};
+      ["vz","vs","va","vsc","vad","vn","vd0","vd1","vd2","vh0","vh1","vh2","vk"].forEach(k=>delete DRAFTS[k+"-"+id]);
+      VOPEN.delete(Number(id)); rerenderContacts(); toast(v("vk")==="service"?"Sent to Ana":"Sent to Jhon. His answer shows on this contact."); }
+    catch(e){ err.textContent=e.message; err.hidden=false; b.disabled=false; } });
+  document.querySelectorAll("[data-vreply]").forEach(b=>b.onclick=async()=>{ const rid=b.dataset.vreply, inp=$("#vrr-"+rid); if(!inp.value.trim()){ inp.focus(); return; } b.disabled=true;
+    try{ S={...S,...(await call("visit_reply",{request_id:Number(rid),text:inp.value}))}; delete DRAFTS["vrr-"+rid]; rerenderContacts(); toast("Sent"); }catch(e){ toast(e.message); b.disabled=false; } });
+  document.querySelectorAll("[data-vcancel]").forEach(b=>b.onclick=async()=>{ const rid=b.dataset.vcancel; b.disabled=true;
+    try{ S={...S,...(await call("visit_cancel",{request_id:Number(rid),text:($("#vrr-"+rid)||{}).value||""}))}; rerenderContacts(); toast("Request cancelled"); }catch(e){ toast(e.message); b.disabled=false; } });
+}
+function rerenderContacts(){ const c=$("#mycontacts-body"); if(c){ c.innerHTML=contactsHTML(); wireContacts(); restoreDrafts(); } }
+
+function renderMember(){
+  renderBar();
+  const tasks = S.tasks;
+  if (!DAY){ DAY = DAYS.find(d=>d[0]===S.today)?.[0] || (S.today<DAYS[0][0]?DAYS[0][0]:DAYS[4][0]); }
+  const dayTasks = tasks.filter(t=>t.day===DAY);
+  const done = a => a.filter(t=>t.status==="done").length;
+  const pct = (a)=> a.length? Math.round(100*done(a)/a.length):0;
+  const doing = tasks.find(t=>t.status==="doing");
+  const blocked = tasks.filter(t=>t.status==="blocked").length;
+  const fbNew = S.reports.filter(r=>r.feedback).length;
+  const nTodo=(S.assignments||[]).filter(a=>a.result==="todo").length;
+  const nFollow=(S.follows||[]).filter(f=>f.status==="todo").length;
+  const unreadMsgs=myMsgs().filter(m=>m.from_manager&&!m.read_at).length;
+  const TABS=[["daily","Daily"],["messages","Messages",unreadMsgs||""],["contacts","My contacts"],["follows","Follow list",nFollow||""],["score","Scorecard"],["reports","Reports",fbNew?fbNew+" feedback":""],["training","Training"],["ideas","Feedback"]].filter(t=>(t[0]!=="contacts"||(S.assignments||[]).length)&&(t[0]!=="follows"||(S.follows||[]).length));
+  if(!TABS.find(t=>t[0]===MTAB)) MTAB="daily";
+  const bar=`<nav class="mtabs" role="tablist">${TABS.map(([k,l,c])=>`<button class="mtab keep" role="tab" data-mtab="${k}" aria-selected="${MTAB===k}">${l}${c?`<span class="cnt">${c}</span>`:""}</button>`).join("")}</nav>`;
+  let body="";
+  if(MTAB==="daily") body=`
+  <section class="card">
+    <div style="display:flex;gap:12px;align-items:baseline;flex-wrap:wrap;justify-content:space-between">
+      <h2 style="margin:0">Today · ${esc((DAYS.find(d=>d[0]===DAY)||[,DAY])[1])}</h2>
+      <span class="mono small">${done(dayTasks)} of ${dayTasks.length} done · <button class="linkish keep" id="goask">Have a question? Ask here</button></span>
+    </div>
+    <div class="track" style="margin-top:10px"><i style="width:${pct(dayTasks)}%"></i></div>
+    ${fbNew?`<p class="small" style="margin:12px 0 0">You have new feedback from the team. See the <button class="linkish keep" data-mtab="reports">Reports</button> tab.</p>`:""}
+    <div class="tasks" style="margin-top:14px">${dayTasks.map(taskHTML).join("") || `<p class="muted">No tasks for today.</p>`}</div>
+  </section>
+  ${kind()==="setter"||(S.callReviews||[]).length?`<section class="card" id="callreviews"><h2>Your call reviews</h2>${callReviewsHTML()}</section>`:""}
+  <section class="card" id="questions">
+    <h2>Questions</h2>
+    <p class="lede">Not sure about something? Ask here. If your tutorials already cover it you'll get an answer right away; if not, the team answers here.</p>
+    ${questionsHTML()}
+  </section>
+  <section class="card" id="reports">
+    <h2>End-of-day report</h2>
+    <p class="lede">Every workday before you clock out.</p>
+    ${reportForm("eod")}
+  </section>`;
+  else if(MTAB==="contacts") body=`<section class="card" id="mycontacts"><h2>My contacts</h2>${S.locked?`<p class="small">Contacts come in batches of ${S.batch||50}. Your next batch opens by itself when fewer than 10 here are left to work. ${S.locked} more are waiting.</p>`:""}<div id="mycontacts-body">${contactsHTML()}</div></section>`;
+  else if(MTAB==="messages") body=`<section class="card"><h2>Messages with the team</h2><p class="small muted">Write to Ana and the team here. Replies show up in this tab.</p><div class="chat" id="chatbox">${chatThreadHTML(myMsgs(), m=>!m.from_manager)}</div>
+    <form id="chatform" class="chatform"><textarea name="text" placeholder="Write a message…"></textarea><button class="btn primary" type="submit">Send</button></form></section>`;
+  else if(MTAB==="follows") body=`<section class="card"><h2>Our accounts</h2><p class="small">Follow and like only from the company account, never your personal profile.</p><ul class="small">
+      <li><b>Mechanical Enterprise:</b> <a href="https://www.facebook.com/844109052114327" target="_blank" rel="noopener">Facebook</a> · <a href="https://www.instagram.com/mechanical_enterprise/" target="_blank" rel="noopener">Instagram</a> · <a href="https://www.youtube.com/@MechanicalEnterprise-AH" target="_blank" rel="noopener">YouTube</a> · LinkedIn page "Mechanical Enterprise LLC" (ask Ana for admin access)</li>
+</ul></section>
+    <section class="card" id="followlist"><h2>Follow list</h2>${followsHTML()}</section>`;
+  else if(MTAB==="score") body=`
+  <section class="card" id="mytime"><h2>Your time: true worked time vs computer time</h2><p class="muted small">Loading…</p></section>
+  <div class="split">
+    <div>
+      <section class="card">
+        <h2>Your scorecard</h2>
+        ${scorecardHTML(S,kind(),{pid:S.me.id})}
+      </section>
+      <section class="card">
+        <h2>You're part of the team</h2>
+        <p class="lede">We grow together. The more invested you are and the more you succeed, the more options open up for you, including additional perks and incentives. Your ideas make the work better for everyone, so tell us what would help.</p>
+      </section>
+    </div>
+    <aside>
+      <section class="card">
+        <h2>Week 1 · training</h2>
+        <p class="lede">Nov 16–20</p>
+        <div class="prog" style="display:grid;gap:12px">
+          <div><span class="small muted">Today</span><div class="track"><i style="width:${pct(dayTasks)}%"></i></div><span class="mono small">${done(dayTasks)} of ${dayTasks.length} done</span></div>
+          <div><span class="small muted">This week</span><div class="track"><i style="width:${pct(tasks)}%"></i></div><span class="mono small">${done(tasks)} of ${tasks.length} done</span></div>
+          <div><span class="small muted">Now</span><span class="small">${doing?esc(doing.title):"No task started"}</span>${blocked?`<span class="small" style="color:var(--bad)">${blocked} blocked</span>`:""}</div>
+        </div>
+      </section>
+      <section class="card">
+        <h2>This week's goals</h2>
+        <p class="lede">Updates as you work, including calls and visits from the CRM.</p>
+        <div id="goals">${goalsHTML(S,weekStartOf(DAY||S.today))}</div>
+      </section>
+    </aside>
+  </div>`;
+  else if(MTAB==="reports") body=`
+  <div class="rsplit">
+    <div>
+      <section class="card" id="reports">
+        <h2>End-of-day report</h2>
+        <p class="lede">Every workday before you clock out.</p>
+        ${reportForm("eod")}
+      </section>
+      <section class="card">
+        <h2>End-of-week report</h2>
+        <p class="lede">Friday. The totals add up from your daily reports.</p>
+        ${reportForm("eow")}
+      </section>
+    </div>
+    <div>
+      <section class="card"><h2>Your reports and team feedback</h2>${pastReports()}</section>
+    </div>
+  </div>`;
+  else if(MTAB==="training") body=`<section class="card" id="quiz"><h2>HVAC knowledge check</h2><p class="lede">18 questions. Pass mark 15 of 18. Watch the "Who we are", "HVAC basics" and "Common questions" tutorials first.</p>${quizHTML()}</section>`;
+  else if(MTAB==="ideas") body=`<section class="card" id="ideas"><h2>Feedback</h2><p class="lede" style="margin-top:4px"><b>Help us improve how we work.</b></p><p class="lede">Any time, about anything: a step that slows you down, a better way to do a task, a tool or a script that would help. The team reads every idea and replies.</p>${ideasHTML()}</section>`;
+  $("#app").innerHTML = bar + body;
+  const tpl = $("#tutorials").content.cloneNode(true);
+  tpl.querySelectorAll("details.tut").forEach(d=>{ const f=d.dataset.for.split(" "); if (!f.includes("all") && !f.includes(kind())) d.remove(); });
+  // Tutorials live in Training, but stay in the page (hidden) so task "Tutorial" buttons can open them.
+  const holder=document.createElement("div"); holder.id="tutholder"; holder.hidden = MTAB!=="training"; holder.appendChild(tpl);
+  $("#app").appendChild(holder);
+  wireMember();
+}
+
+function wireMember(){
+  setTimeout(lockIfReadonly,0);
+  document.querySelectorAll("[data-mtab]").forEach(b=>b.onclick=()=>{MTAB=b.dataset.mtab; saveTab(); renderMember(); window.scrollTo(0,0);});
+  if(MTAB==="messages"){ scrollChat(); if(myMsgs().some(m=>m.from_manager&&!m.read_at)&&!S.me.readonly) call("chat_read",{channel:MYCHAN()}).then(()=>{ (S.messages||[]).forEach(m=>{ if(m.from_manager) m.read_at=m.read_at||new Date().toISOString(); }); }).catch(()=>{}); }
+  const cf=$("#chatform"); if(cf){ const ta=cf.text; ta.onkeydown=e=>{ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); cf.requestSubmit(); } }; cf.onsubmit=async e=>{ e.preventDefault(); const t=ta.value.trim(); if(!t) return; const b=cf.querySelector("button"); b.disabled=true; try{ S={...S,...(await call("chat_send",{text:t,channel:MYCHAN()}))}; renderMember(); setTimeout(()=>$("#chatform textarea")?.focus(),50); }catch(err){ toast(err.message); b.disabled=false; } }; }
+  const ga=$("#goask"); if(ga) ga.onclick=()=>{ $("#questions")?.scrollIntoView({behavior:"smooth"}); setTimeout(()=>$("#askform textarea")?.focus(),400); };
+  document.querySelectorAll("[data-ff]").forEach(b=>b.onclick=()=>{FF.f=b.dataset.ff; FF.show=25; renderMember();});
+  const fk=$("#ffkind"); if(fk) fk.onchange=()=>{FF.kind=fk.value; FF.show=25; renderMember();};
+  const fq=$("#ffq"); if(fq) fq.onchange=()=>{FF.q=fq.value; FF.show=25; renderMember();};
+  const fm=$("#ffmore"); if(fm) fm.onclick=()=>{FF.show+=25; renderMember();};
+  document.querySelectorAll("[data-fsave]").forEach(b=>b.onclick=async()=>{ const id=Number(b.dataset.fsave); b.disabled=true; try{ S={...S,...(await call("followresult",{id,status:$("#fs-"+id).value,note:$("#fn-"+id).value}))}; delete DRAFTS["fn-"+id]; renderMember(); toast("Saved"); }catch(e){ toast(e.message); b.disabled=false; } });
+  document.querySelectorAll("[data-st]").forEach(b=>b.onclick=async()=>{
+    b.disabled=true; const id=b.dataset.id;
+    try{ const note=$("#note-"+id).value; S={...S,...(await call("task",{id:Number(id),status:b.dataset.st,note}))}; delete DRAFTS["note-"+id]; renderMember(); toast("Updated"); }catch(e){ toast(e.message); b.disabled=false; }
+  });
+  document.querySelectorAll("[data-save]").forEach(b=>b.onclick=async()=>{
+    const id=b.dataset.save; const t=S.tasks.find(x=>String(x.id)===id);
+    try{ const note=$("#note-"+id).value; S={...S,...(await call("task",{id:Number(id),status:t.status,note}))}; delete DRAFTS["note-"+id]; renderMember(); toast("Note saved"); }catch(e){ toast(e.message); }
+  });
+  document.querySelectorAll("[data-tut]").forEach(b=>b.onclick=()=>{
+    const id=b.dataset.tut; MTAB="training"; saveTab(); renderMember();
+    setTimeout(()=>{ const d=$("#t-"+id); if(d){ d.open=true; d.scrollIntoView({behavior:"smooth",block:"start"}); } },30);
+  });
+  fillCrmStats();
+  wireContacts();
+  const qf=$("#quizform"); if(qf) qf.onsubmit=async e=>{ e.preventDefault();
+    const ans=QUIZ.map((_,i)=>{ const c=qf.querySelector(`input[name=q${i}]:checked`); return c?Number(c.value):null; });
+    const miss=ans.findIndex(a=>a===null); if(miss>=0){ toast(`Answer question ${miss+1} first`); $("#qz-"+miss).scrollIntoView({block:"center"}); return; }
+    const b=qf.querySelector("button[type=submit]"); b.disabled=true;
+    try{ const r=await call("quiz",{quiz:"hvac1",answers:ans});
+      const {score,total,correct}=r; S={...S,...r}; renderMember();
+      setTimeout(()=>{ const f=$("#quizform"); QUIZ.forEach((_,i)=>{ const fs=$("#qz-"+i); fs.querySelector(`input[value="${ans[i]}"]`).checked=true; fs.style.borderColor=correct[i]?"var(--ok)":"var(--bad)"; fs.querySelector(".qres").innerHTML=correct[i]?'<span style="color:var(--ok)">✓ Correct</span>':'<span style="color:var(--bad)">✗ Not quite. Review the tutorials and try again.</span>'; }); $("#quiz").scrollIntoView(); toast(`You scored ${score} of ${total}`); },50);
+    }catch(err){ toast(err.message); b.disabled=false; } };
+  const askf=$("#askform"); if(askf) askf.onsubmit=async e=>{ e.preventDefault(); const t=askf.text.value.trim(); if(!t) return; const b=askf.querySelector("button"); b.disabled=true; b.textContent="Checking your tutorials…"; try{ const r=await call("ask",{text:t,guide:guideText()}); S={...S,...r}; renderMember(); toast(r.auto?"Answered below. Did it help?":"Sent to the team. The answer will show here."); setTimeout(()=>$("#questions")?.scrollIntoView({behavior:"smooth"}),50); }catch(err){ toast(err.message); b.disabled=false; b.textContent="Submit question"; } };
+  document.querySelectorAll("[data-qh]").forEach(b=>b.onclick=async()=>{ b.disabled=true; try{ S={...S,...(await call("qhelp",{id:Number(b.dataset.qh),helpful:b.dataset.v==="1"}))}; renderMember(); toast(b.dataset.v==="1"?"Great!":"Sent to the team."); }catch(e){ toast(e.message); b.disabled=false; } });
+  const idf=$("#ideaform"); if(idf) idf.onsubmit=async e=>{ e.preventDefault(); const t=idf.text.value.trim(); if(!t) return; const b=idf.querySelector("button"); b.disabled=true; try{ S={...S,...(await call("idea",{text:t}))}; renderMember(); toast("Thanks! Your idea was shared."); }catch(err){ toast(err.message); b.disabled=false; } };
+  document.querySelectorAll("form[data-report]").forEach(f=>f.onsubmit=async(e)=>{
+    e.preventDefault(); const btn=f.querySelector("button[type=submit]"); btn.disabled=true;
+    const data={}; new FormData(f).forEach((v,k)=>data[k]=v);
+    try{ S={...S,...(await call("report",{kind:f.dataset.report,day:f.dataset.day,data}))}; renderMember(); toast("Report sent ✓"); }catch(err){ toast(err.message); btn.disabled=false; }
+  });
+}
+
+/* ── Manager board ── */
+let B=null;
+async function loadBoard(){
+  try{ B = await call("board"); renderBoard(); }catch(e){ $("#app").innerHTML=`<div class="err">${esc(e.message)}</div>`; }
+}
+function renderBoard(){
+  setTimeout(lockIfReadonly,0);
+  const evBy = p => B.events.filter(e=>e.person===p);
+  const name = id => B.people.find(p=>p.id===id)?.name?.split(" ")[0] || id;
+  const cards = B.people.map(p=>{
+    const ev=evBy(p.id), cs=clockState(ev), tk=B.tasks.filter(t=>t.person===p.id), td=tk.filter(t=>t.day===B.today);
+    const doing=tk.find(t=>t.status==="doing"), blocked=tk.filter(t=>t.status==="blocked");
+    const eod=B.reports.find(r=>r.person===p.id&&r.kind==="eod"&&r.day===B.today);
+    const last=ev[0];
+    return `<article class="card person">
+      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><h3>${esc(p.name)}</h3><span class="pill ${cs.state==="on"?"on":cs.state==="break"?"brk":""}"><i></i>${cs.state==="on"?"Working":cs.state==="break"?"On break":"Off"}${cs.since&&cs.state!=="off"?" · "+fmtTime(cs.since):""}</span></div>
+      <span class="small muted">${esc(p.role)}</span>
+      <div class="now"><b>Now:</b> ${doing?esc(doing.title):"—"}</div>
+      <div><div class="track"><i style="width:${td.length?Math.round(100*td.filter(t=>t.status==="done").length/td.length):0}%"></i></div><span class="mono small">Today ${td.filter(t=>t.status==="done").length}/${td.length} · Week ${tk.filter(t=>t.status==="done").length}/${tk.length}</span></div>
+      ${blocked.length?`<div class="small" style="color:var(--bad)"><b>Blocked:</b> ${blocked.map(b=>esc(b.title)+(b.note?` — ${esc(b.note)}`:"")).join("<br>")}</div>`:""}
+      <span class="small muted">Last activity: ${last?ago(last.at):"none yet"} · EOD today: ${eod?"sent":"not yet"}</span>
+      <div><button class="btn sm" data-viewmember="${p.id}">Open ${esc(p.name.split(" ")[0])}'s hub →</button></div>
+    </article>`;}).join("");
+  const kindOf = p => /rosalia|abrevo/i.test(p.role) ? "rosalia" : /market/i.test(p.role) ? "marketing" : "setter";
+  const scores = B.people.map(p=>{
+    const D={today:B.today,tasks:B.tasks.filter(t=>t.person===p.id),reports:B.reports.filter(r=>r.person===p.id),ideas:B.ideas.filter(i=>i.person===p.id),ratings:B.ratings.filter(r=>r.person===p.id),quiz:(B.quiz||[]).filter(q=>q.person===p.id),assignments:(B.assignments||[]).filter(a=>a.person===p.id),goals:(B.goals||[]).filter(g=>g.person===p.id)};
+    const last=D.ratings[0];
+    const ws=weekStartOf(B.today<DAYS[0][0]?DAYS[0][0]:B.today);
+    const byRes={}; D.assignments.forEach(a=>byRes[a.result]=(byRes[a.result]||0)+1);
+    const resLine=Object.entries(byRes).filter(([k])=>k!=="todo").map(([k,n])=>`${RES_LABEL[k]||k}: ${n}`).join(" · ");
+    const gEdit=D.goals.filter(g=>g.week_start===ws).map(g=>`<label style="max-width:180px">${esc(g.label)}<input type="number" min="0" step="1" data-goal="${p.id}|${g.week_start}|${g.metric}|${esc(g.label)}" value="${g.target}"></label>`).join("");
+    return `<div class="report"><h3>${esc(p.name)}</h3>
+      <div class="small"><b>Contacts:</b> ${D.assignments.length} assigned · ${D.assignments.length-(byRes.todo||0)} worked${resLine?` · ${resLine}`:""}</div>
+      <div class="small muted" style="margin-top:6px">Goals for the week of ${fmtDay(ws+"T12:00:00")}</div>${goalsHTML(D,ws)}
+      ${gEdit?`<details style="margin-top:8px"><summary class="small">Change this week's goals</summary><div class="grid2" style="margin-top:8px">${gEdit}</div><button class="btn sm primary" data-goalsave="${p.id}" style="margin-top:8px">Save goals</button></details>`:""}
+      <div style="margin-top:10px">${scorecardHTML(D,kindOf(p),{compact:true,pid:p.id})}</div>
+      <div class="grid2" style="margin-top:10px"><label>Team rating (1–5)<select id="rt-${p.id}"><option></option>${[5,4,3,2,1].map(n=>`<option>${n}</option>`).join("")}</select></label>
+      <label style="grid-column:span 2">Comment for their review<input type="text" id="rc-${p.id}" placeholder="What's going well, what to improve"></label></div>
+      <div class="row" style="display:flex;gap:8px;align-items:center;margin-top:8px"><button class="btn sm primary" data-rate="${p.id}">Save rating</button>${last?`<span class="small muted">Last: ★${last.rating} ${fmtDay(last.at)}${last.comment?" · "+esc(last.comment):""}</span>`:""}</div></div>`;}).join("");
+  const crList=(B.callReviews||[]).slice(0,40).sort((a,b)=>((b.flags||[]).length-(a.flags||[]).length)||((a.score??101)-(b.score??101)));
+  const crev = crList.map(r=>reviewHTML(r,name(r.person))).join("") || `<p class="muted small">No reviewed calls yet.</p>`;
+  const chOf=m=>m.channel||"mechanical";
+  const unreadIn=c=>(B.messages||[]).filter(m=>chOf(m)===c&&!m.from_manager&&!m.read_at).length;
+  const BM=(B.messages||[]).filter(m=>chOf(m)===BCHAN);
+  const bUnread=unreadIn(BCHAN);
+  if(!CHATP){ const last=[...BM].reverse().find(m=>!m.from_manager&&!m.read_at); if(last) CHATP=last.person; }
+  const QORD={open:0,auto:1,answered:2,closed:3};
+  const qList=(B.questions||[]).slice().sort((a,b)=>(QORD[a.status]-QORD[b.status])||(b.at>a.at?1:-1));
+  const qOpen=qList.filter(q=>q.status==="open").length;
+  const qs = qList.map(q=>`<div class="report"><b class="small">${esc(name(q.person))}${q.source&&q.source!=="hub"?` · from ${esc(q.source==="abrevo"?"Abrevo":q.source)}`:""} · ${fmtDay(q.at)} ${fmtTime(q.at)} · <span class="st ${q.status==="open"?"blocked":"done"}">${q.status==="open"?"waiting":q.status==="auto"?(q.helpful?"auto · helped":"auto · not confirmed"):q.status==="closed"?"auto · helped":"answered"}</span></b><div style="white-space:pre-wrap"><b>${esc(q.body)}</b></div>${q.answer?`<div class="small"><b>${esc(q.answered_by||"")}:</b> ${esc(q.answer)}</div>`:""}
+      <label>Your answer<textarea id="qa-${q.id}">${q.status==="answered"?esc(q.answer||""):""}</textarea></label><div><button class="btn sm primary" data-qa="${q.id}">Send answer</button></div></div>`).join("") || `<p class="muted small">No questions yet.</p>`;
+  const ideas = B.ideas.map(i=>`<div class="report"><b class="small">${esc(name(i.person))} · ${fmtDay(i.at)} ${fmtTime(i.at)}</b><div style="white-space:pre-wrap">${esc(i.body)}</div>
+      <label>Reply<textarea id="ir-${i.id}">${esc(i.reply||"")}</textarea></label><div><button class="btn sm primary" data-ir="${i.id}">Save reply</button></div></div>`).join("") || `<p class="muted small">No ideas yet.</p>`;
+  const feed = B.events.slice(0,80).map(e=>`<div><span class="mono small">${fmtTime(e.at)}</span><b class="small">${esc(name(e.person))}</b><span class="small">${esc(e.kind==="task"?e.body:e.kind.replace("_"," ")+(e.body?": "+e.body:""))}</span></div>`).join("") || `<p class="muted small">No activity yet.</p>`;
+  const reps = B.reports.map(r=>`<div class="report">
+      <b>${esc(B.people.find(p=>p.id===r.person)?.name||r.person)} · ${r.kind==="eod"?"End of day":"End of week"} · ${fmtDay(r.day+"T12:00:00")}</b>
+      <dl class="kv">${Object.entries(r.data||{}).filter(([,v])=>String(v).trim()!=="").map(([k,v])=>`<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>
+      <label>Your feedback<textarea id="fb-${r.id}">${esc(r.feedback||"")}</textarea></label>
+      <div class="row" style="display:flex;gap:8px;align-items:center"><button class="btn sm primary" data-fb="${r.id}">Save feedback</button>${r.feedback_at?`<span class="small muted">Saved ${fmtTime(r.feedback_at)}</span>`:""}</div>
+    </div>`).join("") || `<p class="muted small">No reports yet.</p>`;
+  const taskTable = B.people.map(p=>{
+    const tk=B.tasks.filter(t=>t.person===p.id && t.note);
+    return tk.length?`<h3 style="margin-top:12px">${esc(p.name)}</h3>${tk.map(t=>`<div class="report"><b class="small">${fmtDay(t.day+"T12:00:00")} · ${esc(t.title)}</b> <span class="st ${t.status}">${t.status}</span><div class="small" style="white-space:pre-wrap">${esc(t.note)}</div></div>`).join("")}`:"";
+  }).join("") || `<p class="muted small">No task notes yet.</p>`;
+  $("#app").innerHTML = `
+    <section><h2 style="margin-bottom:10px">Right now <span class="small muted mono">· refreshes every 30 s · ${fmtTime(new Date().toISOString())}</span></h2><div class="people">${cards}</div></section>
+    <section class="card" id="bchat"><h2>Messages</h2>
+      <div class="chatpeople" style="margin-bottom:6px">${[["mechanical","Mechanical Enterprise"],["rosalia","Rosalia Group & Abrevo"]].map(([c,l])=>{ const u=unreadIn(c); return `<button class="btn sm ${BCHAN===c?"primary":""}" data-bchan="${c}">${l}${u?` (${u} new)`:""}</button>`; }).join("")}</div>
+      <p class="small muted">${BCHAN==="rosalia"?"Rosalia & Abrevo conversations only. Moses also sees these on the Abrevo dashboard.":"Mechanical Enterprise conversations only."}</p>
+      <div class="chatpeople">${B.people.map(p=>{ const u=BM.filter(m=>m.person===p.id&&!m.from_manager&&!m.read_at).length; return `<button class="btn sm ${CHATP===p.id?"primary":""}" data-chatp="${p.id}">${esc(p.name.split(" ")[0])}${u?` (${u})`:""}</button>`; }).join("")}</div>
+      ${CHATP?`<div class="chat" id="chatbox">${chatThreadHTML(BM.filter(m=>m.person===CHATP), m=>m.from_manager)}</div>
+      <form id="bchatform" class="chatform"><textarea name="text" placeholder="Message ${esc(name(CHATP))}…"></textarea><button class="btn primary" type="submit">Send</button></form>`:`<p class="small muted">Pick a person to open the conversation.</p>`}
+    </section>
+    <section class="card"><h2>Scorecards</h2><p class="lede">System numbers + your rating + their feedback = their review at Day 30, 60 and 90.</p>${scores}</section>
+    <section class="card"><h2>Call reviews</h2><p class="lede">Every recorded call, scored against the script. Lowest scores and red flags first. You also get each one by email.</p>${crev}</section>
+    <section class="card" id="ownerq"><h2>Ask the system</h2><p class="lede">Answers come from the tutorials and everyone's task plans.</p>${ownerAskHTML()}</section>
+    <section class="card" id="bq"><h2>Questions from the team${qOpen?` <span class="cnt">${qOpen} waiting</span>`:""}</h2><p class="lede">Waiting ones first. Automatic answers are marked; if someone says it didn't help, it comes back here.</p>${qs}</section>
+    <section class="card"><h2>Ideas from the team</h2><p class="lede">Reply so they know it was heard.</p>${ideas}</section>
+    <section class="card"><h2>Live activity</h2><div class="feed" style="margin-top:10px">${feed}</div></section>
+    <section class="card"><h2>Reports to review</h2><p class="lede">Write feedback under each report. It shows on their hub right away.</p>${reps}</section>
+    <section class="card"><h2>Task notes</h2><p class="lede">Counts, links, call lists and blockers they wrote on tasks.</p>${taskTable}</section>
+    <section class="card"><h2>Add a task</h2>
+      <form id="addtask" class="grid2" style="margin-top:10px">
+        <label>Person<select name="person">${B.people.map(p=>`<option value="${p.id}">${esc(p.name)}</option>`).join("")}</select></label>
+        <label>Day<select name="day">${DAYS.map(([d,l])=>`<option value="${d}" ${d===B.today?"selected":""}>${l}</option>`).join("")}</select></label>
+        <label style="grid-column:1/-1">Task<input type="text" name="title" required></label>
+        <label style="grid-column:1/-1">Details<textarea name="detail"></textarea></label>
+        <div><button class="btn primary" type="submit">Add task</button></div>
+      </form></section>`;
+  document.querySelectorAll("[data-fb]").forEach(b=>b.onclick=async()=>{
+    b.disabled=true; try{ await call("feedback",{id:Number(b.dataset.fb),text:$("#fb-"+b.dataset.fb).value}); toast("Feedback saved"); await loadBoard(); }catch(e){ toast(e.message); b.disabled=false; }
+  });
+  document.querySelectorAll("[data-viewmember]").forEach(b=>b.onclick=async()=>{ b.disabled=true;
+    try{ const r=await call("member_view",{person:b.dataset.viewmember}); MGR=S; clearInterval(timer); S={...r}; DAY=null; renderMember(); scrollTo(0,0); }catch(e){ toast(e.message); b.disabled=false; } });
+  document.querySelectorAll("[data-goalsave]").forEach(b=>b.onclick=async()=>{ b.disabled=true; try{ for(const i of document.querySelectorAll(`[data-goal^="${b.dataset.goalsave}|"]`)){ const [person,week_start,metric,label]=i.dataset.goal.split("|"); await call("setgoal",{person,week_start,metric,label,target:Number(i.value)}); } toast("Goals saved"); await loadBoard(); }catch(e){ toast(e.message); b.disabled=false; } });
+  document.querySelectorAll("[data-rate]").forEach(b=>b.onclick=async()=>{ const id=b.dataset.rate; const r=$("#rt-"+id).value; if(!r){ toast("Pick a rating"); return; } b.disabled=true; try{ await call("rate",{person:id,rating:Number(r),comment:$("#rc-"+id).value}); toast("Rating saved"); await loadBoard(); }catch(e){ toast(e.message); b.disabled=false; } });
+  document.querySelectorAll("[data-chatp]").forEach(b=>b.onclick=()=>{ CHATP=b.dataset.chatp; renderBoard(); $("#bchat")?.scrollIntoView({block:"start"}); });
+  document.querySelectorAll("[data-bchan]").forEach(b=>b.onclick=()=>{ BCHAN=b.dataset.bchan; CHATP=null; renderBoard(); $("#bchat")?.scrollIntoView({block:"start"}); });
+  if(CHATP){ scrollChat(); const ch=BCHAN; if((B.messages||[]).some(m=>m.person===CHATP&&(m.channel||"mechanical")===ch&&!m.from_manager&&!m.read_at)) call("chat_seen",{person:CHATP,channel:ch}).then(()=>{ (B.messages||[]).forEach(m=>{ if(m.person===CHATP&&(m.channel||"mechanical")===ch&&!m.from_manager) m.read_at=m.read_at||new Date().toISOString(); }); }).catch(()=>{}); }
+  const bcf=$("#bchatform"); if(bcf){ const ta=bcf.text; ta.onkeydown=e=>{ if(e.key==="Enter"&&!e.shiftKey){ e.preventDefault(); bcf.requestSubmit(); } }; bcf.onsubmit=async e=>{ e.preventDefault(); const t=ta.value.trim(); if(!t) return; const b=bcf.querySelector("button"); b.disabled=true; try{ await call("chat_reply",{person:CHATP,text:t,channel:BCHAN}); const r=await call("chat_board"); B.messages=r.messages||[]; renderBoard(); setTimeout(()=>$("#bchatform textarea")?.focus(),50); }catch(err){ toast(err.message); b.disabled=false; } }; }
+  const oa=$("#ownerask"); if(oa) oa.onsubmit=async e=>{ e.preventDefault(); const t=oa.text.value.trim(); if(!t) return; const b=oa.querySelector("button"); b.disabled=true; b.textContent="Checking…"; try{ const r=await call("ask",{text:t,guide:ownerGuide()}); S={...S,...r}; renderBoard(); }catch(err){ toast(err.message); b.disabled=false; b.textContent="Ask"; } };
+  document.querySelectorAll("[data-qa]").forEach(b=>b.onclick=async()=>{ b.disabled=true; try{ await call("qreply",{id:Number(b.dataset.qa),text:$("#qa-"+b.dataset.qa).value}); toast("Answer sent"); await loadBoard(); }catch(e){ toast(e.message); b.disabled=false; } });
+  document.querySelectorAll("[data-ir]").forEach(b=>b.onclick=async()=>{ b.disabled=true; try{ await call("ideareply",{id:Number(b.dataset.ir),text:$("#ir-"+b.dataset.ir).value}); toast("Reply saved"); await loadBoard(); }catch(e){ toast(e.message); b.disabled=false; } });
+  $("#addtask").onsubmit=async e=>{ e.preventDefault(); const d={}; new FormData(e.target).forEach((v,k)=>d[k]=v); try{ await call("addtask",d); toast("Task added"); loadBoard(); }catch(err){ toast(err.message); } };
+}
+
+// Proof of work: one "active minute" per minute the hub is really being used
+// (mouse, keys, scroll; tab visible). Not sent in read-only previews.
+function startActivityPing(){
+  if (S.me && S.me.readonly) return;
+  let last = 0; const mark = () => { last = Date.now(); };
+  ["mousemove","mousedown","keydown","scroll","touchstart","wheel"].forEach(e => addEventListener(e, mark, {passive:true, capture:true}));
+  setInterval(() => { if (document.visibilityState === "visible" && Date.now() - last < 120000) call("ping", {page: MTAB || "daily"}).catch(()=>{}); }, 60000);
+}
+// Unsaved notes survive page refreshes (new messages, auto-updates): keep what
+// people type and put it back after every redraw until they save it.
+const DRAFTS = {};
+for (const ev of ["input","change"]) addEventListener(ev, e => { const id = e.target && e.target.id; if (id && /^(note-|anote-|fn-|vk-|vz-|vs-|va-|vsc-|vad-|vd\d-|vh\d-|vn-|vrr-)/.test(id)) DRAFTS[id] = e.target.value; }, true);
+function restoreDrafts(){ for (const [id, v] of Object.entries(DRAFTS)) { const el = document.getElementById(id); if (el && el.value !== v) el.value = v; } }
+const _renderMember = renderMember;
+renderMember = function(){ const r = _renderMember.apply(this, arguments); restoreDrafts(); return r; };
+async function start(){
+  if (!KEY){ $("#who").textContent="Daily Hub"; $("#app").innerHTML=`<div class="err">This link is missing your personal key. Open the exact link the team sent you.</div>`; return; }
+  try{
+    S = await call("me");
+    if (S.me.manager){ renderBar(); await loadBoard(); timer=setInterval(()=>{ if(!document.querySelector("textarea:focus,input:focus")) loadBoard(); },30000); }
+    else { renderMember(); startActivityPing(); setInterval(async()=>{ if(document.querySelector("textarea:focus,input:focus")&&MTAB!=="messages") return; try{ const r=await call("chat_poll"); const before=myMsgs().length; S.messages=r.messages||[]; if(myMsgs().length!==before && !(MTAB==="messages"&&document.querySelector("#chatform textarea:focus")&&$("#chatform textarea").value)) renderMember(); }catch{} },15000); }
+  }catch(e){ $("#who").textContent="Daily Hub"; $("#app").innerHTML=`<div class="err">${esc(e.message)}</div>`; }
+}
+addEventListener("hashchange",()=>location.reload());
+start();
+</script>
+
+<script>
+// True worked time vs computer time (Ana, Dec 9 2026). Paid hours = true worked time only.
+(function(){
+  const WAPI="https://luznebxgkqglxtkpyksb.supabase.co/functions/v1/team-workday";
+  const esc=v=>String(v??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"})[c]);
+  const hmin=m=>{m=Math.round(m||0);const h=Math.floor(m/60),mm=m%60;return h?`${h} h ${String(mm).padStart(2,"0")} min`:`${mm} min`;};
+  const tm=t=>t?new Date(t).toLocaleTimeString("en-US",{timeZone:"America/New_York",hour:"numeric",minute:"2-digit"}):"–";
+  const dd=d=>new Date(d+"T12:00:00Z").toLocaleDateString("en-US",{weekday:"short",month:"short",day:"numeric"});
+  async function load(el){
+    el.dataset.loaded="1";
+    try{
+      const r=await fetch(WAPI,{method:"POST",headers:{"content-type":"application/json"},body:JSON.stringify({action:"mine",key:KEY})});
+      const j=await r.json(); if(!r.ok||j.error) throw new Error(j.error||"error");
+      const t=j.totals, today=j.days[0];
+      const rows=j.days.map(d=>{
+        const nw=(d.nonwork||[]).filter(x=>x.site!=="browser");
+        const nwTxt=nw.length?`<div class="small" style="color:var(--bad)">Not counted: ${nw.map(x=>esc(x.site)+" "+x.min+" min").join(", ")}</div>`:"";
+        return `<tr><td>${dd(d.day)}</td><td class="mono">${hmin(d.clocked_min)}</td><td class="mono">${hmin(d.computer_min)}</td><td class="mono"><b>${hmin(d.paid_min)}</b></td><td class="small">${d.outputs} · first ${tm(d.first_work)}${d.note?`<div class="small muted">${esc(d.note)}</div>`:""}${nwTxt}</td></tr>`;}).join("");
+      el.innerHTML=`<h2>Your time: true worked time vs computer time</h2>
+      <p class="lede">You are paid for <b>true worked time</b> only, not for time at the computer.</p>
+      <div class="grid2" style="gap:12px;margin:10px 0">
+        <div><span class="small muted">Today, true worked time</span><div style="font-size:26px;font-weight:700">${today?hmin(today.paid_min):"0 min"}</div><span class="small muted">of ${today?hmin(today.clocked_min):"0 min"} clocked</span></div>
+        <div><span class="small muted">This month, true worked time</span><div style="font-size:26px;font-weight:700">${hmin(t.paid_min)}</div><span class="small muted">Expected pay: ${esc(j.pay.text)}</span></div>
+      </div>
+      <div style="overflow-x:auto"><table class="small" style="width:100%;border-collapse:collapse">
+        <thead><tr><th style="text-align:left">Day</th><th style="text-align:left">Clocked</th><th style="text-align:left">Computer time</th><th style="text-align:left">True worked time (paid)</th><th style="text-align:left">Work actions</th></tr></thead>
+        <tbody>${rows||`<tr><td colspan="5" class="muted">No days yet this month.</td></tr>`}</tbody></table></div>
+      <details style="margin-top:10px"><summary class="small"><b>What counts as true worked time?</b></summary>
+        <ul class="small">
+          <li><b>Counts:</b> minutes you are active in the CRM, Daily Hub, Abrevo or our listing sites (Facebook/Instagram for social follows) <b>with real work within 30 minutes</b>: a call, a logged contact result, an email you sent, a follow + like, or a finished training/report task.</li>
+          <li><b>Doesn't count:</b> only reading messages or asking questions, waiting, breaks, personal websites, YouTube, school or other sites.</li>
+          <li><b>Calling tasks:</b> ticking a call block Done doesn't count without calls.</li>
+          <li><b>Computer time</b> is shown so you can compare: it is time at the computer on work pages, worked or not.</li>
+          <li>Up to ${j.person.cap_h} hours a day. Your numbers update every 10 minutes.</li>
+        </ul></details>`;
+    }catch(e){ el.innerHTML=`<h2>Your time</h2><p class="small muted">Couldn't load your time right now. Refresh to try again.</p>`; }
+  }
+  new MutationObserver(()=>{ const el=document.getElementById("mytime"); if(el&&!el.dataset.loaded) load(el); }).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
+</body>
+</html>
