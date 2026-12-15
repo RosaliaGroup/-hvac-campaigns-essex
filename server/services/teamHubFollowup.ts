@@ -11,7 +11,7 @@
 import type { Express, Request, Response } from "express";
 import { timingSafeEqual } from "node:crypto";
 import { and, desc, eq, gte } from "drizzle-orm";
-import { crmCommunications, crmExternalContacts, customers, leads } from "../../drizzle/schema";
+import { crmCommunications, crmExternalContacts, customers, leads, properties } from "../../drizzle/schema";
 import { getDb } from "../db";
 import { callAnthropicModelChain } from "../_core/anthropic";
 import { upsertExternalContact } from "./crmCommunications";
@@ -150,5 +150,59 @@ export function registerTeamHubFollowupRoute(app: Express) {
     if (!crmType || !(crmId > 0)) return res.json({ openEstimates: 0, openEstimateTotal: 0, openJob: false });
     const t = await checkTarget(crmType, crmId).catch(() => null);
     return res.json({ openEstimates: t?.openEstimates ?? 0, openEstimateTotal: t?.openEstimateTotal ?? 0, openJob: t?.openJob ?? false });
+  });
+
+  /**
+   * Ana, Dec 15 2026: the hub's visit form opens already filled in from the CRM
+   * (like the Mechanical calendar's appointment form), so the caller only fixes
+   * what changed on the call. Also says whether proposals are pending, in which
+   * case it is a follow-up call, not a new visit, unless it is new work.
+   * body: { crm_type, crm_id }
+   */
+  app.post("/api/team-hub/visit-prefill", async (req: Request, res: Response) => {
+    if (!secretOk(req)) return res.status(401).json({ error: "unauthorized" });
+    const b = req.body ?? {};
+    const crmType = b.crm_type === "lead" ? "lead" : b.crm_type === "customer" ? "customer" : null;
+    const crmId = Number(b.crm_id);
+    const out: Record<string, unknown> = { found: false, openEstimates: 0, openEstimateTotal: 0, openJob: false };
+    if (!crmType || !(crmId > 0)) return res.json(out);
+    const db = await getDb();
+    if (!db) return res.status(503).json({ error: "Database unavailable" });
+    if (crmType === "customer") {
+      const [c] = await db.select().from(customers).where(eq(customers.id, crmId)).limit(1);
+      if (c) {
+        Object.assign(out, {
+          found: true,
+          name: [c.firstName, c.lastName].filter(Boolean).join(" ") || c.displayName || "",
+          company: c.companyName ?? "", email: c.email ?? "", phone: c.phone ?? "",
+          propertyType: c.type === "commercial" ? "commercial" : "residential",
+          notes: String(c.notes ?? "").slice(0, 600),
+        });
+        const props = await db.select().from(properties).where(eq(properties.customerId, crmId)).orderBy(desc(properties.isPrimary)).limit(1);
+        const p = props[0];
+        if (p) {
+          Object.assign(out, {
+            address: [p.addressLine1, p.addressLine2].filter(Boolean).join(" "),
+            city: p.city ?? "", state: p.state ?? "", zip: p.zip ?? "",
+            propertyType: p.propertyType === "commercial" ? "commercial" : (out.propertyType as string),
+            system: p.existingSystem ?? "",
+          });
+        } else if (c.billingZip) {
+          Object.assign(out, { city: c.billingCity ?? "", state: c.billingState ?? "", zip: c.billingZip ?? "" });
+        }
+      }
+    } else {
+      const [l] = await db.select().from(leads).where(eq(leads.id, crmId)).limit(1);
+      if (l) {
+        Object.assign(out, {
+          found: true, name: l.name ?? "",
+          email: l.contactType === "email" ? l.contact : "", phone: l.contactType === "phone" ? l.contact : "",
+          service: l.service ?? "", notes: String(l.notes ?? "").slice(0, 600),
+        });
+      }
+    }
+    const t = await checkTarget(crmType, crmId).catch(() => null);
+    Object.assign(out, { openEstimates: t?.openEstimates ?? 0, openEstimateTotal: t?.openEstimateTotal ?? 0, openJob: t?.openJob ?? false });
+    return res.json(out);
   });
 }
