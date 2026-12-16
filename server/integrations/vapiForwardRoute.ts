@@ -50,7 +50,7 @@ export function registerVapiForwardRoute(app: Express): void {
       return res.status(200).json({ error: "Sorry, this line cannot take your call." });
     }
     if (decision === "screen") {
-      console.log(`[VapiForward] ${from} → ${to} screened (press 1)`);
+      console.log(`[VapiForward] ${from} → ${to} screened (random digit)`);
       return res.status(200).json(vapiScreenAssistant(OWNER_CELL));
     }
     console.log(`[VapiForward] ${from} → ${to} forwarded to owner cell`);

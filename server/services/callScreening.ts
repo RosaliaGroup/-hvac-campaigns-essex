@@ -6,7 +6,7 @@
  *            and calls the carrier marks as attestation C / spam. The call ends.
  *   ring   → callers already in the CRM (leads, customers, contacts, appointments,
  *            texts) and the VIP allowlist ring Ana's cell straight away, as before.
- *   screen → everyone else hears GREETING; pressing 1 rings Ana, nothing ends the call.
+ *   screen → everyone else hears greetingFor(digit), a random digit 2-9; pressing it rings through, anything else ends the call.
  *
  * Blocked and screened-out calls get no missed-call text, no AI callback and no email.
  * Kill switch: CALL_SCREENING=off (every call rings Ana as before). Each decision is logged.
@@ -18,8 +18,11 @@ import { getDb } from "../db";
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 export type ScreenDecision = "block" | "ring" | "screen";
 
-export const GREETING = "Thanks for calling Mechanical Enterprise. Press 1 to be connected.";
-export const REPEAT = "Press 1 to be connected.";
+// Spam still got through by pressing 1 (2026-12-16), so each call asks for a
+// different digit (2-9). Robocalls that always press 1 are cut off; people press what they hear.
+export const screenDigit = (rand: () => number = Math.random): string => String(2 + Math.floor(rand() * 8));
+export const greetingFor = (d: string) => `Thanks for calling Mechanical Enterprise. Press ${d} to be connected.`;
+export const repeatFor = (d: string) => `Press ${d} to be connected.`;
 
 const TOLL_FREE = new Set(["800", "833", "844", "855", "866", "877", "888"]);
 const last10 = (raw: string) => String(raw || "").replace(/\D/g, "").slice(-10);
@@ -135,15 +138,16 @@ export async function applyBlockCommand(cmd: { action: "block" | "unblock"; phon
   return true;
 }
 
-/** Vapi transient assistant: says the greeting, transfers on "1", hangs up otherwise. */
-export function vapiScreenAssistant(ownerCell: string) {
+/** Vapi transient assistant: says the greeting, transfers on the asked digit, hangs up otherwise. */
+export function vapiScreenAssistant(ownerCell: string, digit: string = screenDigit()) {
+  const greeting = greetingFor(digit), repeat = repeatFor(digit);
   return {
     assistant: {
       name: "Mechanical call screen",
-      firstMessage: GREETING,
+      firstMessage: greeting,
       firstMessageMode: "assistant-speaks-first",
       keypadInputPlan: { enabled: true, timeoutSeconds: 1, delimiters: [] },
-      messagePlan: { idleMessages: [REPEAT], idleTimeoutSeconds: 8, idleMessageMaxSpokenCount: 1 },
+      messagePlan: { idleMessages: [repeat], idleTimeoutSeconds: 8, idleMessageMaxSpokenCount: 1 },
       silenceTimeoutSeconds: 18,
       model: {
         provider: "openai",
@@ -152,10 +156,11 @@ export function vapiScreenAssistant(ownerCell: string) {
         messages: [{
           role: "system",
           content:
-            "You screen calls for Mechanical Enterprise. You already said: \"" + GREETING + "\". " +
-            "If the caller presses 1 (you receive the digit 1), call the transferCall tool right away and say nothing else. " +
-            "If they press another key or say something, say only \"" + REPEAT + "\" one time. " +
-            "If after that they still have not pressed 1, call the endCall tool. Never answer questions or chat.",
+            "You screen calls for Mechanical Enterprise. You already said: \"" + greeting + "\". " +
+            "Only a keypad press of the digit " + digit + " counts. Speech never counts, even if they say the number or ask to be connected. " +
+            "If you receive the keypad digit " + digit + ", call the transferCall tool right away and say nothing else. " +
+            "If they press any other key or say anything, say only \"" + repeat + "\" one time. " +
+            "If after that they still have not pressed " + digit + ", call the endCall tool. Never answer questions or chat.",
         }],
         tools: [
           { type: "transferCall", destinations: [{ type: "number", number: ownerCell, message: "" }] },

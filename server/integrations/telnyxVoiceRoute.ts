@@ -23,7 +23,7 @@ import { sendEmail } from "../services/emailService";
 import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { recordMissedCall } from "./vapiForwardRoute";
 import { isOwnNumber } from "../services/smsAutoReply";
-import { screenCall, GREETING, REPEAT } from "../services/callScreening";
+import { screenCall, screenDigit, greetingFor, repeatFor } from "../services/callScreening";
 import { getDb } from "../db";
 import { leadCaptures } from "../../drizzle/schema";
 
@@ -73,15 +73,15 @@ export function inboundTexml(callerId: string, secret: string) {
 }
 
 /** Unknown caller: greeting, one repeat, then hang up. Pressing 1 posts to /screen. */
-export function screenTexml(secret: string) {
-  const action = xmlEsc(`${baseUrl()}/api/telnyx/voice/screen?k=${encodeURIComponent(secret)}`);
+export function screenTexml(secret: string, digit: string = screenDigit()) {
+  const action = xmlEsc(`${baseUrl()}/api/telnyx/voice/screen?k=${encodeURIComponent(secret)}&d=${encodeURIComponent(digit)}`);
   return `<?xml version="1.0" encoding="UTF-8"?>
 <Response>
   <Gather numDigits="1" timeout="8" action="${action}" method="POST">
-    <Say voice="alice">${xmlEsc(GREETING)}</Say>
+    <Say voice="alice">${xmlEsc(greetingFor(digit))}</Say>
   </Gather>
   <Gather numDigits="1" timeout="8" action="${action}" method="POST">
-    <Say voice="alice">${xmlEsc(REPEAT)}</Say>
+    <Say voice="alice">${xmlEsc(repeatFor(digit))}</Say>
   </Gather>
   <Hangup/>
 </Response>`;
@@ -173,11 +173,12 @@ export function registerTelnyxVoiceRoutes(app: Express): void {
     if (!voiceSecretOk(k)) return res.status(403).send("Forbidden");
     const from = param(req, "From", "from");
     const digits = param(req, "Digits", "digits");
-    if (digits.trim() !== "1") {
+    const want = /^[2-9]$/.test(String(req.query.d ?? "")) ? String(req.query.d) : "1";
+    if (digits.trim() !== want) {
       console.log(`[CallScreen] ${LINE} ${from || "unknown"} pressed "${digits}" — screened out`);
       return xml(res, hangup);
     }
-    console.log(`[CallScreen] ${LINE} ${from || "unknown"} pressed 1 — ringing owner cell`);
+    console.log(`[CallScreen] ${LINE} ${from || "unknown"} pressed ${want} — ringing owner cell`);
     xml(res, inboundTexml(from, k));
     emailIncoming(from);
   });
