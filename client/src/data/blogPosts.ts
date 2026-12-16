@@ -25,6 +25,105 @@ export type BlogPostData = {
 
 export const blogPosts: BlogPostData[] = [
   {
+    "title": "Hybrid Heating in NJ: Heat Pump + Furnace Systems",
+    "slug": "hybrid-heating-heat-pump-furnace-nj",
+    "date": "December 16, 2026",
+    "readTime": "7 min read",
+    "category": "Heating & Cooling Installation",
+    "metaDescription": "Considering a dual-fuel system? See how a heat pump paired with a furnace works for NJ homes, and what a solid installation estimate should include.",
+    "excerpt": "A hybrid (dual-fuel) system pairs a heat pump with a furnace so your home runs on the most efficient source for the weather outside. Here's how it works, which NJ homes benefit most, and what to look for in a quote.",
+    "sections": [
+      {
+        "type": "intro",
+        "content": "Hybrid heating pairs a heat pump with a furnace so your home automatically uses the heat pump for most of the season and switches to the furnace only when temperatures drop low enough that gas or oil heat becomes the more practical choice. For New Jersey homeowners weighing a replacement, the real differentiator isn't the equipment brand — it's installation quality: correct sizing, proper refrigerant line and ductwork work, and a changeover setpoint tuned to your actual house. Mechanical Enterprise installs and replaces these systems across North and Central Jersey, and new installations can be paired with optional 10-year parts and labor coverage for added peace of mind."
+      },
+      {
+        "type": "h2",
+        "content": "What Is a Hybrid (Dual-Fuel) System?"
+      },
+      {
+        "type": "paragraph",
+        "content": "A dual-fuel system combines an electric heat pump with a gas or oil furnace, connected through a single control board or smart thermostat that decides which source runs at any given moment. The heat pump handles both cooling in summer and heating through fall, spring, and most of winter, since modern heat pumps still extract heat from outdoor air down to fairly low temperatures. When outdoor temperatures drop below a set threshold — where a heat pump's output and efficiency start to fall off — the system hands heating duty to the furnace, which is better suited to extreme cold. The homeowner doesn't have to do anything; the switch happens automatically based on outdoor temperature and the setpoint programmed during installation."
+      },
+      {
+        "type": "h2",
+        "content": "How the System Switches Between Heat Pump and Furnace"
+      },
+      {
+        "type": "paragraph",
+        "content": "The changeover point, often called the balance point, is set based on your specific heat pump's performance curve, your home's heat loss, and your furnace's output. A well-calibrated system might run the heat pump down into the 30s or low 20s before handing off to the furnace, while a poorly configured one switches too early and leaves the furnace doing more work than it should — costing comfort and efficiency. This is a key reason installation quality matters more than the equipment itself: a technician has to size both units correctly, confirm duct and electrical capacity, and program the control logic so the handoff actually reflects how your particular house loses and gains heat, not just a generic factory default."
+      },
+      {
+        "type": "h2",
+        "content": "Which NJ Homes Are a Good Fit for Hybrid Heating"
+      },
+      {
+        "type": "paragraph",
+        "content": "Hybrid systems tend to make the most sense for homes already on an existing furnace or boiler with gas or oil service, where a homeowner wants the efficiency and cooling benefits of a heat pump without giving up a reliable cold-weather backup. In colder, more rural pockets of Morris or Sussex County, where winter lows run harder and longer than along the coast, keeping a furnace as backup gives extra assurance on the coldest nights. In denser areas of Essex, Hudson, or Union County with existing ductwork and gas service already in place, a hybrid retrofit can often use much of the current distribution system, simplifying the install. Homes without existing ductwork, or without a working furnace to pair with, are usually better suited to a standalone heat pump or ductless mini-split instead."
+      },
+      {
+        "type": "h2",
+        "content": "What Drives the Cost of a Hybrid Install"
+      },
+      {
+        "type": "paragraph",
+        "content": "Pricing for a hybrid system isn't about one number — it's shaped by several factors working together. Correct sizing (a load calculation based on your home's square footage, insulation, and windows, not just the old equipment's size) determines equipment capacity. The efficiency tier you choose affects both equipment cost and how much of the season the heat pump can carry alone. Ductwork condition, electrical panel capacity for the heat pump's outdoor unit, and whether the existing furnace can be reused or needs replacement all factor into labor and materials. A reputable contractor walks through these variables with you before quoting, rather than pricing off the phone."
+      },
+      {
+        "type": "paragraph",
+        "content": "PSE&G offers instant rebates on qualifying high-efficiency heating and cooling systems for residential customers, with additional support available for income-qualified households; these are applied as a credit directly on the contractor's invoice. Program details and qualifying equipment change over time, so we check what your specific home and equipment choice qualifies for rather than quoting a rebate amount up front."
+      },
+      {
+        "type": "h2",
+        "content": "What a Solid Hybrid Quote Should Include"
+      },
+      {
+        "type": "paragraph",
+        "content": "Before you sign anything, make sure the proposal in front of you covers the full picture — not just a model number and a price. When you request an estimate, send us photos of your current furnace, outdoor condensing unit location (if any), your electrical panel, and your ductwork or baseboard layout; this lets us prepare before the in-home visit. When comparing bidders, ask for the following in writing."
+      },
+      {
+        "type": "checklist",
+        "items": [
+          "A room-by-room or whole-home load calculation, not a size-for-size swap",
+          "The specific heat pump and furnace models proposed, with efficiency ratings",
+          "The balance point / changeover temperature they plan to program",
+          "Whether existing ductwork, refrigerant lines, and electrical service are adequate or need upgrades",
+          "What's included for permits, startup, and thermostat programming",
+          "Whether the home may qualify for a PSE&G instant rebate on the proposed equipment"
+        ]
+      },
+      {
+        "type": "h2",
+        "content": "Optional Coverage for Your New Hybrid System"
+      },
+      {
+        "type": "paragraph",
+        "content": "New hybrid installations through Mechanical Enterprise can be paired with an optional 10-year parts and labor coverage plan, administered as a separately purchased extended service agreement backed by A-rated insurers — it is not bundled into the installation price and is not a standard or free feature. If you're replacing one piece of an existing dual-fuel setup, such as swapping in a heat pump alongside a furnace you're keeping, that existing furnace may be eligible for coverage as well, subject to a qualifying inspection; not every existing system will qualify. We'll walk through what applies to your situation as part of your estimate, along with our separate Comfort Membership option for homeowners who want ongoing visits and priority scheduling built into their plan."
+      },
+      {
+        "type": "cta_box",
+        "content": "Thinking about a hybrid heat pump and furnace system for your NJ home? Get a free in-home estimate and we'll assess your ductwork, electrical capacity, and heating needs on-site.",
+        "buttonText": "Request a Free In-Home Estimate",
+        "buttonUrl": "https://mechanicalenterprise.com/qualify"
+      }
+    ],
+    "faqSchema": [
+      {
+        "question": "Do I need a working furnace already to install a hybrid system?",
+        "answer": "Not necessarily — some installations replace both the heat pump and furnace together, while others pair a new heat pump with an existing furnace that's still in good condition. We evaluate your current equipment during the in-home estimate to determine the right approach."
+      },
+      {
+        "question": "Will the heat pump or the furnace run most of the winter in New Jersey?",
+        "answer": "In most of our service area, the heat pump handles the majority of heating hours, with the furnace stepping in during the coldest stretches. The exact split depends on your home's balance point setting and local winter temperatures."
+      },
+      {
+        "question": "Can a hybrid system use my existing ductwork?",
+        "answer": "Often yes, if the ducts are properly sized and in good condition — this is one of the advantages of a hybrid retrofit over a full ductless replacement. We inspect duct condition and capacity as part of every estimate before recommending equipment."
+      }
+    ]
+  },
+
+  {
     "title": "Smart Thermostats & Zoning for New NJ HVAC Systems",
     "slug": "smart-thermostats-zoning-new-hvac-systems-nj",
     "date": "December 16, 2026",
