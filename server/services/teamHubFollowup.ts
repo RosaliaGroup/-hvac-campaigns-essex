@@ -102,7 +102,7 @@ export function registerTeamHubFollowupRoute(app: Express) {
     if (/\$\s?\d/.test(body)) return res.status(422).json({ error: "Draft mentioned a price; not sent." });
 
     try {
-      await composeGmail({ externalContactId: contactId, subject, body, action: "send", senderEmail: null, withMailboxSignature: true });
+      await composeGmail({ externalContactId: contactId, subject, body, action: "send", senderEmail: null, withMailboxSignature: true, signAs: "Mechanical Enterprise Assistant" });
       return res.json({ ok: true, sent: true, subject });
     } catch (e) {
       console.warn("[teamHub] follow-up email failed", e);
@@ -130,7 +130,7 @@ export function registerTeamHubFollowupRoute(app: Express) {
     const { contactId } = await resolveContact(db, crmType, crmId, b);
     if (!contactId) return res.status(400).json({ error: "This contact has no email address." });
     try {
-      await composeGmail({ externalContactId: contactId, subject, body, action: "send", senderEmail: null, withMailboxSignature: true });
+      await composeGmail({ externalContactId: contactId, subject, body, action: "send", senderEmail: null, withMailboxSignature: true, signAs: "Mechanical Enterprise Assistant" });
       return res.json({ ok: true, sent: true, subject });
     } catch (e) {
       console.warn("[teamHub] caller email failed", e);
