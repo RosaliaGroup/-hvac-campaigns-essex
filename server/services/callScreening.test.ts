@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach } from "vitest";
 vi.mock("../db", () => ({ getDb: vi.fn(async () => null) }));
-import { carrierSaysJunk, isTollFree, parseBlockCommand, screenCall, vapiScreenAssistant, GREETING, isScreeningAdmin } from "./callScreening";
+import { carrierSaysJunk, isTollFree, parseBlockCommand, screenCall, vapiScreenAssistant, greetingFor, screenDigit, isScreeningAdmin } from "./callScreening";
 import { screenTexml } from "../integrations/telnyxVoiceRoute";
 import { screenedCallReachedAna } from "../integrations/vapiForwardRoute";
 
@@ -34,15 +34,20 @@ describe("call screening", () => {
     expect(isScreeningAdmin("+18624239396")).toBe(true);
     expect(isScreeningAdmin("+12015551234")).toBe(false);
   });
-  it("speaks the exact greeting and only connects on 1", () => {
-    expect(GREETING).toBe("Thanks for calling Mechanical Enterprise. Press 1 to be connected.");
-    const x = screenTexml("k");
+  it("asks for a random digit 2-9 and only connects on that digit", () => {
+    expect(greetingFor("4")).toBe("Thanks for calling Mechanical Enterprise. Press 4 to be connected.");
+    for (let i = 0; i < 200; i++) expect(screenDigit()).toMatch(/^[2-9]$/);
+    expect(screenDigit(() => 0)).toBe("2");
+    expect(screenDigit(() => 0.9999)).toBe("9");
+    const x = screenTexml("k", "7");
     expect(x).toContain('numDigits="1"');
-    expect(x).toContain(GREETING);
+    expect(x).toContain(greetingFor("7"));
+    expect(x).toContain("d=7");
     expect(x).toContain("<Hangup/>");
-    const a = vapiScreenAssistant("+18624239396").assistant;
-    expect(a.firstMessage).toBe(GREETING);
-    expect(a.model.tools[0]).toMatchObject({ type: "transferCall" });
+    const v = vapiScreenAssistant("+15555550100", "5").assistant;
+    expect(v.firstMessage).toBe(greetingFor("5"));
+    expect(v.model.messages[0].content).toContain("keypad digit 5");
+    expect(v.model.tools[0]).toMatchObject({ type: "transferCall" });
   });
   it("screened calls that never reached Ana are not missed customers", () => {
     expect(screenedCallReachedAna("customer-ended-call")).toBe(false);
