@@ -46,6 +46,7 @@ import { stopCadenceOnReply } from "./growth/cadenceEngine";
 import { ensureSmsExternalContact, logCommunication } from "./crmCommunications";
 import { handleReviewReply } from "./growth/reviewEngine";
 import { scheduleSmsAutoReply } from "./smsAutoReply";
+import { isScreeningAdmin, parseBlockCommand, applyBlockCommand } from "./callScreening";
 
 type AnyDb = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
@@ -542,6 +543,13 @@ export function registerSmsWebhookRoutes(app: Express): void {
 
       // Length-only log — never the message body (Task 11).
       console.log(`[SMSWebhook] Inbound reply from ${toE164(fromPhone) ?? fromPhone} (len=${messageText.length})`);
+
+      // Ana's "BLOCK <number>" / "UNBLOCK <number>" texts manage the call block list (Dec 16 2026).
+      const blockCmd = isScreeningAdmin(fromPhone) ? parseBlockCommand(messageText) : null;
+      if (blockCmd) {
+        await applyBlockCommand(blockCmd).catch((e) => console.error("[SMSWebhook] block command failed", e));
+        return res.status(200).json({ success: true, blockList: blockCmd.action });
+      }
 
       await handleInboundReply(db, { fromPhone, text: messageText, providerMessageId });
 
