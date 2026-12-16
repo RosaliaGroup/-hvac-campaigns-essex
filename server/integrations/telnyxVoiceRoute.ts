@@ -23,6 +23,7 @@ import { sendEmail } from "../services/emailService";
 import { and, desc, eq, gte, sql } from "drizzle-orm";
 import { recordMissedCall } from "./vapiForwardRoute";
 import { isOwnNumber } from "../services/smsAutoReply";
+import { screenCall, GREETING, REPEAT } from "../services/callScreening";
 import { getDb } from "../db";
 import { leadCaptures } from "../../drizzle/schema";
 
@@ -70,6 +71,23 @@ export function inboundTexml(callerId: string, secret: string) {
   </Dial>
 </Response>`;
 }
+
+/** Unknown caller: greeting, one repeat, then hang up. Pressing 1 posts to /screen. */
+export function screenTexml(secret: string) {
+  const action = xmlEsc(`${baseUrl()}/api/telnyx/voice/screen?k=${encodeURIComponent(secret)}`);
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<Response>
+  <Gather numDigits="1" timeout="8" action="${action}" method="POST">
+    <Say voice="alice">${xmlEsc(GREETING)}</Say>
+  </Gather>
+  <Gather numDigits="1" timeout="8" action="${action}" method="POST">
+    <Say voice="alice">${xmlEsc(REPEAT)}</Say>
+  </Gather>
+  <Hangup/>
+</Response>`;
+}
+
+const rejectTexml = `<?xml version="1.0" encoding="UTF-8"?><Response><Reject reason="rejected"/></Response>`;
 
 /**
  * Missed = the cell didn't pick up (no-answer / busy / failed / caller hung up first),
@@ -123,19 +141,45 @@ async function fetchRecording(url: string): Promise<{ content: Buffer; filename:
 const xml = (res: Response, body: string) => res.status(200).type("text/xml").send(body);
 const hangup = `<?xml version="1.0" encoding="UTF-8"?><Response><Hangup/></Response>`;
 
+function emailIncoming(from: string) {
+  const when = new Date().toLocaleString("en-US", { timeZone: "America/New_York" });
+  void sendEmail({
+    to: INBOX,
+    subject: `📞 Incoming call — ${from || "unknown"} (forwarded to Ana)`,
+    html: `<p>Incoming call from <b>${xmlEsc(from || "unknown")}</b> to ${LINE} at ${when} ET is ringing Ana's cell.</p><p>If nobody answers, they get a text and a Jessica callback automatically.</p>`,
+  }).catch(() => {});
+}
+
 export function registerTelnyxVoiceRoutes(app: Express): void {
   app.post("/api/telnyx/voice", (req: Request, res: Response) => {
     const k = String(req.query.k ?? "");
     if (!voiceSecretOk(k)) return res.status(403).send("Forbidden");
     const from = param(req, "From", "from");
-    console.log(`[TelnyxVoice] ${from || "unknown"} → ${LINE}: ringing owner cell`);
+    const attestation = param(req, "StirVerstat", "StirShakenAttestation", "ShakenStirAttestation", "shaken_stir_attestation", "StirAttestation");
+    const spamFlag = param(req, "SpamScore", "CallerSpam", "spam");
+    void (async () => {
+      const { decision } = await screenCall({ from, line: LINE, attestation, spamFlag });
+      if (decision === "block") return xml(res, rejectTexml);
+      if (decision === "screen") return xml(res, screenTexml(k));
+      console.log(`[TelnyxVoice] ${from || "unknown"} → ${LINE}: ringing owner cell`);
+      xml(res, inboundTexml(from, k));
+      emailIncoming(from);
+    })().catch(() => xml(res, inboundTexml(from, k)));
+  });
+
+  // Unknown caller pressed a key on the greeting: "1" rings Ana; anything else ends the call.
+  app.post("/api/telnyx/voice/screen", (req: Request, res: Response) => {
+    const k = String(req.query.k ?? "");
+    if (!voiceSecretOk(k)) return res.status(403).send("Forbidden");
+    const from = param(req, "From", "from");
+    const digits = param(req, "Digits", "digits");
+    if (digits.trim() !== "1") {
+      console.log(`[CallScreen] ${LINE} ${from || "unknown"} pressed "${digits}" — screened out`);
+      return xml(res, hangup);
+    }
+    console.log(`[CallScreen] ${LINE} ${from || "unknown"} pressed 1 — ringing owner cell`);
     xml(res, inboundTexml(from, k));
-    const when = new Date().toLocaleString("en-US", { timeZone: "America/New_York" });
-    void sendEmail({
-      to: INBOX,
-      subject: `📞 Incoming call — ${from || "unknown"} (forwarded to Ana)`,
-      html: `<p>Incoming call from <b>${xmlEsc(from || "unknown")}</b> to ${LINE} at ${when} ET is ringing Ana's cell.</p><p>If nobody answers, they get a text and a Jessica callback automatically.</p>`,
-    }).catch(() => {});
+    emailIncoming(from);
   });
 
   app.post("/api/telnyx/voice/dial-status", (req: Request, res: Response) => {

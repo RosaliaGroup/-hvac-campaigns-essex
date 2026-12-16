@@ -14,6 +14,7 @@ import { getDb } from "../db";
 import { leadCaptures } from "../../drizzle/schema";
 import { enrollSpeedToLead } from "../services/growth/speedToLead";
 import { isOwnNumber } from "../services/smsAutoReply";
+import { screenCall, vapiScreenAssistant, rememberDecision, decisionFor } from "../services/callScreening";
 
 const OWNER_CELL = process.env.CALL_FORWARD_NUMBER || "+18624239396";
 const INBOX = "sales@mechanicalenterprise.com";
@@ -40,16 +41,36 @@ export function registerVapiForwardRoute(app: Express): void {
 
     const from: string = msg.call?.customer?.number || msg.customer?.number || "unknown";
     const to: string = msg.phoneNumber?.number || msg.call?.phoneNumber?.number || "";
+    const callId: string | undefined = msg.call?.id;
+    // Call screening (Dec 16 2026): block junk, screen unknown callers, ring known ones.
+    const attestation = String(msg.call?.phoneCallProviderDetails?.stirShakenAttestation ?? msg.call?.customer?.attestation ?? "");
+    const { decision } = await screenCall({ from, line: "(862) 419-1763", attestation });
+    rememberDecision(callId, decision);
+    if (decision === "block") {
+      return res.status(200).json({ error: "Sorry, this line cannot take your call." });
+    }
+    if (decision === "screen") {
+      console.log(`[VapiForward] ${from} → ${to} screened (press 1)`);
+      return res.status(200).json(vapiScreenAssistant(OWNER_CELL));
+    }
     console.log(`[VapiForward] ${from} → ${to} forwarded to owner cell`);
     res.status(200).json(forwardResponse());
-
-    const when = new Date().toLocaleString("en-US", { timeZone: "America/New_York" });
-    void sendEmail({
-      to: INBOX,
-      subject: `📞 Incoming call — ${from} (forwarded to Ana)`,
-      html: `<p>Incoming call from <b>${from}</b> to ${to || "the main line"} at ${when} ET was forwarded to Ana's cell.</p><p>If it was missed, call them back.</p>`,
-    }).catch((e) => console.error("[VapiForward] email failed", e));
+    emailIncoming(from, to, "forwarded to Ana");
   });
+}
+
+function emailIncoming(from: string, to: string, how: string) {
+  const when = new Date().toLocaleString("en-US", { timeZone: "America/New_York" });
+  void sendEmail({
+    to: INBOX,
+    subject: `📞 Incoming call — ${from} (${how})`,
+    html: `<p>Incoming call from <b>${from}</b> to ${to || "the main line"} at ${when} ET was ${how}.</p><p>If it was missed, call them back.</p>`,
+  }).catch((e) => console.error("[VapiForward] email failed", e));
+}
+
+/** A screened call that never reached Ana (no "1", hung up, robocall): no lead, text or email. */
+export function screenedCallReachedAna(endedReason: string): boolean {
+  return /forward|transfer/i.test(String(endedReason || ""));
 }
 
 /**
@@ -74,6 +95,18 @@ async function handleForwardedCallEnded(msg: any): Promise<void> {
   const secs = typeof msg.durationSeconds === "number" ? Math.round(msg.durationSeconds) : null;
   console.log(`[VapiForward] call ended from ${from || "unknown"}: ${secs ?? "?"}s, reason=${msg.endedReason ?? "?"}`);
   if (!/^\+1\d{10}$/.test(from) || isOwnNumber(from)) return;
+  const decision = decisionFor(msg.call?.id);
+  if (decision === "block") return;
+  if (decision === "screen") {
+    if (!screenedCallReachedAna(msg.endedReason)) {
+      console.log(`[CallScreen] (862) 419-1763 ${from} screened out (${msg.endedReason ?? "?"}): no text, callback or email`);
+      return;
+    }
+    emailIncoming(from, msg.call?.phoneNumber?.number || "", "screened, pressed 1, forwarded to Ana");
+    if (!/no-answer|busy|failed|did-not-answer/i.test(String(msg.endedReason ?? ""))) return;
+    await recordMissedCall({ from, line: "(862) 419-1763", lineTel: "+18624191763", secs });
+    return;
+  }
   if (!isMissedForwardedCall(msg)) return;
 
   await recordMissedCall({ from, line: "(862) 419-1763", lineTel: "+18624191763", secs });
