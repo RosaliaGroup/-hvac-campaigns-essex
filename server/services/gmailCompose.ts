@@ -105,6 +105,15 @@ export function composeMimeWithAttachments(
   ].join("\r\n")).toString("base64url");
 }
 
+/** The mailbox owner's name as it may appear in the sales@ signature. */
+const OWNER_NAME = /\bAna(?:\s|&nbsp;)+(?:B\.?(?:\s|&nbsp;)+)?(?:Haynes|Perez)\b/gi;
+
+/** Swap the owner's name in a signature for another signer (e.g. "Mechanical Enterprise Assistant"). */
+export function replaceOwnerName(signatureHtml: string, signAs: string): string {
+  const safe = signAs.replace(/[<>&"]/g, "");
+  return signatureHtml.replace(OWNER_NAME, safe);
+}
+
 export async function composeGmail(
   input: {
     externalContactId: number;
@@ -117,6 +126,12 @@ export async function composeGmail(
     withMailboxSignature?: boolean;
     /** Files to attach (base64). */
     attachments?: MailAttachment[];
+    /**
+     * Sign as someone other than the mailbox owner: the owner's name in the
+     * signature and the From display name are replaced with this (e.g. team-hub
+     * emails sign as "Mechanical Enterprise Assistant", Ana 2026-12-16).
+     */
+    signAs?: string;
   },
   fetchImpl: typeof fetch = fetch
 ) {
@@ -163,14 +178,16 @@ export async function composeGmail(
   const profile = await request("profile");
   if (String(profile.emailAddress).toLowerCase() !== CRM_MAILBOX)
     throw new Error(`Connect ${CRM_MAILBOX} before composing email.`);
-  const sender = await resolveSender(input.senderEmail, request);
+  const resolved = await resolveSender(input.senderEmail, request);
+  const sender = input.signAs ? { ...resolved, displayName: input.signAs } : resolved;
   let raw = composeMime(to, input.subject, input.body, fromHeader(sender));
   if (input.withMailboxSignature) {
     const sa = await request(`settings/sendAs/${encodeURIComponent(sender.email)}`).catch(() => null);
     const sig = typeof sa?.signature === "string" ? sa.signature.trim() : "";
     if (!sig) throw new Error("No Gmail signature found on the CRM mailbox; not sent.");
-    raw = composeMimeWithSignature(to, input.subject, input.body, cleanSignatureHtml(sig), fromHeader(sender));
-    if (input.attachments?.length) raw = composeMimeWithAttachments(to, input.subject, input.body, input.attachments, fromHeader(sender), cleanSignatureHtml(sig));
+    const sigHtml = input.signAs ? replaceOwnerName(cleanSignatureHtml(sig), input.signAs) : cleanSignatureHtml(sig);
+    raw = composeMimeWithSignature(to, input.subject, input.body, sigHtml, fromHeader(sender));
+    if (input.attachments?.length) raw = composeMimeWithAttachments(to, input.subject, input.body, input.attachments, fromHeader(sender), sigHtml);
   } else if (input.attachments?.length) {
     raw = composeMimeWithAttachments(to, input.subject, input.body, input.attachments, fromHeader(sender));
   }
