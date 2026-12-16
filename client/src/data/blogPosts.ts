@@ -25,6 +25,95 @@ export type BlogPostData = {
 
 export const blogPosts: BlogPostData[] = [
   {
+    "title": "Smart Thermostats & Zoning for New NJ HVAC Systems",
+    "slug": "smart-thermostats-zoning-new-hvac-systems-nj",
+    "date": "December 16, 2026",
+    "readTime": "7 min read",
+    "category": "Heating & Cooling Installation",
+    "metaDescription": "Planning a new heating or cooling system in NJ? Learn how zoning and smart thermostats work with installs and what to ask your contractor.",
+    "excerpt": "Zoning and smart thermostats can change how comfortable a new HVAC system feels room to room. Here's how they fit into a New Jersey installation and what to plan before you sign a quote.",
+    "sections": [
+      {
+        "type": "intro",
+        "content": "If you're replacing a furnace, boiler, central AC, or adding a heat pump or ductless mini-split, you've probably seen 'zoning' and 'smart thermostat' listed as options on a quote. Both can change how a system performs in a New Jersey home — especially homes with additions, finished basements, or multiple stories. This guide explains how they work with a new install, when zoning is worth planning for, and what to ask any contractor bidding your job."
+      },
+      {
+        "type": "h2",
+        "content": "How Zoning Works With a New Installation"
+      },
+      {
+        "type": "paragraph",
+        "content": "Zoning divides a home into separate areas that each get their own thermostat and temperature control, instead of one thermostat running the whole house. With ducted systems, this usually means motorized dampers installed in the ductwork, controlled by a central panel. With ductless mini-splits, each indoor head is already its own zone by design. A heat pump or central AC can be set up for zoning at install time more cleanly than retrofitted later, because the ductwork, equipment sizing, and controls all need to be planned together. This is why zoning is a conversation to have before equipment is selected — not an afterthought added once the new system is running."
+      },
+      {
+        "type": "h2",
+        "content": "When Zoning Helps a NJ Home"
+      },
+      {
+        "type": "paragraph",
+        "content": "Zoning tends to help homes with uneven layouts more than simple one-story ranches. Split-level homes common in parts of Morris and Sussex counties, colonials with finished third floors in Union and Essex, and homes in Bergen and Passaic with bump-out additions or finished basements often have rooms that run hotter or colder than the rest of the house. A single thermostat can't account for sun exposure on one side of a Somerset County home or a chilly converted garage in Middlesex. Zoning lets those areas be controlled separately instead of forcing the whole house to compromise around one trouble spot. If your home has consistent temperatures throughout, zoning may add complexity without a clear benefit — that's worth discussing honestly during your estimate."
+      },
+      {
+        "type": "h2",
+        "content": "Smart Thermostats: What They Add"
+      },
+      {
+        "type": "paragraph",
+        "content": "A smart thermostat doesn't replace proper equipment sizing or ductwork, but it gives you more control once a new system is installed: scheduling, remote adjustment from a phone, and in multi-zone setups, a dashboard for each zone. For heat pumps specifically, thermostat compatibility matters — some models manage auxiliary or backup heat differently, and the wrong thermostat can cause a heat pump to run less efficiently than it's designed to. Ductless mini-split systems often come with their own controllers or app, which may or may not integrate with a whole-home smart thermostat. This is a detail worth confirming with your contractor before the equipment is ordered, not after it's installed."
+      },
+      {
+        "type": "h2",
+        "content": "What Drives the Cost of a Zoned System"
+      },
+      {
+        "type": "paragraph",
+        "content": "We won't quote a price here, since every home is different, but a few factors consistently affect what a zoned, smart-thermostat-ready system costs: how many zones the home needs, whether existing ductwork can be reused or needs modification for dampers, the efficiency tier of the equipment itself, and whether the job is ducted, ductless, or a mix of both. A proper load calculation — not a guess based on square footage — determines correct sizing for each zone, which affects both comfort and equipment selection. PSE&G offers instant rebates on qualifying high-efficiency heating and cooling systems for residential customers, with additional support for income-qualified households, applied as a credit directly on the installing contractor's invoice. Program details change, so we check what your specific home and equipment qualify for rather than quoting a rebate amount upfront."
+      },
+      {
+        "type": "checklist",
+        "items": [
+          "Number of stories and rough square footage per floor or area",
+          "Rooms or areas that run noticeably hotter or colder than the rest of the house",
+          "Current system type (furnace, boiler, central AC) and fuel source",
+          "Whether ductwork exists, and its approximate age or condition",
+          "Any additions, finished basements, or converted spaces not on original plans",
+          "Whether you want whole-home smart thermostat control or zone-by-zone apps",
+          "Ask bidders: how many zones they recommend and why, not just a quote",
+          "Ask bidders: how they'll confirm sizing (a load calculation, not an estimate)"
+        ]
+      },
+      {
+        "type": "h2",
+        "content": "Coverage Options After a New Installation"
+      },
+      {
+        "type": "paragraph",
+        "content": "Once a zoned or smart-thermostat-equipped system is installed, you can choose optional 10-year parts and labor coverage as a separate add-on — it's not bundled into the installation price, and it's not something we describe as free or automatic. It's available for new installations we complete, and separately, existing systems may qualify for similar coverage after passing an eligibility inspection; not every existing system will pass. We also offer a Comfort Membership that includes coverage for a chosen term, scheduled maintenance visits, priority scheduling, and a credit toward your next system — billed monthly, with the equipment itself always owned by you."
+      },
+      {
+        "type": "cta_box",
+        "content": "Thinking about zoning or a smart thermostat with your next heating or cooling system? Get a free in-home estimate and we'll walk your home, zone by zone, before recommending anything.",
+        "buttonText": "Request a Free In-Home Estimate",
+        "buttonUrl": "https://mechanicalenterprise.com/qualify"
+      }
+    ],
+    "faqSchema": [
+      {
+        "question": "Can zoning be added to a system I already have?",
+        "answer": "Sometimes, but it's easier and usually more effective to plan zoning at the time of a full system replacement, since ductwork, dampers, and equipment sizing all need to work together."
+      },
+      {
+        "question": "Do ductless mini-splits need a separate smart thermostat?",
+        "answer": "Each indoor head typically comes with its own control or app and already functions as its own zone. Whether it integrates with a whole-home smart thermostat depends on the brand and model, which we confirm before installation."
+      },
+      {
+        "question": "Does zoning affect PSE&G rebate eligibility?",
+        "answer": "Rebates are tied to the qualifying high-efficiency equipment installed, not to zoning itself. We check what your home and chosen system qualify for as part of your estimate."
+      }
+    ]
+  },
+
+  {
     "title": "New Refrigerants in Home AC & Heat Pumps, Explained",
     "slug": "new-refrigerants-home-ac-heat-pumps-nj",
     "date": "December 15, 2026",
