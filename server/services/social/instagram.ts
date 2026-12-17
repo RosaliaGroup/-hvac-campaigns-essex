@@ -212,6 +212,25 @@ export const REEL_CALENDAR: ReelEntry[] = [
     caption: reelCaption("before-after-furnace", `Before and after: a furnace replacement by our crew. 🔧\n\nOld furnace out, new furnace in, clean lines and a neat install.`),
     facebookCaption: fbReelCaption(`Before and after: a furnace replacement by our crew. 🔧\n\nOld furnace out, new furnace in, clean lines and a neat install.`),
   },
+  // Week of Dec 21 (weekly batch, Dec 17 run): Tue residential install day, Thu developers/GCs, Sat buying equipment.
+  {
+    slug: "install-day",
+    publishAt: "2026-12-22T23:30:00Z",
+    caption: reelCaption("install-day", "Replacing a 20-year-old furnace? Don't let install day surprise you.\n\nHere's how a replacement day goes when our crew shows up at a North Jersey home: step 1, the old furnace gets disconnected and hauled out to the truck. Step 2, the new one's set and connected. Then step 3. We test it, all of it, before we leave. No guessing."),
+    facebookCaption: fbReelCaption("Replacing a 20-year-old furnace? Don't let install day surprise you.\n\nHere's how a replacement day goes when our crew shows up at a North Jersey home: step 1, the old furnace gets disconnected and hauled out to the truck. Step 2, the new one's set and connected. Then step 3. We test it, all of it, before we leave. No guessing."),
+  },
+  {
+    slug: "hvac-before-drywall",
+    publishAt: "2026-12-24T23:30:00Z",
+    caption: reelCaption("hvac-before-drywall", "Building in NJ? Your HVAC plan should come before the drywall.\n\nOnce the walls close, moving a single duct run means opening up finished work, and that costs you. Plan early. So we run load calculations from your drawings and lay out duct routes early. Your GC won't be stuck with change orders in month 6. Developers and GCs in Essex, Morris and Bergen: send us your plans."),
+    facebookCaption: fbReelCaption("Building in NJ? Your HVAC plan should come before the drywall.\n\nOnce the walls close, moving a single duct run means opening up finished work, and that costs you. Plan early. So we run load calculations from your drawings and lay out duct routes early. Your GC won't be stuck with change orders in month 6. Developers and GCs in Essex, Morris and Bergen: send us your plans."),
+  },
+  {
+    slug: "ductless-or-ducted",
+    publishAt: "2026-12-26T23:30:00Z",
+    caption: reelCaption("ductless-or-ducted", "No ducts in your house? You can still have AC.\n\nLots of older North Jersey homes were built with radiators and no ducts. Fine. A ductless mini-split needs no ductwork at all. Already have ducts? A ducted system can use them. We'll look at your home first, then tell you which one fits."),
+    facebookCaption: fbReelCaption("No ducts in your house? You can still have AC.\n\nLots of older North Jersey homes were built with radiators and no ducts. Fine. A ductless mini-split needs no ductwork at all. Already have ducts? A ducted system can use them. We'll look at your home first, then tell you which one fits."),
+  },
 ];
 
 export const reelVideoUrl = (slug: string) => `${SITE}/reels/${slug}.mp4`;
