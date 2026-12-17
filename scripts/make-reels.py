@@ -150,6 +150,28 @@ REELS = [
         "cta": "Your home could be *next*",
         "photos": ["job-furnace-before", "job-furnace-before", "job-furnace-install-1", "job-furnace-install-2", "job-furnace-install-2"],
     },
+    # Week of Dec 21 (weekly batch, Dec 17 run). Own job photos only.
+    {
+        "slug": "install-day",
+        "hook": "Replacing an *old furnace?*",
+        "points": ["Old furnace *disconnected* and out", "New furnace *set and connected*", "*Tested* before we leave"],
+        "cta": "No *surprises* on install day",
+        "photos": ["job-furnace-before", "job-furnace-before", "job-furnace-install-1", "job-furnace-install-2", "job-furnace-install-1"],
+    },
+    {
+        "slug": "hvac-before-drywall",
+        "hook": "Building? Plan HVAC *before drywall*",
+        "points": ["*Load calcs* from your drawings", "Duct routes *set early*", "Fewer *change orders* later"],
+        "cta": "Send us your *plans*",
+        "photos": ["job-ductwork", "job-condensers", "job-ductwork", "job-furnace-install-1", "job-ductwork"],
+    },
+    {
+        "slug": "ductless-or-ducted",
+        "hook": "No ducts? You can *still have AC*",
+        "points": ["*Ductless:* no ducts needed", "*Ducted:* uses the ducts you have", "We *check your home* first"],
+        "cta": "Free *in-home* estimate",
+        "photos": ["job-minisplit", "job-ductwork", "job-minisplit", "job-condensers", "job-minisplit"],
+    },
 ]
 
 HOOK_S, POINT_S, CTA_S = 2.4, 1.75, 2.8

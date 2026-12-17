@@ -69,6 +69,22 @@ CARDS = [
      "bullets": ["Wool socks for indoor use", "A blanket on every couch", "A family thermostat rule nobody follows"]},
     {"slug": "ran-hot-and-cold", "kicker": "HVAC JOKE OF THE WEEK", "title": "Why did the furnace and the AC *break up?*",
      "bullets": ["They kept running hot and cold."]},
+    # Week of Dec 21 (weekly batch, Dec 17 run): one card per daily category + 2 weekend funny cards.
+    {"slug": "commercial-rtu", "kicker": "COMMERCIAL", "title": "Replacing a rooftop unit *without closing your doors*",
+     "bullets": ["Roof, curb and electrical checked first", "New unit ordered before the old one comes off", "Crane day planned around your business hours"]},
+    {"slug": "multifamily-phasing", "kicker": "MULTIFAMILY", "title": "Replacing HVAC *with residents at home*",
+     "bullets": ["Work phased floor by floor", "Residents notified before each visit", "Each unit left heating before we move on"]},
+    {"slug": "build-early", "kicker": "DEVELOPERS & GCs", "title": "Bring HVAC in *before the drywall*",
+     "bullets": ["Load calculations from your drawings", "Duct and line set routes planned early", "Equipment locations set with your architect"]},
+    {"slug": "pm-2027-plan", "kicker": "PROPERTY MANAGERS", "title": "Your *2027* replacement list starts now",
+     "bullets": ["List every system and its age", "Flag what's 15+ years old", "Schedule replacements before they fail"]},
+    {"slug": "ratings-explained", "kicker": "BUYING A NEW SYSTEM?", "title": "SEER2, HSPF2, AFUE *in plain English*",
+     "bullets": ["SEER2: how efficiently it cools", "HSPF2: how efficiently a heat pump heats", "AFUE: how much of a furnace's fuel becomes heat"]},
+    {"slug": "warm-safe-holidays", "kicker": "WARM & SAFE", "title": "Know a senior *without safe heat?*",
+     "bullets": ["Nominate them for a free in-home heating assessment", "For every 20 installs we complete, we install 1 free", "Our goal: grow it to 1-for-1"]},
+    {"slug": "cold-room", "kicker": "AFTER THE HOLIDAYS", "title": "Who got stuck in the *cold room* this year?", "bullets": []},
+    {"slug": "hvac-resolutions", "kicker": "OUR HOUSE'S 2027 RESOLUTIONS", "title": "New year, *new rules*",
+     "bullets": ["Stop parking the couch on the vent", "Let the thermostat live in peace", "Change the filter before it turns gray"]},
 ]
 
 
