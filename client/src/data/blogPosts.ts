@@ -25,6 +25,98 @@ export type BlogPostData = {
 
 export const blogPosts: BlogPostData[] = [
   {
+    "title": "Replacing an Oil Boiler in NJ: Your Options",
+    "slug": "replacing-oil-boiler-nj-options",
+    "date": "December 17, 2026",
+    "readTime": "7 min read",
+    "category": "Heating Replacement",
+    "metaDescription": "NJ homeowner's guide to replacing an oil boiler: new boiler vs. heat pump vs. hybrid, tank removal, and what a solid replacement quote should cover.",
+    "excerpt": "If your oil boiler is nearing the end, here's how NJ homeowners can compare a new boiler, a heat pump, or a hybrid system — plus tank questions and what a good quote includes.",
+    "sections": [
+      {
+        "type": "intro",
+        "content": "Oil boilers in New Jersey often run for decades, especially in older homes across Morris and Sussex counties where natural gas lines never reached every street. But when a boiler starts short-cycling, leaking, or needs a part the manufacturer no longer makes, homeowners are left weighing real decisions: replace with another boiler, switch to a heat pump, or install a hybrid system that uses both. This guide walks through the options in plain language, with no prices, so you can ask better questions before you sign anything."
+      },
+      {
+        "type": "h2",
+        "content": "Signs It's Time to Plan a Replacement"
+      },
+      {
+        "type": "paragraph",
+        "content": "An oil boiler nearing the end of its service life usually shows a pattern, not just one bad week. You might notice rising oil usage for the same square footage, soot around the burner, rust or moisture at the base of the tank or boiler, uneven heat between rooms, or a technician mentioning that replacement parts are getting hard to source. None of these alone means panic, but together they're a signal to start planning a replacement on your schedule, rather than reacting during a cold snap. Mechanical Enterprise handles installations and full system replacements — we don't do repair or maintenance calls — so our conversations with homeowners are focused on what the next system should be, not patching the old one."
+      },
+      {
+        "type": "h2",
+        "content": "Your Three Main Replacement Paths"
+      },
+      {
+        "type": "paragraph",
+        "content": "Most NJ homeowners replacing an oil boiler land on one of three paths. A new boiler (oil, propane, or natural gas if a line is available) keeps your existing distribution — radiators or baseboard — intact, which can simplify installation if that piping is in good shape. A heat pump replaces both heating and cooling in one system and can pair with existing ductwork or a ductless mini-split setup for homes without ducts; it's worth discussing sizing carefully, since heat pump performance depends on correct equipment matched to your home's heat loss, not just square footage. A hybrid approach keeps a boiler (or adds a heat pump) alongside existing heat sources, letting the system switch based on outdoor temperature or fuel cost. The right fit depends on your home's envelope, existing distribution system, electrical capacity, and how long you plan to stay in the house."
+      },
+      {
+        "type": "h2",
+        "content": "What Happens to the Old Oil Tank?"
+      },
+      {
+        "type": "paragraph",
+        "content": "If you're removing an oil boiler, the tank question comes up fast — especially for underground tanks, which carry different considerations than an above-ground tank in a basement or utility room. Above-ground tank removal is generally more straightforward and should be scoped clearly in your quote: who disconnects it, who hauls it away, and whether any residual oil needs handling. Underground tank removal is a bigger project with its own permitting and environmental considerations, and it's not something every contractor handles as part of a standard boiler swap. Ask directly whether tank removal is included in your estimate or quoted as a separate line item, and get it in writing either way."
+      },
+      {
+        "type": "h2",
+        "content": "What Actually Drives the Cost"
+      },
+      {
+        "type": "paragraph",
+        "content": "Without naming figures, it helps to understand what moves the needle on any heating replacement. Equipment efficiency tier matters — higher-efficiency units cost more upfront but can lower operating costs over time. Distribution compatibility matters too: if your home has radiators or steam piping, matching a new boiler to that system (or adapting for a heat pump) takes planning. Electrical panel capacity affects heat pump installs, since some homes need upgrades to support new equipment. Ductwork condition, accessibility, and whether tank removal is part of the job all factor in. PSE&G offers instant rebates on qualifying high-efficiency heating and cooling systems for residential customers, with additional support for income-qualified households, applied as a credit directly on the contractor's invoice. Because program details change, we check what your specific home qualifies for rather than quoting a rebate upfront."
+      },
+      {
+        "type": "h2",
+        "content": "What to Send Us and What to Ask Any Bidder"
+      },
+      {
+        "type": "checklist",
+        "items": [
+          "Age and type of your current boiler, plus fuel source (oil, propane, gas)",
+          "Whether you have radiators, baseboard, ductwork, or a mix",
+          "Square footage and number of heating zones in the home",
+          "Photos of the boiler, tank, and surrounding mechanical space",
+          "Whether the oil tank is above-ground or underground",
+          "Your electrical panel size if a heat pump is on the table",
+          "Ask every bidder: is tank removal included, how is the new system sized, and what's covered in writing"
+        ]
+      },
+      {
+        "type": "h2",
+        "content": "Coverage Options After the Install"
+      },
+      {
+        "type": "paragraph",
+        "content": "Once a new system is in, some homeowners want coverage beyond the manufacturer's equipment warranty. Mechanical Enterprise offers an optional 10-year parts and labor coverage plan, administered through a third-party service agreement backed by A-rated insurers, for new installations we perform. It's not bundled in automatically and isn't a manufacturer warranty — it's a separate, paid add-on you choose at the time of installation. Existing systems may also qualify for this coverage after passing an eligibility inspection, though not every existing system will pass. If you're weighing this option, ask us directly what it covers and what the inspection checks before you decide."
+      },
+      {
+        "type": "cta_box",
+        "content": "Ready to compare your options for replacing an oil boiler? Schedule a free in-home estimate and get a straightforward look at what fits your home.",
+        "buttonText": "Request a Free In-Home Estimate",
+        "buttonUrl": "https://mechanicalenterprise.com/qualify"
+      }
+    ],
+    "faqSchema": [
+      {
+        "question": "Can I replace an oil boiler with a heat pump without ductwork?",
+        "answer": "Yes. A ductless mini-split setup can deliver heating and cooling without existing ducts, and it's one of the most common paths for NJ homes that currently rely on radiators or baseboard heat."
+      },
+      {
+        "question": "Does removing an old oil tank cost extra?",
+        "answer": "It depends on whether the tank is above-ground or underground and whether your contractor includes removal in the installation scope. Always ask for tank handling to be spelled out as its own line item in the quote."
+      },
+      {
+        "question": "Will I know if I qualify for a PSE&G rebate before I commit?",
+        "answer": "We check what your specific home and equipment selection qualify for as part of the quoting process, since program details can change. We don't promise a rebate amount upfront."
+      }
+    ]
+  },
+
+  {
     "title": "Hybrid Heating in NJ: Heat Pump + Furnace Systems",
     "slug": "hybrid-heating-heat-pump-furnace-nj",
     "date": "December 16, 2026",
