@@ -25,6 +25,90 @@ export type BlogPostData = {
 
 export const blogPosts: BlogPostData[] = [
   {
+    "title": "What a Proper HVAC Load Calculation Looks Like",
+    "slug": "proper-hvac-load-calculation-nj",
+    "date": "December 18, 2026",
+    "readTime": "7 min read",
+    "category": "HVAC Installation Guide",
+    "metaDescription": "A proper HVAC load calculation checks more than square footage. See what NJ homeowners should ask before replacing a furnace, AC, or heat pump.",
+    "excerpt": "Replacing a heating or cooling system without a room-by-room load calculation is one of the most common — and costly — mistakes NJ homeowners make. Here's what to ask before you sign a quote.",
+    "sections": [
+      {
+        "type": "intro",
+        "content": "When it's time to replace a furnace, boiler, central AC, or heat pump, the fastest path to a quote is often the wrong one. A contractor who simply matches the new unit to the old one's size skips a step that matters: the load calculation. This is a room-by-room assessment of how much heating and cooling your home actually needs — and it's the difference between a system that performs well for years and one that short-cycles, runs up bills, or never quite keeps the second floor comfortable."
+      },
+      {
+        "type": "h2",
+        "content": "What a Room-by-Room Load Calculation Checks"
+      },
+      {
+        "type": "paragraph",
+        "content": "A proper load calculation looks at each room individually, not just the home's total square footage. It accounts for insulation levels, window type and orientation, ceiling height, air leakage, and how each room is used. A sun-facing living room in a Union County colonial carries a different load than a shaded bedroom above an unfinished basement in a Morris County split-level, even if both rooms are the same size. The calculation also factors in ductwork condition where applicable, since undersized or leaky ducts change how much capacity actually reaches each room. The result is a number — expressed as an example only, something like 'this zone needs roughly X,' not a sales figure — that tells an installer what size equipment actually fits the house, not just the footprint."
+      },
+      {
+        "type": "h2",
+        "content": "Why Matching the Old Unit's Size Can Be Wrong"
+      },
+      {
+        "type": "paragraph",
+        "content": "Many older NJ homes, from Bergen County Capes to Essex County two-families, had equipment installed decades ago using rule-of-thumb sizing rather than a real calculation. If that original unit was oversized, every replacement based on it repeats the same mistake. Oversized systems cool or heat the space quickly, then shut off — which sounds efficient but actually leaves humidity uncontrolled in summer and creates uneven temperatures in winter. Undersized systems run constantly and still can't keep up on the hottest or coldest days. Homes have also changed since the original install: added insulation, replaced windows, a finished attic or basement, a new addition. Matching the old tonnage ignores all of that and can lock in the same comfort complaints the homeowner started with."
+      },
+      {
+        "type": "h2",
+        "content": "What Actually Drives the Cost of a Proper Installation"
+      },
+      {
+        "type": "paragraph",
+        "content": "Once the load calculation is done, several things shape the scope and cost of the job: the equipment's efficiency tier, whether ductwork needs modification or a ductless mini-split layout makes more sense for an addition, how many zones the home needs, electrical or gas line work required for the new unit, and the complexity of the installation itself — a straightforward swap versus a system that requires rerouting lines or adding equipment pads. None of this is guesswork when a contractor has done a proper load calculation first; it's the basis for a written, room-specific quote instead of an estimate based on 'what's already there.' Ask any bidder to walk you through how their number was built before comparing quotes side by side."
+      },
+      {
+        "type": "h2",
+        "content": "What to Send Us — and What to Ask Any Bidder"
+      },
+      {
+        "type": "checklist",
+        "items": [
+          "Approximate age and type of your current system (furnace, boiler, heat pump, central AC)",
+          "Square footage per floor and number of rooms or zones you want controlled separately",
+          "Any known comfort issues — rooms that run hot, cold, or humid",
+          "Recent insulation, window, or addition work",
+          "Whether a contractor performed a room-by-room load calculation or sized off the existing unit",
+          "What's included in the written quote — equipment model, efficiency rating, and scope of work",
+          "Whether the home may qualify for any current PSE&G rebate program on the proposed equipment"
+        ]
+      },
+      {
+        "type": "h2",
+        "content": "Rebates and Optional Coverage After Installation"
+      },
+      {
+        "type": "paragraph",
+        "content": "PSE&G offers instant rebates on qualifying high-efficiency heating and cooling systems for residential customers, with additional support available for income-qualified households, applied as a credit directly on the contractor's invoice. Because program details and qualifying equipment change, we check what your specific home and system qualify for rather than quoting a rebate upfront. Separately, once a system is properly sized and installed, homeowners can choose optional 10-year parts and labor coverage as a paid add-on — available on new installations by Mechanical Enterprise, and on eligible existing systems that pass an inspection and meet program criteria. It's not bundled into the installation price and isn't automatic for older equipment; it's a separate decision you make after the work is done."
+      },
+      {
+        "type": "cta_box",
+        "content": "Not sure what size system your home actually needs? Request a free in-home estimate and we'll run a room-by-room load calculation before recommending any equipment.",
+        "buttonText": "Get a Free In-Home Estimate",
+        "buttonUrl": "https://mechanicalenterprise.com/qualify"
+      }
+    ],
+    "faqSchema": [
+      {
+        "question": "Do all HVAC contractors in New Jersey perform a load calculation before quoting?",
+        "answer": "Not always. Some base a quote on the size of the existing unit, which can carry forward old sizing mistakes. Ask directly whether a room-by-room calculation will be done before you receive a final quote."
+      },
+      {
+        "question": "Does a bigger system mean better comfort?",
+        "answer": "No. An oversized system cycles on and off quickly, which can leave humidity uncontrolled and create uneven temperatures. A correctly sized system, based on a load calculation, runs longer, steadier cycles and generally performs better."
+      },
+      {
+        "question": "Will a load calculation change the price of my installation?",
+        "answer": "It can. The calculation determines the right equipment size and may reveal duct or zoning needs, which affects the final scope. It's better to know this before installation than to discover a mismatch afterward."
+      }
+    ]
+  },
+
+  {
     "title": "Replacing an Oil Boiler in NJ: Your Options",
     "slug": "replacing-oil-boiler-nj-options",
     "date": "December 17, 2026",
