@@ -25,6 +25,97 @@ export type BlogPostData = {
 
 export const blogPosts: BlogPostData[] = [
   {
+    "title": "Heat Pump Water Heaters in a NJ Basement",
+    "slug": "heat-pump-water-heaters-nj-basement",
+    "date": "December 19, 2026",
+    "readTime": "7 min read",
+    "category": "Heating & Cooling Installation",
+    "metaDescription": "How heat pump water heaters work in a New Jersey basement, what space and drainage they need, and what to ask before you switch systems.",
+    "excerpt": "Thinking about a heat pump water heater for your NJ basement? Here's how they work, what clearance and drainage they require, and how to vet a quote.",
+    "sections": [
+      {
+        "type": "intro",
+        "content": "A heat pump water heater works differently than the standard tank most New Jersey homes have in the basement. Instead of generating heat directly, it pulls warmth from the air around it to heat water, which changes what the room needs to supply. Before you switch, it helps to understand how the equipment behaves in a typical basement, what space and drainage it needs, and which questions separate a solid installation quote from one that will cause problems later. We also check what a given home qualifies for under current PSE&G rebate programs before pricing anything."
+      },
+      {
+        "type": "h2",
+        "content": "How a Heat Pump Water Heater Works in Your Home"
+      },
+      {
+        "type": "paragraph",
+        "content": "A heat pump water heater uses a small compressor and refrigerant loop, similar in principle to a ductless mini-split, to move heat from the surrounding air into the water tank. Because it's extracting heat rather than manufacturing it with an element, it needs a decent volume of air to draw from and will cool and dehumidify that space somewhat as it runs. In a conditioned basement with reasonable square footage, that's usually a non-issue and can even be a mild benefit in summer. In a tight, closed mechanical closet, the unit can struggle to find enough air, which is why basement layout matters as much as the equipment choice itself."
+      },
+      {
+        "type": "h2",
+        "content": "Space and Air Requirements for a NJ Basement"
+      },
+      {
+        "type": "paragraph",
+        "content": "Most heat pump water heaters need clearance on all sides and a minimum volume of air in the room, or ducting to bring air in from elsewhere and vent exhaust air out. Older homes in towns across Essex, Union, and Bergen counties often have smaller basement utility areas with the water heater tucked behind a wall or in a closet with a louvered door — that configuration frequently needs modification or ducting kits to work well. A basement that stays cold for long stretches in winter will also pull more from backup electric resistance elements built into the unit, which affects how it performs, not just where it fits. A proper site visit checks ceiling height, air volume, and existing ductwork options before anyone recommends a model."
+      },
+      {
+        "type": "h2",
+        "content": "Drainage: The Detail Many Quotes Miss"
+      },
+      {
+        "type": "paragraph",
+        "content": "These units produce condensate as they pull moisture from the air, and that water has to go somewhere. A nearby floor drain is the simplest path, but many NJ basements don't have one positioned close enough to the planned location, which means routing a condensate line or adding a small pump. Skipping this detail is one of the more common reasons a heat pump water heater installation causes a leak or nuisance water issue later. Before you accept a quote, ask where the condensate will drain, whether a pump is included in the plan, and how the installer will protect finished basement space — flooring, drywall, or storage areas — from any future drainage issue."
+      },
+      {
+        "type": "h2",
+        "content": "What a Good Installation Quote Should Include"
+      },
+      {
+        "type": "paragraph",
+        "content": "Pricing on these systems is driven by sizing to your household's hot water use, electrical panel capacity (most units need a dedicated 240-volt circuit), whether ducting or a louvered door modification is required, and how the condensate line gets routed. A thorough quote accounts for all of that up front rather than adding it as a surprise later. It should also note what the system qualifies for under current PSE&G instant rebate programs for qualifying high-efficiency equipment — those programs change over time, so we confirm eligibility for your specific home rather than quoting a number that may no longer apply. Send us basement photos, your current water heater's age and fuel type, and your household size so we can scope the visit accurately."
+      },
+      {
+        "type": "h2",
+        "content": "Questions to Ask Before You Switch"
+      },
+      {
+        "type": "checklist",
+        "items": [
+          "How much clear air space does this basement have, and does it meet the unit's minimum air volume requirement?",
+          "Is there a floor drain nearby, or will the installer need to add a condensate pump?",
+          "Does my electrical panel have capacity for a dedicated circuit, or does that need upgrading first?",
+          "What size unit matches my household's hot water use, and how was that sizing calculated?",
+          "Will the unit run louder or cooler the basement noticeably, and where is it located relative to living space above?",
+          "What does the installer check before telling me what PSE&G rebate this installation may qualify for?"
+        ]
+      },
+      {
+        "type": "h2",
+        "content": "Optional Coverage After Installation"
+      },
+      {
+        "type": "paragraph",
+        "content": "Once a heat pump water heater is installed, some homeowners choose optional 10-year parts and labor coverage as a separately purchased add-on rather than relying only on the manufacturer's warranty. This isn't bundled into the installation price and isn't standard on every job — it's available for new installations we complete, and eligible existing systems may qualify after an inspection confirms they meet program criteria. If you're weighing that option, ask what it covers, what it doesn't, and how it's administered before you decide."
+      },
+      {
+        "type": "cta_box",
+        "content": "Considering a heat pump water heater for your NJ basement? Get a free in-home estimate — we'll check clearance, drainage, electrical capacity, and what your home qualifies for.",
+        "buttonText": "Request a Free In-Home Estimate",
+        "buttonUrl": "https://mechanicalenterprise.com/qualify"
+      }
+    ],
+    "faqSchema": [
+      {
+        "question": "Can a heat pump water heater go in any NJ basement?",
+        "answer": "Most basements can work, but the room needs enough air volume or ducting, reasonable clearance around the unit, and a workable drainage path for condensate. A site visit confirms fit before any model is recommended."
+      },
+      {
+        "question": "Will it make my basement colder?",
+        "answer": "It pulls heat from surrounding air as it runs, so the room may feel slightly cooler and drier, especially in winter. In a conditioned basement with decent square footage, this is usually minor."
+      },
+      {
+        "question": "Does it need a special electrical circuit?",
+        "answer": "Most units require a dedicated 240-volt circuit. Whether your panel has capacity for that, or needs upgrading first, is something we confirm during the in-home estimate."
+      }
+    ]
+  },
+
+  {
     "title": "What a Proper HVAC Load Calculation Looks Like",
     "slug": "proper-hvac-load-calculation-nj",
     "date": "December 18, 2026",
