@@ -231,6 +231,67 @@ export const REEL_CALENDAR: ReelEntry[] = [
     caption: reelCaption("ductless-or-ducted", "No ducts in your house? You can still have AC.\n\nLots of older North Jersey homes were built with radiators and no ducts. Fine. A ductless mini-split needs no ductwork at all. Already have ducts? A ducted system can use them. We'll look at your home first, then tell you which one fits."),
     facebookCaption: fbReelCaption("No ducts in your house? You can still have AC.\n\nLots of older North Jersey homes were built with radiators and no ducts. Fine. A ductless mini-split needs no ductwork at all. Already have ducts? A ducted system can use them. We'll look at your home first, then tell you which one fits."),
   },
+  // Owner, Dec 20 2026: "post as usual" — the 5 furnace-replacement cartoon Reels (PR #743), one a day at 4 PM ET
+  // (videoUrl set so they sit outside the Tue/Thu/Sat 6:30 PM series).
+  {
+    slug: "furnace-life-support-angel",
+    videoUrl: `${SITE}/reels/furnace-life-support-angel.mp4`,
+    publishAt: "2026-12-22T21:00:00Z",
+    caption: reelCaption("furnace-life-support-angel", `Is your furnace on life support? 😇
+
+If it's old, loud and always needs another repair, it may be time to let it go. Out with the old, in with the new: a brand-new furnace, sized for your home and installed right.
+
+Book your free in-home estimate before the next cold snap.`),
+    facebookCaption: fbReelCaption(`Is your furnace on life support? 😇
+
+If it's old, loud and always needs another repair, it may be time to let it go. Out with the old, in with the new: a brand-new furnace, sized for your home and installed right.
+
+Book your free in-home estimate before the next cold snap.`),
+  },
+  {
+    slug: "fox-1-hope",
+    videoUrl: `${SITE}/reels/fox-1-hope.mp4`,
+    publishAt: "2026-12-23T21:00:00Z",
+    caption: reelCaption("fox-1-hope", `Still heating your home with hope? 🥶
+
+If every cold night feels like a gamble, it's time for a reliable, efficient furnace. We size it to your house and install it right, so you're not crossing your fingers all winter.`),
+    facebookCaption: fbReelCaption(`Still heating your home with hope? 🥶
+
+If every cold night feels like a gamble, it's time for a reliable, efficient furnace. We size it to your house and install it right, so you're not crossing your fingers all winter.`),
+  },
+  {
+    slug: "fox-2-sick-furnace",
+    videoUrl: `${SITE}/reels/fox-2-sick-furnace.mp4`,
+    publishAt: "2026-12-24T21:00:00Z",
+    caption: reelCaption("fox-2-sick-furnace", `Is your furnace sick, slow or just old? 🤒
+
+If it's 15+ years old, noisy, or the repair bills keep coming back, it might be time for a healthy upgrade. We'll look at your home and recommend the right replacement.`),
+    facebookCaption: fbReelCaption(`Is your furnace sick, slow or just old? 🤒
+
+If it's 15+ years old, noisy, or the repair bills keep coming back, it might be time for a healthy upgrade. We'll look at your home and recommend the right replacement.`),
+  },
+  {
+    slug: "fox-3-hot-cold",
+    videoUrl: `${SITE}/reels/fox-3-hot-cold.mp4`,
+    publishAt: "2026-12-25T21:00:00Z",
+    caption: reelCaption("fox-3-hot-cold", `Hot in one room, freezing in the next? 🔥❄️
+
+Uneven heat usually means the system wasn't sized or set up for your home. A properly sized new system keeps the whole house comfortable, not just the room by the thermostat.`),
+    facebookCaption: fbReelCaption(`Hot in one room, freezing in the next? 🔥❄️
+
+Uneven heat usually means the system wasn't sized or set up for your home. A properly sized new system keeps the whole house comfortable, not just the room by the thermostat.`),
+  },
+  {
+    slug: "fox-4-penguin",
+    videoUrl: `${SITE}/reels/fox-4-penguin.mp4`,
+    publishAt: "2026-12-26T21:00:00Z",
+    caption: reelCaption("fox-4-penguin", `Don't wait until it's THIS cold. 🐧
+
+Plan your furnace replacement now, on your schedule, instead of on the coldest night of the year. Stay warm, safe and comfortable all season.`),
+    facebookCaption: fbReelCaption(`Don't wait until it's THIS cold. 🐧
+
+Plan your furnace replacement now, on your schedule, instead of on the coldest night of the year. Stay warm, safe and comfortable all season.`),
+  },
 ];
 
 export const reelVideoUrl = (slug: string) => `${SITE}/reels/${slug}.mp4`;
