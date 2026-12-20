@@ -35,6 +35,7 @@ import { registerTeamHubAnswerRoute } from "../services/teamHubAnswer";
 import { registerTeamHubBookingRoute } from "../services/teamHubBooking";
 import { registerTeamHubFollowupRoute } from "../services/teamHubFollowup";
 import { registerTeamHubSocialRoutes } from "../services/teamHubSocial";
+import { registerTeamHubMailRoutes } from "../services/teamHubMail";
 import { registerTeamHubProspectImportRoutes } from "../services/teamHubProspectImport";
 import { registerTeamHubInviteRoute } from "../services/teamHubInvite";
 import { startCallQcSweep } from "../services/callQc";
@@ -108,6 +109,7 @@ async function startServer() {
   registerTeamHubBookingRoute(app);
   registerTeamHubFollowupRoute(app);
   registerTeamHubSocialRoutes(app);
+  registerTeamHubMailRoutes(app);
   registerTeamHubProspectImportRoutes(app);
   registerTeamHubInviteRoute(app);
   // Temporary token-gated, outbound-disabled purchased-homeowner import.
