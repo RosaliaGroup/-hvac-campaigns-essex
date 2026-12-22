@@ -48,7 +48,7 @@ describe("automatic topic recovery", () => {
     expect(selectFreshTopics([{...t, title:"Best heat pump for NJ"}], [])).toEqual([]);
   });
   it("includes homeowner technology and world-trend recovery topics", () => {
-    expect(HOMEOWNER_RECOVERY_TOPICS.length).toBeGreaterThanOrEqual(8);
+    expect(HOMEOWNER_RECOVERY_TOPICS.length).toBeGreaterThanOrEqual(20);
     expect(HOMEOWNER_RECOVERY_TOPICS.some(t => /Europe/.test(t.title))).toBe(true);
     expect(selectFreshTopics(HOMEOWNER_RECOVERY_TOPICS, []).length).toBe(6);
   });
