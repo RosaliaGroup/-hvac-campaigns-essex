@@ -39,16 +39,17 @@ export function withSystemPrompt(model: any, prompt: string): any {
 }
 
 export async function syncInboundPrompt(opts: { apiKey: string; prompt: string; fetchImpl?: typeof fetch;
-  backup: (assistantId: string, old: string) => Promise<void> }): Promise<{ assistantId: string; changed: boolean }> {
+  backup: (assistantId: string, old: string) => Promise<void>; assistantId?: string; assistantName?: string }): Promise<{ assistantId: string; changed: boolean }> {
   const f = opts.fetchImpl ?? fetch;
   const H = { Authorization: `Bearer ${opts.apiKey}`, "Content-Type": "application/json" };
-  let id = process.env.VAPI_INBOUND_ASSISTANT_ID?.trim();
+  const wantName = (opts.assistantName ?? "Mechanical Inbound").toLowerCase();
+  let id = opts.assistantId ?? process.env.VAPI_INBOUND_ASSISTANT_ID?.trim();
   if (!id) {
     const r = await f(`${VAPI}/assistant?limit=100`, { headers: H });
     if (!r.ok) throw new Error(`Vapi list ${r.status}`);
     const list: any[] = await r.json();
-    const hit = list.filter(a => String(a?.name ?? "").trim().toLowerCase() === "mechanical inbound");
-    if (hit.length !== 1) throw new Error(`expected one "Mechanical Inbound" assistant, found ${hit.length}`);
+    const hit = list.filter(a => String(a?.name ?? "").trim().toLowerCase() === wantName);
+    if (hit.length !== 1) throw new Error(`expected one "${opts.assistantName ?? "Mechanical Inbound"}" assistant, found ${hit.length}`);
     id = String(hit[0].id);
   }
   const g = await f(`${VAPI}/assistant/${encodeURIComponent(id)}`, { headers: H });
@@ -64,35 +65,52 @@ export async function syncInboundPrompt(opts: { apiKey: string; prompt: string; 
   return { assistantId: id, changed: true };
 }
 
+const TARGETS = [
+  { file: "jessica-inbound-prompt.md", name: "Mechanical Inbound", id: () => process.env.VAPI_INBOUND_ASSISTANT_ID?.trim() || undefined, label: "inbound (862-419-1763)" },
+  { file: "jessica-outbound-prompt.md", name: "Mechanical Outbound", id: () => process.env.VAPI_OUTBOUND_ASSISTANT_ID?.trim() || undefined, label: "outbound (call-backs to new leads)" },
+] as const;
+
+/** Push each Jessica prompt file to its live Vapi assistant, once per prompt version. */
 export async function runInboundPromptSync() {
   if (process.env.JESSICA_PROMPT_SYNC_ENABLED?.trim().toLowerCase() !== "true") return null;
   const apiKey = process.env.VAPI_API_KEY?.trim();
   const db = await getDb();
   if (!apiKey || !db) return null;
-  const file = path.resolve(process.cwd(), "jessica-inbound-prompt.md");
-  if (!fs.existsSync(file)) { console.warn("[vapi-prompt-sync] jessica-inbound-prompt.md not found"); return null; }
-  const prompt = promptBody(fs.readFileSync(file, "utf8"));
-  if (!prompt.includes(ANCHOR)) return null;
-  const hash = crypto.createHash("sha256").update(prompt).digest("hex").slice(0, 32);
   await db.execute(sql`CREATE TABLE IF NOT EXISTS vapiPromptBackups (
     id INT AUTO_INCREMENT PRIMARY KEY, assistantId VARCHAR(64) NOT NULL, promptHash VARCHAR(32) NOT NULL,
     previousPrompt MEDIUMTEXT NOT NULL, createdAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP)`);
   await db.execute(sql`CREATE TABLE IF NOT EXISTS vapiPromptSyncs (promptHash VARCHAR(32) PRIMARY KEY, syncedAt TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP, result TEXT NULL)`);
-  const claim = await db.execute(sql`INSERT IGNORE INTO vapiPromptSyncs (promptHash) VALUES (${hash})`);
-  if (Number((claim as any)?.[0]?.affectedRows ?? 0) !== 1) return null; // this version already handled
-  try {
-    const r = await syncInboundPrompt({ apiKey, prompt, backup: async (assistantId, old) => {
-      await db.execute(sql`INSERT INTO vapiPromptBackups (assistantId, promptHash, previousPrompt) VALUES (${assistantId}, ${hash}, ${old})`);
-    } });
-    await db.execute(sql`UPDATE vapiPromptSyncs SET result = ${JSON.stringify(r)} WHERE promptHash = ${hash}`);
-    if (r.changed) await sendEmail({ to: "sales@mechanicalenterprise.com", subject: "📞 Jessica's inbound prompt updated in Vapi",
-      html: `<p style="font:14px sans-serif">Jessica's inbound prompt (862-419-1763) was updated from the CRM code: blocked numbers, sales-call screening, callers asking for Ana by name get a message taken (their requested name is never used as theirs), and no booking text until the caller wants a new or replacement system.</p><p style="font:12px sans-serif;color:#777">The previous prompt is saved in the CRM database (vapiPromptBackups) in case it needs to go back.</p>` }).catch(() => false);
-    console.info("[vapi-prompt-sync]", JSON.stringify(r));
-    return r;
-  } catch (e) {
-    // Release the claim so a fixed deploy can try again.
-    await db.execute(sql`DELETE FROM vapiPromptSyncs WHERE promptHash = ${hash}`);
-    console.warn("[vapi-prompt-sync] failed", (e as Error).message.slice(0, 200));
-    return null;
+  const results: Array<{ label: string; changed?: boolean; error?: string }> = [];
+  for (const t of TARGETS) {
+    const file = path.resolve(process.cwd(), t.file);
+    if (!fs.existsSync(file)) { results.push({ label: t.label, error: "file not found" }); continue; }
+    const prompt = promptBody(fs.readFileSync(file, "utf8"));
+    if (!prompt.includes(ANCHOR)) continue;
+    const hash = crypto.createHash("sha256").update(`${t.name}\n${prompt}`).digest("hex").slice(0, 32);
+    const claim = await db.execute(sql`INSERT IGNORE INTO vapiPromptSyncs (promptHash) VALUES (${hash})`);
+    if (Number((claim as any)?.[0]?.affectedRows ?? 0) !== 1) continue; // this version already handled
+    try {
+      const r = await syncInboundPrompt({ apiKey, prompt, assistantId: t.id(), assistantName: t.name, backup: async (assistantId, old) => {
+        await db.execute(sql`INSERT INTO vapiPromptBackups (assistantId, promptHash, previousPrompt) VALUES (${assistantId}, ${hash}, ${old})`);
+      } });
+      await db.execute(sql`UPDATE vapiPromptSyncs SET result = ${JSON.stringify(r)} WHERE promptHash = ${hash}`);
+      results.push({ label: t.label, changed: r.changed });
+    } catch (e) {
+      // Release the claim so a fixed deploy can try again.
+      await db.execute(sql`DELETE FROM vapiPromptSyncs WHERE promptHash = ${hash}`);
+      results.push({ label: t.label, error: (e as Error).message.slice(0, 200) });
+    }
   }
+  const changed = results.filter(r => r.changed);
+  const failed = results.filter(r => r.error);
+  if (changed.length || failed.length) {
+    const esc = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;");
+    await sendEmail({ to: "sales@mechanicalenterprise.com",
+      subject: failed.length && !changed.length ? "⚠️ Jessica's prompt update to Vapi failed" : "📞 Jessica's prompt updated in Vapi",
+      html: `<div style="font:14px sans-serif">${changed.map(r => `<p>✅ Updated Jessica's ${esc(r.label)} prompt from the CRM code.</p>`).join("")}`
+        + `${failed.map(r => `<p>⚠️ Couldn't update the ${esc(r.label)} prompt: ${esc(r.error ?? "")}. Nothing was changed there.</p>`).join("")}`
+        + `<p style="font-size:12px;color:#777">The previous prompts are saved in the CRM database (vapiPromptBackups) in case one needs to go back.</p></div>` }).catch(() => false);
+  }
+  console.info("[vapi-prompt-sync]", JSON.stringify(results));
+  return results;
 }
