@@ -35,15 +35,16 @@ describe("developer outreach rules", () => {
     expect(stepDueAt(intro, 4)).toBeNull();
   });
 
-  it("emails carry the address and opt-out, and never claim WMBE", () => {
+  it("emails carry the address, opt-out and the M/WBE certification", () => {
     const c = { name: "Jason Bogart", company: "Accordia", kind: "dev" as const };
     for (const body of [introBody(c), followUpBody(c, 2), followUpBody(c, 3)]) {
       expect(body).toContain("61 1/2 Merchant St, Newark, NJ 07105");
       expect(body).toMatch(/no further emails/);
-      expect(body).not.toMatch(/WMBE|certified/i);
       expect(body.startsWith("Hi Jason,")).toBe(true);
     }
     expect(followUpBody(c, 3)).toMatch(/last email/);
+    expect(introBody(c)).toMatch(/certified minority- and woman-owned \(M\/WBE\)/);
+    expect(followUpBody(c, 3)).toMatch(/certified M\/WBE/);
     expect(introSubject({ kind: "project", project: "Iberia (450-466 Market St, Newark)" })).toBe("HVAC for Iberia (450-466 Market St, Newark)");
     expect(introBody({ ...c, kind: "project", project: "Iberia" })).toMatch(/Iberia is moving forward/);
   });
@@ -88,6 +89,8 @@ function fakeStore(rows: DevRow[], service = { emails: new Set<string>(), compan
   const moved: string[] = [];
   let nextId = 1000;
   const store: DevStore = {
+    async safetyPaused() { return false; },
+    async tellOwnerBlocked() {},
     async claim(k) { if (claims.has(k)) return false; claims.add(k); return true; },
     async saveRun() {},
     async startedAt() { return null; },

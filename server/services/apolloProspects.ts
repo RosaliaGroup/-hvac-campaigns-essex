@@ -104,6 +104,14 @@ export function createApolloClient(apiKey: string, fetchImpl: typeof fetch = fet
       });
       return Array.isArray(r?.people) ? r.people : [];
     },
+    /** Free: people with a verified email in the given roles whose company matches `company` (keyword search). */
+    async searchCompany(company: string, titles: string[]): Promise<SearchPerson[]> {
+      const r = await call("mixed_people/api_search", {
+        "q_keywords": company.slice(0, 120), "person_titles": titles,
+        "contact_email_status": ["verified"], page: 1, per_page: 10,
+      });
+      return Array.isArray(r?.people) ? r.people : [];
+    },
     /** 1 credit when data is found. Work email only: never personal emails or mobile phones. */
     /** 1 credit when found: look a known contact up by work email (past-lead enrichment). */
     async matchByEmail(email: string): Promise<MatchPerson | null> {

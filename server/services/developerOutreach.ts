@@ -93,6 +93,10 @@ function asRow(r: any): DevRow {
 // ---------------------------------------------------------------------------
 export interface DevStore {
   claim(key: string): Promise<boolean>;
+  /** The email safety switch (outreachSafety.ts) has cold outreach paused. */
+  safetyPaused(): Promise<boolean>;
+  /** Tell Ana once per day that sending is blocked (e.g. Gmail needs reconnecting). */
+  tellOwnerBlocked(why: string): Promise<void>;
   saveRun(key: string, summary: string): Promise<void>;
   startedAt(): Promise<Date | null>;
   needThread(limit: number): Promise<DevRow[]>;
@@ -131,6 +135,15 @@ export function createDevStore(db: Db): DevStore {
   const one = async (q: ReturnType<typeof sql>) => rowsOf(await db.execute(q))[0];
   const all = async (q: ReturnType<typeof sql>) => rowsOf(await db.execute(q));
   return {
+    async safetyPaused() {
+      const { outreachPaused } = await import("./outreachSafety");
+      return (await outreachPaused(db)).paused;
+    },
+    async tellOwnerBlocked(why) {
+      const { tellOwner } = await import("./outreachSafety");
+      await tellOwner(db, `dev-blocked-${new Date().toISOString().slice(0, 10)}`, "⛔ Developer emails are OFF: sales@ needs attention",
+        `The developer outreach could not send: ${why}. Reconnect sales@ in CRM → Integrations (Gmail). It starts again by itself once it's connected.`);
+    },
     async claim(key) {
       const r = await db.execute(sql`INSERT IGNORE INTO developerOutreachRuns (runKey) VALUES (${key})`);
       return affected(r) === 1;
@@ -373,6 +386,7 @@ export async function runDeveloperHour(store: DevStore, openMailbox: () => Promi
     followUps: 0, intros: 0, held: [], errors: [] };
   if (!hour) return { ...res, skipped: "outside_hours" };
   if (!developerOutreachEnabled(env)) return { ...res, skipped: "disabled" };
+  if (await store.safetyPaused()) return { ...res, skipped: "safety_pause" };
   if (!(await store.claim(`hour-${hour}`))) return { ...res, skipped: "already_ran" };
 
   let mb: ProspectMailbox;
@@ -382,6 +396,7 @@ export async function runDeveloperHour(store: DevStore, openMailbox: () => Promi
   } catch (e) {
     res.gmail = e instanceof GmailStopError ? e.kind : "unavailable";
     res.errors.push((e as Error).message.slice(0, 200));
+    if (e instanceof GmailStopError && e.kind !== "rate_limited") await store.tellOwnerBlocked(e.message.slice(0, 200)).catch(() => undefined);
     await store.saveRun(`hour-${hour}`, JSON.stringify(res));
     return res;
   }
