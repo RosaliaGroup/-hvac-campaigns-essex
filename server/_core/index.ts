@@ -38,6 +38,9 @@ import { registerTeamHubSocialRoutes } from "../services/teamHubSocial";
 import { registerTeamHubMailRoutes } from "../services/teamHubMail";
 import { registerTeamHubProspectImportRoutes } from "../services/teamHubProspectImport";
 import { registerTeamHubInviteRoute } from "../services/teamHubInvite";
+import { registerTeamHubDeveloperOutreachRoutes } from "../services/teamHubDeveloperOutreach";
+import { startDeveloperOutreach } from "../services/developerOutreach";
+import { startJessicaReview } from "../services/jessicaReview";
 import { startCallQcSweep } from "../services/callQc";
 import { registerSmsWebhookRoutes, assertWebhookSecurityOrExit } from "../services/smsWebhook";
 import { registerHvacHomeownerImportRoute } from "../services/hvacHomeownerImportRoute";
@@ -112,6 +115,7 @@ async function startServer() {
   registerTeamHubMailRoutes(app);
   registerTeamHubProspectImportRoutes(app);
   registerTeamHubInviteRoute(app);
+  registerTeamHubDeveloperOutreachRoutes(app);
   // Temporary token-gated, outbound-disabled purchased-homeowner import.
   registerHvacHomeownerImportRoute(app);
   // Public, token-verified unsubscribe for the homeowner email campaign (link + one-click POST).
@@ -244,6 +248,10 @@ async function startServer() {
     startMarketIntelScheduler();
     // Per-call QC (transcribe + score recorded rep calls) — gated by CALL_QC_ENABLED, needs migration 0085.
     startCallQcSweep();
+    // Developer HVAC bid outreach from sales@ (intro → day 5 → day 12) — gated by DEVELOPER_OUTREACH_ENABLED.
+    startDeveloperOutreach();
+    // Jessica (Vapi) call grading + weekday 6 PM report — gated by JESSICA_REVIEW_ENABLED.
+    startJessicaReview();
   });
 }
 
