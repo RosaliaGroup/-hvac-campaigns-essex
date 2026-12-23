@@ -158,3 +158,19 @@ describe("new bid chips", () => {
     expect(bad?.new_bid?.priority_score).toBeNull();
   });
 });
+
+describe("pending emails (re-read loop, Dec 14-23)", () => {
+  it("never forgets a handled email because of its age", async () => {
+    const { drizzle } = await import("drizzle-orm/mysql2");
+    const { pendingEmailsQuery } = await import("./emailAssistant");
+    const { sql: q } = pendingEmailsQuery(drizzle.mock() as never, new Date("2026-12-03T14:00:00Z")).toSQL();
+    expect(q).toContain("NOT EXISTS (SELECT 1 FROM emailAssistantItems handled");
+    expect(q).toContain("handled.communicationId = `crmCommunications`.`id`");
+    expect(q).not.toMatch(/INTERVAL|DATE_SUB/i);
+  });
+  it("tells an account outage from a bad email", async () => {
+    const { isOutOfCredits } = await import("./emailAssistant");
+    expect(isOutOfCredits("AI: The AI service is out of credits. Please contact support to top up the account.")).toBe(true);
+    expect(isOutOfCredits("AI answer was not valid JSON")).toBe(false);
+  });
+});
