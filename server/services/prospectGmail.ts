@@ -192,6 +192,50 @@ export function createProspectMailbox(accessToken: string, fetchImpl: typeof fet
         return null; // missing permission or not set: fall back to the text signature
       }
     },
+    /**
+     * Full messages of a thread (bounded to 20): sender, subject, auto-reply flag and the
+     * plain-text body. Used to classify replies (opt-out, out-of-office, new address).
+     */
+    async threadMessages(threadId: string): Promise<Array<{
+      id: string; from: string; subject: string; sent: boolean; autoSubmitted: boolean;
+      messageIdHeader: string | null; internalDate: number; text: string;
+    }>> {
+      const t = await request(`threads/${encodeURIComponent(threadId)}?format=full`);
+      const messages: any[] = (t.messages ?? []).slice(-20);
+      const decode = (d?: string) => (d ? Buffer.from(d, "base64url").toString("utf8") : "");
+      const findPart = (p: any, mime: string): string => {
+        if (!p) return "";
+        if (p.mimeType === mime && p.body?.data) return decode(p.body.data);
+        for (const c of p.parts ?? []) { const r = findPart(c, mime); if (r) return r; }
+        return "";
+      };
+      return messages.map(m => {
+        let text = findPart(m.payload, "text/plain");
+        if (!text) text = findPart(m.payload, "text/html").replace(/<br\s*\/?>/gi, "\n").replace(/<\/p>/gi, "\n").replace(/<[^>]+>/g, " ").replace(/&nbsp;/g, " ").replace(/&amp;/g, "&");
+        const mid = header(m, "message-id");
+        const auto = header(m, "auto-submitted").toLowerCase();
+        return {
+          id: String(m.id), from: header(m, "from"), subject: header(m, "subject"),
+          sent: (m.labelIds ?? []).includes("SENT"),
+          autoSubmitted: (auto !== "" && auto !== "no") || /auto[-_ ]?reply|vacation/i.test(header(m, "x-autoreply") + header(m, "x-autorespond") + header(m, "precedence")),
+          messageIdHeader: /^<[^<>\s]+>$/.test(mid) ? mid : null,
+          internalDate: Number(m.internalDate ?? 0),
+          text: text.slice(0, 20000),
+        };
+      });
+    },
+    /** Newest Sent thread to this address whose subject contains `subjectPhrase`. Null when none. */
+    async findSentThread(email: string, subjectPhrase: string): Promise<{ threadId: string; subject: string } | null> {
+      const e = safeEmail(email);
+      const r = await list(`in:sent to:${e}`, 10);
+      const want = subjectPhrase.trim().toLowerCase();
+      for (const m of r.messages ?? []) {
+        const msg = await request(`messages/${encodeURIComponent(m.id)}?format=metadata&metadataHeaders=Subject`);
+        const subject = header(msg, "subject");
+        if (subject.toLowerCase().includes(want)) return { threadId: String(msg.threadId ?? m.threadId), subject: subject.replace(/^re:\s*/i, "") };
+      }
+      return null;
+    },
     /** Exact-subject lookup in Sent (report de-duplication). */
     async findSentBySubject(subject: string): Promise<string | null> {
       const r = await list(`in:sent subject:"${subject.replace(/"/g, "")}"`, 5);
