@@ -273,7 +273,10 @@ export function createCycleStore(db: Db): CycleStore {
       await ensureProspectTables(db);
       const [c] = await db.select().from(settings).where(eq(settings.id, 1));
       const override = workflowEnabledOverride();
-      const enabled = override ?? Boolean(c?.enabled);
+      // Email safety switch (outreachSafety.ts): too many bounces/blocks pauses cold outreach.
+      const { outreachPaused } = await import("./outreachSafety");
+      const safety = await outreachPaused(db).catch(() => ({ paused: false }));
+      const enabled = (override ?? Boolean(c?.enabled)) && !safety.paused;
       const ownerId = (c?.ownerId && await isActiveOwner(db, c.ownerId)) ? c.ownerId : await resolveDefaultOwner(db);
       return { enabled, ownerId };
     },

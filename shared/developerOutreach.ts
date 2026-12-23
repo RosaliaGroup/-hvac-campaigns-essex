@@ -7,8 +7,8 @@
  *
  * Sequence: intro (day 0) → short bump in the same thread (day 5) → last touch
  * (day 12, offers the capability statement, says it's the last email). Any
- * reply, bounce or opt-out stops it. No WMBE claim (certification expired
- * 7/24/26); every email carries the postal address and an opt-out line.
+ * reply, bounce or opt-out stops it. Every email carries the postal address and an
+ * opt-out line. M/WBE: certified (owner, Dec 23, 2026: "we have the MWBE performance 5 years").
  */
 import { addBusinessDays, easternParts } from "./prospectCadence";
 
@@ -66,7 +66,7 @@ export function introBody(c: DevContact, address?: string): string {
     : `We work with developers across Essex, Hudson, Union and Passaic counties, and I'd like to be on the bid list for your upcoming projects.`;
   return [
     hi, "",
-    `I'm Ana Haynes, President of Mechanical Enterprise, a Newark-based, minority- and woman-owned HVAC contractor (NJ Master HVACR license #19HC00400700).`,
+    `I'm Ana Haynes, President of Mechanical Enterprise, a Newark-based, certified minority- and woman-owned (M/WBE) HVAC contractor (NJ Master HVACR license #19HC00400700).`,
     "",
     scope, "",
     "Where we can help:",
@@ -91,7 +91,7 @@ export function followUpBody(c: DevContact, step: 2 | 3, address?: string): stri
     ? (proj
       ? `Following up on my note below about ${proj}.\n\nWhen the mechanical scope goes out to bid, we'd like to be on the bid list. We're also glad to review the drawings early and suggest value-engineering and equipment buyout options that can lower cost before pricing is locked in.\n\nWho on the project team is the best person to talk to about HVAC?`
       : `Following up on my note below. Do you have a project with a mechanical/HVAC bid package coming up in the next few months that we could price?\n\nWe can also review drawings early and suggest value-engineering options before the bid goes out.\n\nIf someone else handles mechanical bidding, I'd appreciate a pointer.`)
-    : `This will be my last email so I don't crowd your inbox.\n\n${proj ? `If ${proj} still needs` : "If any of your projects need"} a mechanical bidder, we'd be glad to price it, review drawings for value engineering, or handle the equipment buyout. If your projects have minority or women-owned business participation goals, we can help there too.\n\nWould it help if I sent our capability statement? A one-word reply is enough.`;
+    : `This will be my last email so I don't crowd your inbox.\n\n${proj ? `If ${proj} still needs` : "If any of your projects need"} a mechanical bidder, we'd be glad to price it, review drawings for value engineering, or handle the equipment buyout. We're a certified M/WBE, so we can also help with minority and women-owned participation goals.\n\nWould it help if I sent our capability statement? A one-word reply is enough.`;
   return [hi, "", text, "", "Thank you,", signature(address)].join("\n");
 }
 

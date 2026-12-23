@@ -93,6 +93,10 @@ function asRow(r: any): DevRow {
 // ---------------------------------------------------------------------------
 export interface DevStore {
   claim(key: string): Promise<boolean>;
+  /** The email safety switch (outreachSafety.ts) has cold outreach paused. */
+  safetyPaused(): Promise<boolean>;
+  /** Tell Ana once per day that sending is blocked (e.g. Gmail needs reconnecting). */
+  tellOwnerBlocked(why: string): Promise<void>;
   saveRun(key: string, summary: string): Promise<void>;
   startedAt(): Promise<Date | null>;
   needThread(limit: number): Promise<DevRow[]>;
@@ -102,6 +106,12 @@ export interface DevStore {
   introsSentOn(from: Date): Promise<number>;
   companiesTouchedOn(from: Date): Promise<Set<string>>;
   engagedCompanies(): Promise<Set<string>>;
+  /**
+   * The other sales@ campaign ("HVAC service partnership", prospectWorkflowQueue): addresses it is
+   * still emailing or that replied there, and companies it emailed in the last 30 days.
+   * A person or company in it never gets this campaign's emails too.
+   */
+  serviceCampaign(now: Date): Promise<{ emails: Set<string>; companies: Set<string> }>;
   byEmail(email: string): Promise<DevRow | null>;
   update(id: number, patch: Partial<Record<keyof DevRow | "lastError", unknown>>): Promise<void>;
   insert(row: Partial<DevRow> & { email: string; name: string; company: string }): Promise<boolean>;
@@ -125,6 +135,15 @@ export function createDevStore(db: Db): DevStore {
   const one = async (q: ReturnType<typeof sql>) => rowsOf(await db.execute(q))[0];
   const all = async (q: ReturnType<typeof sql>) => rowsOf(await db.execute(q));
   return {
+    async safetyPaused() {
+      const { outreachPaused } = await import("./outreachSafety");
+      return (await outreachPaused(db)).paused;
+    },
+    async tellOwnerBlocked(why) {
+      const { tellOwner } = await import("./outreachSafety");
+      await tellOwner(db, `dev-blocked-${new Date().toISOString().slice(0, 10)}`, "⛔ Developer emails are OFF: sales@ needs attention",
+        `The developer outreach could not send: ${why}. Reconnect sales@ in CRM → Integrations (Gmail). It starts again by itself once it's connected.`);
+    },
     async claim(key) {
       const r = await db.execute(sql`INSERT IGNORE INTO developerOutreachRuns (runKey) VALUES (${key})`);
       return affected(r) === 1;
@@ -164,6 +183,14 @@ export function createDevStore(db: Db): DevStore {
     async engagedCompanies() {
       const rows = await all(sql`SELECT company FROM developerOutreach WHERE state IN ('replied','opted_out')`);
       return new Set(rows.map(r => normalizeCompany(String(r.company))));
+    },
+    async serviceCampaign(now) {
+      const rows = await all(sql`SELECT LOWER(email) AS email, company, state, followUpAt FROM prospectWorkflowQueue
+        WHERE state IN ('waiting','nurture','preparing','replied','human_owned','opted_out')
+          OR (followUpAt IS NOT NULL AND followUpAt > ${new Date(now.getTime() - 30 * 86_400_000)}) LIMIT 20000`).catch(() => null);
+      if (!rows) throw new Error("service campaign list unavailable");
+      return { emails: new Set(rows.map(r => String(r.email))),
+        companies: new Set(rows.map(r => normalizeCompany(String(r.company ?? ""))).filter(Boolean)) };
     },
     async byEmail(email) {
       const r = await one(sql`SELECT * FROM developerOutreach WHERE email = ${email.toLowerCase()} LIMIT 1`);
@@ -359,6 +386,7 @@ export async function runDeveloperHour(store: DevStore, openMailbox: () => Promi
     followUps: 0, intros: 0, held: [], errors: [] };
   if (!hour) return { ...res, skipped: "outside_hours" };
   if (!developerOutreachEnabled(env)) return { ...res, skipped: "disabled" };
+  if (await store.safetyPaused()) return { ...res, skipped: "safety_pause" };
   if (!(await store.claim(`hour-${hour}`))) return { ...res, skipped: "already_ran" };
 
   let mb: ProspectMailbox;
@@ -368,6 +396,7 @@ export async function runDeveloperHour(store: DevStore, openMailbox: () => Promi
   } catch (e) {
     res.gmail = e instanceof GmailStopError ? e.kind : "unavailable";
     res.errors.push((e as Error).message.slice(0, 200));
+    if (e instanceof GmailStopError && e.kind !== "rate_limited") await store.tellOwnerBlocked(e.message.slice(0, 200)).catch(() => undefined);
     await store.saveRun(`hour-${hour}`, JSON.stringify(res));
     return res;
   }
@@ -384,6 +413,8 @@ export async function runDeveloperHour(store: DevStore, openMailbox: () => Promi
         await store.event(row, "skipped", "original thread not found");
       }
     }
+    // No double streams: anyone the service campaign is emailing gets only that campaign (fails closed).
+    const service = await store.serviceCampaign(now);
     // 2. Replies / bounces / opt-outs / out-of-office / new addresses. Due rows are always checked first.
     const swept = await store.sweepRows(now, 60);
     const clear = new Set<number>();
@@ -405,9 +436,26 @@ export async function runDeveloperHour(store: DevStore, openMailbox: () => Promi
       if (!allowance) break;
       if (!clear.has(row.id) || row.state !== "active" || !row.nextDueAt || row.nextDueAt > now || !row.introAt) continue;
       if (await store.isSuppressed(row.email)) { await store.update(row.id, { state: "opted_out", nextDueAt: null }); continue; }
+      if (service.emails.has(row.email.toLowerCase())) {
+        await store.update(row.id, { state: "skipped", nextDueAt: null, lastError: "In the HVAC service partnership campaign — no second stream" });
+        await store.event(row, "skipped", "in service campaign");
+        continue;
+      }
       const step = (row.step + 1) as 2 | 3;
       if (step > DEV_SEQUENCE_LENGTH) { await store.update(row.id, { state: "done", nextDueAt: null }); continue; }
       const msgs = await mb.threadMessages(row.threadId!);
+      // Never repeat a step: count what sales@ already sent in this thread (by hand, or a send whose save failed).
+      const ours = msgs.filter(m => m.sent);
+      if (ours.length > row.step) {
+        const synced = Math.min(ours.length, DEV_SEQUENCE_LENGTH);
+        const next = row.introAt ? stepDueAt(row.introAt, synced + 1) : null;
+        await store.update(row.id, { step: synced, nextDueAt: next, state: next ? "active" : "done" });
+        res.held.push(`${row.email}: step ${row.step + 1} already in thread`);
+        continue;
+      }
+      // Spacing: never two of our emails in the same thread less than 3 days apart.
+      const lastOurs = ours.reduce((t, m) => Math.max(t, m.internalDate), 0);
+      if (lastOurs && now.getTime() - lastOurs < 3 * 86_400_000) { res.held.push(`${row.email}: sent within 3 days`); continue; }
       const last = [...msgs].reverse().find(m => m.messageIdHeader);
       if (!last?.messageIdHeader) { res.held.push(`${row.email}: cannot thread`); continue; }
       const subject = replySubject(row.introSubject || msgs[0]?.subject || "");
@@ -439,6 +487,8 @@ export async function runDeveloperHour(store: DevStore, openMailbox: () => Promi
         };
         if (!validEmail(row.email)) { await skip("invalid email"); continue; }
         if (engaged.has(co)) { await skip("company already replied or opted out"); continue; }
+        if (service.emails.has(row.email.toLowerCase())) { await skip("in the HVAC service partnership campaign"); continue; }
+        if (service.companies.has(co)) { await skip("company is in the HVAC service partnership campaign"); continue; }
         if (await store.isSuppressed(row.email)) { await skip("suppressed (opt-out or bounce)"); continue; }
         if (await mb.hasSent(row.email)) { await skip("already emailed from sales@"); continue; }
         if (await mb.hasInboundFrom(row.email)) { await skip("already in conversation with sales@"); continue; }

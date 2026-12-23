@@ -41,6 +41,11 @@ import { registerTeamHubInviteRoute } from "../services/teamHubInvite";
 import { registerTeamHubDeveloperOutreachRoutes } from "../services/teamHubDeveloperOutreach";
 import { startDeveloperOutreach } from "../services/developerOutreach";
 import { startJessicaReview } from "../services/jessicaReview";
+import { startOutreachSafety } from "../services/outreachSafety";
+import { startDailyLeadSummary } from "../services/dailyLeadSummary";
+import { startWeeklyCallerCheck } from "../services/weeklyCallerCheck";
+import { startFiledProjectFeed } from "../services/filedProjects";
+import { runInboundPromptSync } from "../integrations/vapiPromptSync";
 import { startCallQcSweep } from "../services/callQc";
 import { registerSmsWebhookRoutes, assertWebhookSecurityOrExit } from "../services/smsWebhook";
 import { registerHvacHomeownerImportRoute } from "../services/hvacHomeownerImportRoute";
@@ -252,6 +257,16 @@ async function startServer() {
     startDeveloperOutreach();
     // Jessica (Vapi) call grading + weekday 6 PM report — gated by JESSICA_REVIEW_ENABLED.
     startJessicaReview();
+    // Email safety switch: too many bounces/blocks pauses cold outreach and tells Ana (on by default).
+    startOutreachSafety();
+    // 6:30 PM ET daily new-lead summary (on by default; DAILY_LEAD_SUMMARY_ENABLED=false).
+    startDailyLeadSummary();
+    // Friday 4 PM ET caller check from Team Hub data (on by default; WEEKLY_CALLER_CHECK_ENABLED=false).
+    startWeeklyCallerCheck();
+    // Every other Monday: planning/zoning filings -> developer contacts -> project intros (FILED_PROJECTS_ENABLED=false).
+    startFiledProjectFeed();
+    // Jessica inbound prompt -> Vapi, once per prompt version (JESSICA_PROMPT_SYNC_ENABLED=true).
+    setTimeout(() => void runInboundPromptSync().catch(e => console.warn("[vapi-prompt-sync]", (e as Error).message)), 60_000).unref?.();
   });
 }
 

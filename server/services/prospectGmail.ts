@@ -236,6 +236,17 @@ export function createProspectMailbox(accessToken: string, fetchImpl: typeof fet
       }
       return null;
     },
+    /** How many messages match a Gmail search (complete pagination up to 500). */
+    async countMatching(q: string): Promise<number> {
+      let count = 0, token: string | undefined;
+      for (let page = 0; page < MAX_SENT_PAGES; page++) {
+        const r = await list(q, 100, token);
+        count += r.messages?.length ?? 0;
+        token = r.nextPageToken;
+        if (!token) return count;
+      }
+      return count;
+    },
     /** Exact-subject lookup in Sent (report de-duplication). */
     async findSentBySubject(subject: string): Promise<string | null> {
       const r = await list(`in:sent subject:"${subject.replace(/"/g, "")}"`, 5);
