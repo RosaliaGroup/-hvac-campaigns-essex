@@ -80,7 +80,7 @@ describe("reply classification", () => {
 // ---------------------------------------------------------------------------
 // Orchestration with in-memory fakes (nothing is sent anywhere)
 // ---------------------------------------------------------------------------
-function fakeStore(rows: DevRow[]) {
+function fakeStore(rows: DevRow[], service = { emails: new Set<string>(), companies: new Set<string>() }) {
   const events: Array<{ email: string; kind: string; detail: string }> = [];
   const claims = new Set<string>();
   const suppressed = new Set<string>();
@@ -99,6 +99,7 @@ function fakeStore(rows: DevRow[]) {
     },
     async introsSentOn() { return events.filter(e => e.kind === "intro").length; },
     async companiesTouchedOn() { return new Set(); },
+    async serviceCampaign() { return service; },
     async engagedCompanies() { return new Set(rows.filter(r => ["replied", "opted_out"].includes(r.state)).map(r => r.company.toLowerCase())); },
     async byEmail(e) { return rows.find(r => r.email === e.toLowerCase()) ?? null; },
     async update(id, patch) { Object.assign(rows.find(r => r.id === id)!, patch); },
@@ -248,6 +249,38 @@ describe("runDeveloperHour", () => {
     await runDeveloperHour(store, async () => mb, MON_1030, ON);
     const again = await runDeveloperHour(store, async () => mb, new Date(MON_1030.getTime() + 600_000), ON);
     expect(again.skipped).toBe("already_ran");
+  });
+});
+
+describe("no duplicate emails", () => {
+  const intro = new Date("2026-12-08T15:00:00Z");
+  it("does not resend a step that is already in the thread", async () => {
+    const rows = [row({ email: "x@y.com", state: "active", step: 1, threadId: "t1", introAt: intro, nextDueAt: stepDueAt(intro, 2) })];
+    const { store } = fakeStore(rows);
+    const { mb, sends } = fakeMailbox({ t1: [ours("i1", intro.getTime()), ours("f1", intro.getTime() + 9 * 86_400_000)] });
+    await runDeveloperHour(store, async () => mb, MON_1030, ON);
+    expect(sends).toHaveLength(0);
+    expect(rows[0]).toMatchObject({ step: 2, state: "active" });
+  });
+  it("never two emails in one thread within 3 days", async () => {
+    const rows = [row({ email: "x@y.com", state: "active", step: 1, threadId: "t1", introAt: intro, nextDueAt: stepDueAt(intro, 2) })];
+    const { store } = fakeStore(rows);
+    const { mb, sends } = fakeMailbox({ t1: [{ ...ours("i1", MON_1030.getTime() - 86_400_000) }] });
+    await runDeveloperHour(store, async () => mb, MON_1030, ON);
+    expect(sends).toHaveLength(0);
+  });
+  it("people and companies in the service campaign get nothing from this one", async () => {
+    const rows = [
+      row({ id: 1, email: "marc@eastman.com", company: "Eastman Companies", state: "active", step: 2, threadId: "t1", introAt: intro, nextDueAt: stepDueAt(intro, 3) }),
+      row({ id: 2, email: "new@hanini.com", company: "Hanini Group" }),
+      row({ id: 3, email: "ok@fresh.com", company: "Fresh Dev" }),
+    ];
+    const { store } = fakeStore(rows, { emails: new Set(["marc@eastman.com"]), companies: new Set(["hanini"]) });
+    const { mb, sends } = fakeMailbox({ t1: [ours("i1", intro.getTime())] });
+    await runDeveloperHour(store, async () => mb, MON_1030, ON);
+    expect(sends.map(s => s.to)).toEqual(["ok@fresh.com"]);
+    expect(rows[0].state).toBe("skipped");
+    expect(rows[1].state).toBe("skipped");
   });
 });
 
