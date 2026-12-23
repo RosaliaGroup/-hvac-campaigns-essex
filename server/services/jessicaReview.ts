@@ -177,6 +177,27 @@ export async function runJessicaReport(db: Db, now = new Date()) {
   return { ok, calls: calls.length, scored: scored.length };
 }
 
+/**
+ * On-demand report (owner, Dec 23: "I want Jessica report now"): grades every unreviewed call
+ * in the window, then emails the report. Covers today plus the previous `days - 1` days.
+ * Does not use up the 6 PM daily run.
+ */
+export async function sendJessicaReportNow(db: Db, days = 1, now = new Date()) {
+  await ensureJessicaTables(db);
+  for (let i = 0; i < 12; i++) if ((await sweepJessicaCalls(db, now)) === 0) break;
+  const span = Math.max(1, Math.min(7, Math.floor(days)));
+  const start = new Date(easternDayStart(now).getTime() - (span - 1) * 86_400_000);
+  const calls = await loadCalls(db, start, now);
+  const scored = calls.filter(c => c.review);
+  const booked = scored.filter(c => c.review!.outcome === "booked").length;
+  const weekly = span >= 3 ? topMistakes(scored.map(c => c.review!) as JessicaReview[]) : null;
+  const p = easternParts(now);
+  const ok = await sendEmail({ to: REPORT_TO(),
+    subject: `📞 Jessica's calls${span > 1 ? ` (last ${span} days)` : ""} as of ${p.month}/${p.day}: ${calls.length} calls, ${booked} booked${scored.length ? `, lowest score ${Math.min(...scored.map(c => c.review!.score))}` : ""}`,
+    html: reportHtml(now, calls, weekly) });
+  return { ok, calls: calls.length, scored: scored.length, booked };
+}
+
 export function startJessicaReview() {
   let running = false;
   const tick = async () => {
