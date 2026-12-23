@@ -1352,6 +1352,28 @@ export async function processEmail(db: Db, comm: CommRow, settings: AssistantSet
 }
 
 // ─── Batch run + scheduler ──────────────────────────────────────────────────────
+/**
+ * Inbound emails not handled yet, oldest first. Only 'retry' rows come back; 'failed' is final.
+ * No age limit on handled rows: a 10-day window here made the assistant forget its first
+ * emails and redo the same ones every run, starving new mail (Dec 14-23, 2026).
+ */
+export function pendingEmailsQuery(db: Db, startedAt: Date) {
+  return db.select().from(crmCommunications)
+    .where(and(
+      eq(crmCommunications.channel, "email"),
+      eq(crmCommunications.direction, "inbound"),
+      eq(crmCommunications.provider, "gmail"),
+      gte(crmCommunications.occurredAt, startedAt),
+      sql`NOT EXISTS (SELECT 1 FROM emailAssistantItems handled
+        WHERE handled.communicationId = ${crmCommunications.id} AND handled.status <> 'retry')`,
+    ))
+    .orderBy(asc(crmCommunications.occurredAt))
+    .limit(BATCH_SIZE * 3);
+}
+
+/** An account-wide outage, not a problem with one email. */
+export const isOutOfCredits = (error: string) => /out of credits/i.test(error);
+
 export async function runEmailAssistant(opts: { force?: boolean } = {}) {
   const db = await assistantDb();
   const settings = await getAssistantSettings();
@@ -1373,22 +1395,7 @@ export async function runEmailAssistant(opts: { force?: boolean } = {}) {
   await finishCulverAveBid(db).catch(e =>
     console.error("[Email Assistant] ME-BID-2219 finish failed:", e instanceof Error ? e.message : e));
 
-  const done = rowsOf<{ communicationId: number }>(
-    // Only 'retry' rows come back; 'failed' is final (parked after MAX_ATTEMPTS).
-    await db.execute(sql`
-      SELECT communicationId FROM emailAssistantItems
-      WHERE createdAt >= DATE_SUB(NOW(), INTERVAL 10 DAY) AND status <> 'retry'`),
-  ).map(r => Number(r.communicationId));
-  const candidates = await db.select().from(crmCommunications)
-    .where(and(
-      eq(crmCommunications.channel, "email"),
-      eq(crmCommunications.direction, "inbound"),
-      eq(crmCommunications.provider, "gmail"),
-      gte(crmCommunications.occurredAt, settings.startedAt),
-      done.length ? sql`${crmCommunications.id} NOT IN (${sql.join(done.map(id => sql`${id}`), sql`, `)})` : undefined,
-    ))
-    .orderBy(asc(crmCommunications.occurredAt))
-    .limit(BATCH_SIZE * 3);
+  const candidates = await pendingEmailsQuery(db, settings.startedAt);
 
   // Only the newest message per thread gets a draft; older ones in the batch are superseded.
   const latestByThread = new Map<string, number>();
@@ -1409,6 +1416,8 @@ export async function runEmailAssistant(opts: { force?: boolean } = {}) {
       failed++;
       const message = e instanceof Error ? e.message : String(e);
       console.error("[Email Assistant] failed on communication", comm.id, message);
+      // Every other email would fail too: stop here and use up no tries, so none get parked.
+      if (isOutOfCredits(message)) break;
       // Retry on later runs, then park it so one bad email can't block the queue.
       await db.execute(sql`
         INSERT INTO emailAssistantAttempts (communicationId, attempts, lastError)
