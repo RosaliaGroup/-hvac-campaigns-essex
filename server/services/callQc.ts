@@ -40,7 +40,7 @@ import { RECORDING_PREFIX } from "./clickToCall";
 import { sendEmail } from "./emailService";
 
 const TELNYX_API = "https://api.telnyx.com/v2";
-const QC_MODELS = ["claude-sonnet-5", "claude-haiku-4-5"];
+const QC_MODELS = ["claude-haiku-4-5", "claude-sonnet-5"];
 const SWEEP_MS = 3 * 60 * 1000;
 const MAX_REVIEWS_PER_SWEEP = 4;
 const MAX_ATTEMPTS = 3;

@@ -208,7 +208,7 @@ async function decide(c: CommentToAnswer): Promise<ReplyDecision | null> {
   if (!apiKey) return null;
   const r = await callAnthropicModelChain({
     apiKey,
-    models: ["claude-sonnet-5", "claude-haiku-4-5"],
+    models: ["claude-haiku-4-5", "claude-sonnet-5"],
     system: SYSTEM,
     messages: [{ role: "user", content: `Platform: ${c.platform}\nOur post: ${c.postCaption}\n\nComment by ${c.author}: ${c.text}` }],
     maxTokens: 300,

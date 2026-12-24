@@ -33,7 +33,7 @@ async function draft(r: ParsedReview): Promise<string | null> {
   if (!apiKey) return null;
   const res = await callAnthropicModelChain({
     apiKey,
-    models: ["claude-sonnet-5", "claude-haiku-4-5"],
+    models: ["claude-haiku-4-5", "claude-sonnet-5"],
     system: SYSTEM + (r.starRating <= 3 ? " This review is negative: apologize sincerely without admitting fault on specifics, and invite them to call (862) 419-1763 so the owner can make it right." : ""),
     messages: [{ role: "user", content: `${r.starRating} stars from ${r.reviewerName ?? "a customer"}:\n${r.comment ?? "(no text, rating only)"}` }],
     maxTokens: 300,

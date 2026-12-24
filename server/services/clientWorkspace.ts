@@ -490,7 +490,7 @@ export async function searchWorkspace(db: Db, account: WorkspaceAccount, questio
   if (!apiKey) return { answer: "Search is not available right now.", sources: [] as number[] };
   const r = await callAnthropicModelChain({
     apiKey,
-    models: ["claude-sonnet-5", "claude-haiku-4-5"],
+    models: ["claude-haiku-4-5", "claude-sonnet-5"],
     system:
       "You answer questions about a client's properties for Mechanical Enterprise (NJ HVAC contractor) and the client. Use ONLY the records given. " +
       "Be short and direct: the answer first, then where it came from (date and who). Cite messages as [msg <id>]. " +

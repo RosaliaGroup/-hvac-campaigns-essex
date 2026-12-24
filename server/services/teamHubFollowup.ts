@@ -90,7 +90,7 @@ export function registerTeamHubFollowupRoute(app: Express) {
     const apiKey = process.env.ANTHROPIC_API_KEY;
     if (!apiKey) return res.status(503).json({ error: "Email writer unavailable" });
     const r = await callAnthropicModelChain({
-      apiKey, models: ["claude-sonnet-5", "claude-haiku-4-5"], system: WRITER, maxTokens: 600,
+      apiKey, models: ["claude-haiku-4-5", "claude-sonnet-5"], system: WRITER, maxTokens: 600,
       messages: [{ role: "user", content: `Contact name: ${name || "unknown"}\nCompany: ${company || "unknown"}\nCaller: ${rep || "our team"}\nCall result: ${result}\nCaller's notes: ${note || "(none)"}` }],
     });
     if (!r.ok) return res.status(502).json({ error: "Email writer unavailable" });

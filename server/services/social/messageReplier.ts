@@ -140,7 +140,7 @@ export async function decideConversationReply(channel: string, profileName: stri
   if (!apiKey) return null;
   const r = await callAnthropicModelChain({
     apiKey,
-    models: ["claude-sonnet-5", "claude-haiku-4-5"],
+    models: ["claude-haiku-4-5", "claude-sonnet-5"],
     system: `${SYSTEM}\n\n${timesToOffer()}`,
     messages: [{ role: "user", content: `Channel: ${channel}. Customer name on profile: ${profileName || "unknown"}.\n\nConversation so far:\n${transcript}\n\nWrite our next message.` }],
     maxTokens: 400,

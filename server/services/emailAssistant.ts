@@ -41,7 +41,7 @@ import { hasInboxAccess, tidyMessage } from "./emailAssistantInbox";
 
 type Db = NonNullable<Awaited<ReturnType<typeof getDb>>>;
 
-export const ASSISTANT_MODELS = ["claude-sonnet-5", "claude-haiku-4-5"];
+export const ASSISTANT_MODELS = ["claude-haiku-4-5", "claude-sonnet-5"];
 const BATCH_SIZE = 10;
 const BODY_LIMIT = 4000;
 /** AI/API outages get ~2 hours of retries; a bad email (e.g. unreadable answer) gets 3 tries. */

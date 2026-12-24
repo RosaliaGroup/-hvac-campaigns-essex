@@ -180,7 +180,7 @@ export function registerTeamHubAnswerRoute(app: Express) {
     if (req.body?.mode === "best_effort") {
       const r = await callAnthropicModelChain({
         apiKey,
-        models: ["claude-sonnet-5", "claude-haiku-4-5"],
+        models: ["claude-haiku-4-5", "claude-sonnet-5"],
         system: `${BEST_EFFORT}\n\n<guide>\n${guide}\n</guide>`,
         messages: [{ role: "user", content: question }],
         maxTokens: 500,
@@ -199,7 +199,7 @@ export function registerTeamHubAnswerRoute(app: Express) {
     }
     const r = await callAnthropicModelChain({
       apiKey,
-      models: ["claude-sonnet-5", "claude-haiku-4-5"],
+      models: ["claude-haiku-4-5", "claude-sonnet-5"],
       system: `${SYSTEM}${chat ? CHAT_RULE : ""}\n\n<guide>\n${guide}\n</guide>`,
       messages: [{ role: "user", content: question }],
       maxTokens: 600,
@@ -229,7 +229,7 @@ export function registerTeamHubAnswerRoute(app: Express) {
     const transcript = hist.map((m: any) => `${m.role === "rep" ? name : "Prospect"}: ${m.text}`).join("\n");
     if (req.body?.finish === true) {
       if (hist.filter((m: any) => m.role === "rep").length < 2) return res.status(400).json({ error: "too short" });
-      const r = await callAnthropicModelChain({ apiKey, models: ["claude-sonnet-5", "claude-haiku-4-5"], system: ROLEPLAY_GRADER,
+      const r = await callAnthropicModelChain({ apiKey, models: ["claude-haiku-4-5", "claude-sonnet-5"], system: ROLEPLAY_GRADER,
         messages: [{ role: "user", content: `Transcript:\n${transcript}` }], maxTokens: 700 });
       if (!r.ok) return res.status(502).json({ error: "grading failed" });
       let card: any = null;
@@ -250,7 +250,7 @@ export function registerTeamHubAnswerRoute(app: Express) {
     const messages = hist.length && hist[0].role === "prospect" ? [{ role: "user", content: "(The phone rings and you answer.)" }] : [];
     for (const m of hist) messages.push({ role: m.role === "rep" ? "user" : "assistant", content: m.text });
     if (!messages.length || messages[messages.length - 1].role !== "user") messages.push({ role: "user", content: "(The phone rings and you answer.)" });
-    const r = await callAnthropicModelChain({ apiKey, models: ["claude-sonnet-5", "claude-haiku-4-5"],
+    const r = await callAnthropicModelChain({ apiKey, models: ["claude-haiku-4-5", "claude-sonnet-5"],
       system: ROLEPLAY_SCENARIOS[scenarioId] + "\n" + ROLEPLAY_RULES, messages, maxTokens: 200 });
     if (!r.ok) return res.status(502).json({ error: "unavailable" });
     const text = (r.text ?? "").trim();
