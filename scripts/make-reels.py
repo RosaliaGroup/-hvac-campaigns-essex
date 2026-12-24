@@ -172,6 +172,29 @@ REELS = [
         "cta": "Free *in-home* estimate",
         "photos": ["job-minisplit", "job-ductwork", "job-minisplit", "job-condensers", "job-minisplit"],
     },
+    # Week of Dec 28 (weekly batch, Dec 24 run): Tue commercial, Thu developers/GCs, Sat residential (funny hook).
+    # Own job photos only; the text is advice, not a caption claiming the photo is a commercial or new-build job.
+    {
+        "slug": "commercial-bids",
+        "hook": "Two HVAC bids that *don't match?*",
+        "points": ["Same *tonnage* and model?", "*Crane, curb*, electrical listed?", "*Work hours* that fit your business?"],
+        "cta": "Free *site assessment*",
+        "photos": ["job-condensers", "job-ductwork", "job-condensers", "job-furnace-install-2", "job-condensers"],
+    },
+    {
+        "slug": "building-in-2027",
+        "hook": "Building in *2027?*",
+        "points": ["Send your *drawings* early", "We run the *load calcs*", "Your bid comes back *in writing*"],
+        "cta": "Send us your *plans*",
+        "photos": ["job-ductwork", "job-ductwork", "job-condensers", "job-ductwork", "job-furnace-install-1"],
+    },
+    {
+        "slug": "furnace-resolution",
+        "hook": "A *New Year's resolution* for your furnace",
+        "points": ["*15+ years* old? Start planning", "Get a *sizing check* first", "Replace it *on your schedule*"],
+        "cta": "Free *in-home* estimate",
+        "photos": ["job-furnace-before", "job-furnace-before", "job-furnace-install-1", "job-furnace-install-2", "job-furnace-install-2"],
+    },
 ]
 
 HOOK_S, POINT_S, CTA_S = 2.4, 1.75, 2.8
