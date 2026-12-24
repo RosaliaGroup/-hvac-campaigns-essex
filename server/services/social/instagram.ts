@@ -231,6 +231,25 @@ export const REEL_CALENDAR: ReelEntry[] = [
     caption: reelCaption("ductless-or-ducted", "No ducts in your house? You can still have AC.\n\nLots of older North Jersey homes were built with radiators and no ducts. Fine. A ductless mini-split needs no ductwork at all. Already have ducts? A ducted system can use them. We'll look at your home first, then tell you which one fits."),
     facebookCaption: fbReelCaption("No ducts in your house? You can still have AC.\n\nLots of older North Jersey homes were built with radiators and no ducts. Fine. A ductless mini-split needs no ductwork at all. Already have ducts? A ducted system can use them. We'll look at your home first, then tell you which one fits."),
   },
+  // Week of Dec 28 (weekly batch, Dec 24 run): Tue commercial, Thu developers/GCs, Sat residential (New Year hook).
+  {
+    slug: "commercial-bids",
+    publishAt: "2026-12-29T23:30:00Z",
+    caption: reelCaption("commercial-bids", "You own the building. Your two HVAC bids don't match. Here's why.\n\nScope. One bid lists the tonnage, the exact model, the crane, the curb and the electrical, while the other leaves half of it as \"if needed.\" Line them up before you compare totals.\n\nAnd ask for work hours that fit your business.\n\nOffices, retail, restaurants and warehouses in North Jersey: book a free site assessment."),
+    facebookCaption: fbReelCaption("You own the building. Your two HVAC bids don't match. Here's why.\n\nScope. One bid lists the tonnage, the exact model, the crane, the curb and the electrical, while the other leaves half of it as \"if needed.\" Line them up before you compare totals.\n\nAnd ask for work hours that fit your business.\n\nOffices, retail, restaurants and warehouses in North Jersey: book a free site assessment."),
+  },
+  {
+    slug: "building-in-2027",
+    publishAt: "2026-12-31T23:30:00Z",
+    caption: reelCaption("building-in-2027", "Building in 2027? Your HVAC sub needs 4 things from you before you break ground.\n\nArchitectural drawings, mechanical drawings if you have them, the unit count and square footage, and your schedule. Send them early. We run load calcs from the drawings and send the bid back in writing.\n\nDevelopers and GCs in Essex, Hudson, Union, Morris and Bergen: send us your plans."),
+    facebookCaption: fbReelCaption("Building in 2027? Your HVAC sub needs 4 things from you before you break ground.\n\nArchitectural drawings, mechanical drawings if you have them, the unit count and square footage, and your schedule. Send them early. We run load calcs from the drawings and send the bid back in writing.\n\nDevelopers and GCs in Essex, Hudson, Union, Morris and Bergen: send us your plans."),
+  },
+  {
+    slug: "furnace-resolution",
+    publishAt: "2027-01-02T23:30:00Z",
+    caption: reelCaption("furnace-resolution", "Nobody makes a New Year's resolution about their furnace. Maybe you should.\n\nIf yours is 15 years old or more, 2027 is the year to plan the replacement, before it picks the coldest night to quit. Start with a sizing check of your home, pick the system that fits, and put the install on your calendar instead of doing it in a panic."),
+    facebookCaption: fbReelCaption("Nobody makes a New Year's resolution about their furnace. Maybe you should.\n\nIf yours is 15 years old or more, 2027 is the year to plan the replacement, before it picks the coldest night to quit. Start with a sizing check of your home, pick the system that fits, and put the install on your calendar instead of doing it in a panic."),
+  },
   // Owner, Dec 20 2026: "post as usual" — the 5 furnace-replacement cartoon Reels (PR #743), one a day at 4 PM ET
   // (videoUrl set so they sit outside the Tue/Thu/Sat 6:30 PM series).
   {

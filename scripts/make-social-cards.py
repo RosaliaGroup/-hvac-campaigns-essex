@@ -85,6 +85,22 @@ CARDS = [
     {"slug": "cold-room", "kicker": "AFTER THE HOLIDAYS", "title": "Who got stuck in the *cold room* this year?", "bullets": []},
     {"slug": "hvac-resolutions", "kicker": "OUR HOUSE'S 2027 RESOLUTIONS", "title": "New year, *new rules*",
      "bullets": ["Stop parking the couch on the vent", "Let the thermostat live in peace", "Change the filter before it turns gray"]},
+    # Week of Dec 28 (weekly batch, Dec 24 run): one card per daily category + 2 funny.
+    {"slug": "clean-install-details", "photo": "furnace-install-1", "kicker": "WHAT A GOOD INSTALL LOOKS LIKE", "title": "The details you *see after* we leave"},
+    {"slug": "commercial-bid", "kicker": "COMMERCIAL", "title": "Two HVAC bids that *don't match?*",
+     "bullets": ["Same tonnage and exact model?", "Crane, curb and electrical listed?", "Work hours that fit your business?", "Startup and warranty in writing?"]},
+    {"slug": "multifamily-ptac", "kicker": "MULTIFAMILY", "title": "Loud wall units? Replace them *one apartment at a time*",
+     "bullets": ["Quiet ductless heads instead of rattling sleeves", "Residents stay home during the work", "One building, one schedule, one crew"]},
+    {"slug": "gc-bid-package", "kicker": "DEVELOPERS & GCs", "title": "Send us these and *we'll bid your HVAC*",
+     "bullets": ["Architectural drawings (PDF is fine)", "Mechanical drawings, if you have them", "Unit count and square footage", "Your target schedule"]},
+    {"slug": "pm-one-contact", "kicker": "PROPERTY MANAGERS", "title": "Five buildings. *One HVAC contact.*",
+     "bullets": ["One bid format for every property", "One replacement schedule for the year", "One person to call from bid to startup"]},
+    {"slug": "stages-explained", "kicker": "BUYING A NEW SYSTEM?", "title": "Single-stage, two-stage, variable: *what's the difference?*",
+     "bullets": ["Single-stage: on or off, full blast", "Two-stage: low most days, high when it's cold", "Variable: small steps, steadier temperatures"]},
+    {"slug": "zoning", "kicker": "ZONING", "title": "Stop heating rooms *nobody uses*",
+     "bullets": ["A thermostat for each floor or wing", "Dampers in the ducts open and close", "Easiest to plan with a new system"]},
+    {"slug": "so-cold", "kicker": "FILL IN THE BLANK", "title": "My house is so cold that *______*", "bullets": []},
+    {"slug": "socks-in-bed", "kicker": "SETTLE THIS", "title": "Socks in bed: *yes* or *absolutely not?*", "bullets": []},
 ]
 
 
