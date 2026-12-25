@@ -6894,12 +6894,12 @@ export const blogPosts: BlogPostData[] = [
     "date": "April 12, 2026",
     "readTime": "6 min read",
     "category": "HVAC Guides",
-    "metaDescription": "Compare central AC replacement quotes in NJ: equipment, ductwork, electrical, permits and installation scope. Request a property-specific assessment.",
+    "metaDescription": "Compare central AC replacement quotes in NJ: equipment, ductwork, electrical work and permits. Request a property-specific assessment.",
     "excerpt": "Understand what changes a central AC replacement quote in New Jersey, which costs to ask bidders to separate, and what to send for a useful assessment.",
     "sections": [
       {
         "type": "intro",
-        "content": "The useful answer to \"What does central AC replacement cost in New Jersey?\" starts with the property, not a single equipment number. A condenser price alone is not an installed-system quote — the indoor coil, ductwork, electrical connections, access conditions and any required permits all shape the final scope. Mechanical Enterprise assesses the property and prepares a written scope before pricing is finalized. In New Jersey, that also means confirming any local permit or inspection requirements before a contractor sets an installation date. This guide explains how to compare the resulting proposals, and why an online estimate should be treated as a starting point rather than a binding price."
+        "content": "The useful answer to \"What does central AC replacement cost in New Jersey?\" starts with the property, not a single equipment number. A condenser price alone is not an installed-system quote — the indoor coil, ductwork, electrical connections, access conditions and any required permits all shape the final scope. Mechanical Enterprise assesses the property and prepares a written scope before pricing is finalized, including confirming any local permit or inspection requirements before an installation date is set. This guide explains how to compare the resulting proposals, and why an online estimate should be treated as a starting point rather than a binding price."
       },
       {
         "type": "h2",
@@ -6962,11 +6962,11 @@ export const blogPosts: BlogPostData[] = [
       },
       {
         "type": "h2",
-        "content": "Optional coverage and what affects eligibility"
+        "content": "Optional coverage, utility programs and eligibility"
       },
       {
         "type": "paragraph",
-        "content": "Mechanical Enterprise offers an optional 10-year parts-and-labor coverage plan for new installations. It is administered through a third-party service agreement backed by A-rated insurers, and it is priced separately from the installation rather than included automatically in every quote. This plan is unrelated to any utility or government program and is purchased directly through Mechanical Enterprise. Existing systems may qualify for the same coverage, but only after an inspection confirms the equipment meets the program's age and condition requirements — eligibility is confirmed at the time of assessment, not before a technician has looked at the system. If coverage is something you want to compare across bids, ask each contractor whether it is built into their price or offered as a separate option, what it actually covers, and how claims are handled. Because it is an add-on rather than a standard inclusion, it should appear as its own line in any quote you are comparing, not folded into the installation total."
+        "content": "PSE&G offers instant rebates on qualifying high-efficiency heating and cooling systems for its residential customers, with additional support available for income-qualified households; the rebate is applied as a credit on the participating contractor's invoice rather than paid directly to you. Program details and qualifying criteria can change, so ask us to check what your home qualifies for at the time of assessment rather than relying on a figure you've seen elsewhere. Separately, Mechanical Enterprise offers an optional 10-year parts-and-labor coverage plan for new installations, administered through a third-party service agreement backed by A-rated insurers and priced apart from the installation rather than bundled in automatically. Existing systems may qualify for the same coverage, but only after an inspection confirms the equipment meets the plan's age and condition requirements — eligibility is confirmed at the assessment, not before a technician has looked at the system. If coverage or utility credits matter to your decision, ask each contractor whether either is built into their price or offered separately, and how claims or credits are processed."
       },
       {
         "type": "h2",
@@ -6974,7 +6974,7 @@ export const blogPosts: BlogPostData[] = [
       },
       {
         "type": "paragraph",
-        "content": "For replacement planning across Essex, Bergen, Passaic, Middlesex, Morris, Sussex and Somerset counties, as well as Union and Hudson, see [central AC installation in NJ](/central-ac-installation-nj). If you're still deciding whether to repair or replace an existing system, start with [AC repair and assessment](/ac-repair-nj). Mechanical Enterprise has served the region for 20 years and can prepare a scope specific to your property before you commit to an equipment selection."
+        "content": "Mechanical Enterprise, with 20 years in the trade, serves Essex, Hudson, Bergen, Passaic, Union, Middlesex, Morris, Sussex and Somerset counties and can prepare a scope specific to your property before you commit to an equipment selection. For replacement planning, see [central AC installation in NJ](/central-ac-installation-nj). If you're still deciding whether to repair or replace an existing system, start with [AC repair and assessment](/ac-repair-nj)."
       },
       {
         "type": "cta_box",
@@ -6983,7 +6983,7 @@ export const blogPosts: BlogPostData[] = [
         "buttonUrl": "https://mechanicalenterprise.com/commercial"
       }
     ],
-    "updatedDate": "November 23, 2026",
+    "updatedDate": "December 25, 2026",
     "faqSchema": [
       {
         "question": "Can I get a final central AC replacement price from equipment photos?",
@@ -6996,6 +6996,10 @@ export const blogPosts: BlogPostData[] = [
       {
         "question": "Does the optional 10-year coverage cost extra?",
         "answer": "Yes, it's a paid add-on available for new installations and for existing systems that pass an eligibility inspection; it isn't included automatically in a replacement quote."
+      },
+      {
+        "question": "Will a PSE&G rebate be applied automatically to my quote?",
+        "answer": "Ask us to check what your home qualifies for at the time of assessment. Program terms can change, so eligibility is confirmed before any credit is applied to an invoice."
       }
     ]
   },
