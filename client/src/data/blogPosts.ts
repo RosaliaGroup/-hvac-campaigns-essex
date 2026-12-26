@@ -25,6 +25,102 @@ export type BlogPostData = {
 
 export const blogPosts: BlogPostData[] = [
   {
+    "title": "Commercial AC Installation Guide for NJ Properties",
+    "slug": "nj-commercial-ac-installation-guide",
+    "date": "December 26, 2026",
+    "readTime": "7 min read",
+    "category": "Commercial HVAC",
+    "metaDescription": "NJ commercial AC installation guide for property managers: sizing, install quality, optional 10-year coverage, and maintenance planning.",
+    "excerpt": "What property managers, GCs, and building owners in NJ need to know about commercial AC installation quality, system sizing, and ongoing maintenance planning.",
+    "sections": [
+      {
+        "type": "intro",
+        "content": "Commercial AC installation in New Jersey is not a simple swap-and-go job. Office buildings, multifamily properties, and mixed-use developments across Essex, Hudson, and Union counties each present different load profiles, ductwork constraints, and equipment access challenges. Mechanical Enterprise LLC is a NJ Master HVACR Contractor (License #19HC00400700) with 20 years in the trade, working directly with property managers, general contractors, and building owners on installation, maintenance agreements, and replacement planning. This guide focuses on what actually drives long-term system performance — correct installation, proper sizing, and a maintenance plan that keeps tenants comfortable and budgets predictable."
+      },
+      {
+        "type": "h2",
+        "content": "Why Installation Quality Determines Long-Term AC Performance"
+      },
+      {
+        "type": "paragraph",
+        "content": "A commercial AC system's rated efficiency only matters if it's installed correctly. Refrigerant charge, airflow balancing, ductwork sizing, and electrical capacity all affect how a unit performs under real building loads — not lab conditions. Poor installation is one of the most common causes of early compressor failure, short-cycling, and uneven comfort between floors or tenant spaces. For property managers juggling multiple buildings, an install done right the first time reduces callbacks, lowers operating costs over the system's life, and avoids disruption to tenants or occupants. As a NJ Master HVACR Contractor (License #19HC00400700), Mechanical Enterprise approaches each commercial install as a system-level project — accounting for existing ductwork, electrical service, and building-specific airflow needs rather than treating it as a one-size-fits-all equipment swap."
+      },
+      {
+        "type": "h2",
+        "content": "Sizing and System Fit for NJ Commercial Buildings"
+      },
+      {
+        "type": "paragraph",
+        "content": "New Jersey's commercial building stock varies widely — garden-style multifamily in Bergen and Passaic counties, mixed-use retail and office space in Union and Middlesex, and older masonry buildings throughout Essex and Hudson. Each requires a different approach to load calculation and equipment selection. A rooftop unit that works for a single-story retail space won't fit a mid-rise apartment building with individual tenant zoning needs. Mechanical Enterprise installs central AC, ductless mini-split, and VRV/VRF systems, matching equipment type to the building's layout, occupancy patterns, and existing infrastructure. Getting this step wrong leads to oversized equipment that short-cycles and wastes energy, or undersized equipment that can't keep up during peak summer load — both of which show up as comfort complaints and higher repair frequency down the line."
+      },
+      {
+        "type": "h2",
+        "content": "Optional 10-Year Parts & Labor Coverage"
+      },
+      {
+        "type": "paragraph",
+        "content": "Beyond the installation itself, Mechanical Enterprise offers an optional 10-Year Parts & Labor Coverage plan as a separately purchased add-on — it is not bundled into the price of a new system and is not standard on every job. This coverage is available for new HVAC installations completed by Mechanical Enterprise, and eligible existing systems may qualify after passing an inspection against program criteria. It's administered through a third-party extended service agreement backed by A-rated insurers and applies across all major brands. For property managers planning capital budgets, this kind of coverage can help convert an unpredictable repair expense into a known, plannable cost — but it's worth reviewing the terms directly before assuming any system on a property automatically qualifies."
+      },
+      {
+        "type": "h2",
+        "content": "Preventive Maintenance Agreements and Repair Response"
+      },
+      {
+        "type": "paragraph",
+        "content": "Most commercial HVAC failures don't happen without warning signs — they happen without anyone checking for them. A preventive maintenance agreement gives property managers a documented service history, consistent inspection intervals, and priority access when a system does need repair. Mechanical Enterprise's Comfort Membership runs for a term you select — 3, 5, or 10 years — and includes scheduled maintenance visits, priority scheduling, parts & labor protection for that term, and a replacement credit toward your next system. For multi-building portfolios managing PTAC, mini-split, RTU, and split systems across several properties, we quote maintenance on a per-unit, per-year basis and report on portfolio status quarterly — giving ownership groups a clear view of equipment condition across the whole portfolio rather than a building-by-building guessing game."
+      },
+      {
+        "type": "h2",
+        "content": "Replacement Planning for Aging Commercial Systems"
+      },
+      {
+        "type": "paragraph",
+        "content": "Commercial HVAC equipment doesn't fail on a convenient schedule, but replacement doesn't have to be reactive either. Tracking equipment age, repair frequency, and refrigerant type across a portfolio lets property managers budget for replacement before a failure forces an emergency decision during a heat wave. Mechanical Enterprise works with building owners and general contractors to plan phased replacements — prioritizing units with declining performance or obsolete refrigerant first — rather than replacing everything at once or waiting until a system fails outright. Payments made toward Comfort Membership and maintenance also count as a replacement credit toward your next system installed by Mechanical Enterprise, which can help offset the cost when replacement time does come."
+      },
+      {
+        "type": "h2",
+        "content": "What to Send Us When Requesting a Quote"
+      },
+      {
+        "type": "paragraph",
+        "content": "Whether you're evaluating a new installation, a maintenance agreement, or a portfolio-wide replacement plan, a faster, more accurate quote starts with the right information. Before reaching out, gather the following — and if you're collecting bids from multiple contractors, these are the same items worth asking any bidder to address directly."
+      },
+      {
+        "type": "checklist",
+        "items": [
+          "Building square footage and number of floors or units",
+          "Current equipment type, age, and capacity (tonnage) if known",
+          "Existing ductwork or zoning setup, if applicable",
+          "Recent utility bills or known comfort complaints by area",
+          "Number and type of units for portfolio work (PTAC, mini-split, RTU, split)",
+          "Timeline and any occupancy constraints for installation access",
+          "Whether you want load calculations, system fit, and coverage eligibility addressed in the proposal"
+        ]
+      },
+      {
+        "type": "cta_box",
+        "content": "Planning a commercial AC installation, maintenance agreement, or replacement plan for your NJ property? Request a service visit and talk through system fit, timeline, and options with our team.",
+        "buttonText": "Request a Commercial Service Visit",
+        "buttonUrl": "https://mechanicalenterprise.com/commercial"
+      }
+    ],
+    "faqSchema": [
+      {
+        "question": "How is commercial AC installation different from residential installation?",
+        "answer": "Commercial systems serve larger, often more complex loads — tenant zoning, rooftop access, electrical capacity — and typically require more detailed load calculations and coordination with building management than a single-family home install."
+      },
+      {
+        "question": "Does the 10-year parts & labor coverage apply to existing equipment?",
+        "answer": "Eligible existing systems may qualify after passing an inspection against program criteria; it is not automatic and is purchased separately from installation."
+      },
+      {
+        "question": "What counties does Mechanical Enterprise serve for commercial HVAC work?",
+        "answer": "Mechanical Enterprise serves Essex, Hudson, Bergen, Passaic, Union, Middlesex, Morris, Sussex, and Somerset counties."
+      }
+    ]
+  },
+
+  {
     "title": "Heat Pump Water Heaters in a NJ Basement",
     "slug": "heat-pump-water-heaters-nj-basement",
     "date": "December 19, 2026",
