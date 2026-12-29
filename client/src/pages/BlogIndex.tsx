@@ -65,7 +65,7 @@ export default function BlogIndex() {
           <div className="max-w-2xl mx-auto text-center text-white">
             <h2 className="text-3xl font-bold mb-4">Get Your Free Assessment Today</h2>
             <p className="text-lg text-white/90 mb-8">No cost. No obligation. We come to you.</p>
-            <a href={BASE}>
+            <a href={`${BASE}/qualify`}>
               <Button size="lg" className="bg-[#0a1628] hover:bg-[#0a1628]/90 text-white px-8 py-6 text-lg">
                 📅 Book Free Assessment <ArrowRight className="ml-2 h-5 w-5" />
               </Button>

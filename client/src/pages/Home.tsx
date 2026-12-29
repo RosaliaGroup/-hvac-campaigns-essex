@@ -133,8 +133,8 @@ export default function Home() {
       {/* HVAC Service Across New Jersey */}
       <section className="py-12 bg-white border-b">
         <div className="container">
-          <h2 className="text-3xl font-bold text-center text-[#1e3a5f] mb-3">HVAC Service Across New Jersey</h2>
-          <p className="text-center text-muted-foreground mb-8">Licensed HVAC contractor serving homes and businesses statewide</p>
+          <h2 className="text-3xl font-bold text-center text-[#1e3a5f] mb-3">Popular Service Areas in North Jersey</h2>
+          <p className="text-center text-muted-foreground mb-8">Licensed NJ HVAC contractor serving homes and businesses within 20 miles of Newark</p>
           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-3 max-w-4xl mx-auto">
             {[
               { city: "Newark", slug: "newark" },
@@ -335,7 +335,7 @@ export default function Home() {
                 </ul>
                 <Link href="/residential">
                   <Button className="w-full bg-[#ff6b35] hover:bg-[#ff6b35]/90">
-                    Residential Campaigns <ArrowRight className="ml-2 h-4 w-4" />
+                    Home HVAC Services <ArrowRight className="ml-2 h-4 w-4" />
                   </Button>
                 </Link>
               </CardContent>
@@ -359,7 +359,7 @@ export default function Home() {
                 </ul>
                 <Link href="/commercial">
                   <Button className="w-full bg-[#1e3a5f] hover:bg-[#1e3a5f]/90">
-                    Commercial Campaigns <ArrowRight className="ml-2 h-4 w-4" />
+                    Business HVAC Services <ArrowRight className="ml-2 h-4 w-4" />
                   </Button>
                 </Link>
                 <a href="https://mechanicalenterprise.com/commercial#rebate-calculator" target="_blank" rel="noopener noreferrer">
@@ -390,22 +390,8 @@ export default function Home() {
         </div>
       </section>
 
-      {/* Brand Partners */}
-      <section className="py-16 bg-secondary/30">
-        <div className="container">
-          <div className="text-center mb-8">
-            <h3 className="text-2xl font-bold text-[#1e3a5f] mb-2">Authorized Dealer & Service Provider</h3>
-            <p className="text-muted-foreground">We work with industry-leading brands</p>
-          </div>
-          <div className="flex flex-wrap justify-center items-center gap-8 opacity-70">
-            <span className="text-lg font-semibold text-[#1e3a5f]">Premium Equipment</span>
-            <span className="text-lg font-semibold text-[#1e3a5f]">Top-Tier Manufacturers</span>
-            <span className="text-lg font-semibold text-[#1e3a5f]">Industry-Leading Systems</span>
-            <span className="text-lg font-semibold text-[#1e3a5f]">High-Efficiency Units</span>
-
-          </div>
-        </div>
-      </section>
+      {/* Google reviews (live from Google Business Profile; hides itself if unavailable) */}
+      <GoogleBusinessShowcase compact />
 
       {/* CTA Section */}
       <section className="py-20 bg-gradient-to-br from-[#1e3a5f] to-[#2a5a8f] text-white">
@@ -413,7 +399,7 @@ export default function Home() {
           <div className="max-w-3xl mx-auto text-center">
             <h2 className="text-4xl md:text-5xl font-bold mb-6">Ready to Get Started?</h2>
             <p className="text-xl text-white/90 mb-8">
-              Contact us today for a free consultation and quote. Serving 15 counties across New Jersey with expert HVAC solutions.
+              Contact us today for a free consultation and quote. Serving homes and businesses within 20 miles of Newark.
             </p>
             <div className="flex flex-wrap gap-4 justify-center">
               <Link href="/contact">

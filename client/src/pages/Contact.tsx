@@ -92,29 +92,21 @@ export default function Contact() {
               </CardHeader>
               <CardContent>
                 <p className="text-lg text-muted-foreground mb-4">
-                  We proudly serve 15 counties across New Jersey:
+                  We serve homes and businesses within 20 miles of Newark, including:
                 </p>
                 <div className="grid md:grid-cols-3 gap-3 text-sm">
                   <div className="space-y-1">
-                    <p>• Bergen County</p>
-                    <p>• Burlington County</p>
-                    <p>• Camden County</p>
                     <p>• Essex County</p>
-                    <p>• Gloucester County</p>
-                  </div>
-                  <div className="space-y-1">
                     <p>• Hudson County</p>
-                    <p>• Hunterdon County</p>
-                    <p>• Mercer County</p>
-                    <p>• Middlesex County</p>
-                    <p>• Monmouth County</p>
+                    <p>• Union County</p>
                   </div>
                   <div className="space-y-1">
-                    <p>• Morris County</p>
-                    <p>• Ocean County</p>
+                    <p>• Bergen County</p>
                     <p>• Passaic County</p>
-                    <p>• Somerset County</p>
-                    <p>• Union County</p>
+                  </div>
+                  <div className="space-y-1">
+                    <p>• Parts of Morris County</p>
+                    <p>• Parts of Middlesex County</p>
                   </div>
                 </div>
               </CardContent>
