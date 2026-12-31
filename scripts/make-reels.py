@@ -195,6 +195,28 @@ REELS = [
         "cta": "Free *in-home* estimate",
         "photos": ["job-furnace-before", "job-furnace-before", "job-furnace-install-1", "job-furnace-install-2", "job-furnace-install-2"],
     },
+    # Week of Jan 4, 2027 (weekly batch, Dec 31 run): Tue commercial, Thu gut renovations/GCs, Sat buying equipment (light/funny hook).
+    {
+        "slug": "rtu-plan-january",
+        "hook": "Rooftop swap in *July?* Plan it *now*",
+        "points": ["*Walk the roof*: curb, gas, power", "*Order* the new unit early", "*Crane day* around your hours"],
+        "cta": "Free *site assessment*",
+        "photos": ["job-condensers", "job-condensers", "job-ductwork", "job-condensers", "job-condensers"],
+    },
+    {
+        "slug": "walls-open-ducts",
+        "hook": "Walls open? *Fix the ducts now*",
+        "points": ["*New load*, new duct sizes", "*Reroute* while it's framing", "Plan *returns*, not just supplies"],
+        "cta": "Send us your *drawings*",
+        "photos": ["job-ductwork", "job-ductwork", "job-ductwork", "job-furnace-install-1", "job-ductwork"],
+    },
+    {
+        "slug": "dual-fuel",
+        "hook": "Heat pump or furnace? *Why not both*",
+        "points": ["*Heat pump*: most days + all summer", "*Furnace*: the coldest nights", "*One thermostat* picks"],
+        "cta": "Free *in-home* estimate",
+        "photos": ["job-minisplit", "job-condensers", "job-furnace-install-2", "job-furnace-install-1", "job-condensers"],
+    },
 ]
 
 HOOK_S, POINT_S, CTA_S = 2.4, 1.75, 2.8
