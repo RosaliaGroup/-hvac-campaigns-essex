@@ -101,6 +101,22 @@ CARDS = [
      "bullets": ["A thermostat for each floor or wing", "Dampers in the ducts open and close", "Easiest to plan with a new system"]},
     {"slug": "so-cold", "kicker": "FILL IN THE BLANK", "title": "My house is so cold that *______*", "bullets": []},
     {"slug": "socks-in-bed", "kicker": "SETTLE THIS", "title": "Socks in bed: *yes* or *absolutely not?*", "bullets": []},
+    # Week of Jan 4, 2027 (weekly batch, Dec 31 run): one card per daily category + 2 funny. Sun = Warm & Safe (reuses warm-safe-holidays).
+    {"slug": "boiler-signs", "kicker": "HOT WATER HEAT", "title": "Signs your boiler is *near the end*",
+     "bullets": ["Banging or kettling when it fires", "Radiators slow or uneven to heat", "Rust or small leaks at the base", "Another repair every winter"]},
+    {"slug": "rtu-plan-january", "kicker": "COMMERCIAL", "title": "Plan summer's rooftop swap *in January*",
+     "bullets": ["Walk the roof: curb, gas, electrical", "Get the new unit specified and ordered", "Book the crane day around your hours"]},
+    {"slug": "hoa-central-or-unit", "kicker": "CONDOS & HOAs", "title": "Central plant or *unit-by-unit?*",
+     "bullets": ["Central: one system, one budget line", "Unit-by-unit: each owner controls their own", "We survey the building, then show both in writing"]},
+    {"slug": "gut-reno-ducts", "kicker": "GUT RENOVATIONS", "title": "Walls open? *Decide on the ducts now.*",
+     "bullets": ["Check old duct sizes against a new load calc", "Reroute supplies and returns while it's framing", "Plan where equipment and line sets go"]},
+    {"slug": "pm-work-orders", "kicker": "PROPERTY MANAGERS", "title": "Your work orders know *what to replace first*",
+     "bullets": ["Count last year's tickets per system", "Add each system's age", "Most calls + most years = top of the list"]},
+    {"slug": "dual-fuel", "kicker": "BUYING A NEW SYSTEM?", "title": "Heat pump *and* furnace? That's *dual fuel.*",
+     "bullets": ["Heat pump runs most winter days and all summer", "Gas furnace takes the coldest nights", "One thermostat decides which one runs"]},
+    {"slug": "thermostat-number", "kicker": "HONEST ANSWERS ONLY", "title": "What's your thermostat set to *right now?*", "bullets": []},
+    {"slug": "winter-personality", "kicker": "PICK ONE", "title": "Your *winter personality*",
+     "bullets": ["A) Blanket burrito", "B) Hoodie indoors, all day", "C) \"It's not even that cold\"", "D) Guards the thermostat"]},
 ]
 
 

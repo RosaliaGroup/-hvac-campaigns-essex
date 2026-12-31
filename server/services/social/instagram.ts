@@ -250,6 +250,25 @@ export const REEL_CALENDAR: ReelEntry[] = [
     caption: reelCaption("furnace-resolution", "Nobody makes a New Year's resolution about their furnace. Maybe you should.\n\nIf yours is 15 years old or more, 2027 is the year to plan the replacement, before it picks the coldest night to quit. Start with a sizing check of your home, pick the system that fits, and put the install on your calendar instead of doing it in a panic."),
     facebookCaption: fbReelCaption("Nobody makes a New Year's resolution about their furnace. Maybe you should.\n\nIf yours is 15 years old or more, 2027 is the year to plan the replacement, before it picks the coldest night to quit. Start with a sizing check of your home, pick the system that fits, and put the install on your calendar instead of doing it in a panic."),
   },
+  // Week of Jan 4, 2027 (weekly batch, Dec 31 run): Tue commercial, Thu gut renovations/GCs, Sat buying equipment (dual fuel, light hook).
+  {
+    slug: "rtu-plan-january",
+    publishAt: "2027-01-05T23:30:00Z",
+    caption: reelCaption("rtu-plan-january", "Stop replacing rooftop units in a July heat wave. Plan it in January.\n\nRight now your unit isn't working hard and the roof is quiet. We'll walk it with you: curb, gas, electrical. Then we spec the replacement, order it, and book the crane day around your business hours. You're running on the new unit before the first 90-degree week.\n\nOffices, retail, restaurants and warehouses in North Jersey: book a free site assessment."),
+    facebookCaption: fbReelCaption("Stop replacing rooftop units in a July heat wave. Plan it in January.\n\nRight now your unit isn't working hard and the roof is quiet. We'll walk it with you: curb, gas, electrical. Then we spec the replacement, order it, and book the crane day around your business hours. You're running on the new unit before the first 90-degree week.\n\nOffices, retail, restaurants and warehouses in North Jersey: book a free site assessment."),
+  },
+  {
+    slug: "walls-open-ducts",
+    publishAt: "2027-01-07T23:30:00Z",
+    caption: reelCaption("walls-open-ducts", "Walls open? This is the only time fixing your ductwork is cheap.\n\nYou're gutting a 1950s house. New windows, new insulation, maybe a finished attic. Your old ducts were sized for the old house, and once the drywall goes up, you're stuck with them. We'll check them against a new load calc, reroute supplies and returns while it's still framing, and plan where the equipment goes.\n\nGCs and developers in Essex, Morris and Bergen: send us your drawings."),
+    facebookCaption: fbReelCaption("Walls open? This is the only time fixing your ductwork is cheap.\n\nYou're gutting a 1950s house. New windows, new insulation, maybe a finished attic. Your old ducts were sized for the old house, and once the drywall goes up, you're stuck with them. We'll check them against a new load calc, reroute supplies and returns while it's still framing, and plan where the equipment goes.\n\nGCs and developers in Essex, Morris and Bergen: send us your drawings."),
+  },
+  {
+    slug: "dual-fuel",
+    publishAt: "2027-01-09T23:30:00Z",
+    caption: reelCaption("dual-fuel", "Stop arguing heat pump versus furnace. Dual fuel ends the fight.\n\nYou get both. The heat pump runs on most winter days and cools your house from June to September. On a 15-degree January night, the gas furnace takes over. One thermostat picks. Done.\n\nIt fits a lot of North Jersey homes that already have gas and ducts. Not every one of them, though, so we'll do a sizing check of your house first."),
+    facebookCaption: fbReelCaption("Stop arguing heat pump versus furnace. Dual fuel ends the fight.\n\nYou get both. The heat pump runs on most winter days and cools your house from June to September. On a 15-degree January night, the gas furnace takes over. One thermostat picks. Done.\n\nIt fits a lot of North Jersey homes that already have gas and ducts. Not every one of them, though, so we'll do a sizing check of your house first."),
+  },
   // Owner, Dec 20 2026: "post as usual" — the 5 furnace-replacement cartoon Reels (PR #743), one a day at 4 PM ET
   // (videoUrl set so they sit outside the Tue/Thu/Sat 6:30 PM series).
   {
